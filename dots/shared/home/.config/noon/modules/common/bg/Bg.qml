@@ -37,13 +37,16 @@ Scope {
             color: "transparent"
             exclusiveZone: -1
             fill: true
+            keyboardFocus: false
 
             BlurredImage {
                 anchors.fill: parent
                 source: WallpaperService.currentWallpaper
                 blurSize: 2
-                blurMax: 50
+                blurMax: 64
                 blur:true
+                tint: true
+                tintColor: Colors.m3.m3secondary
             }
         }
     }

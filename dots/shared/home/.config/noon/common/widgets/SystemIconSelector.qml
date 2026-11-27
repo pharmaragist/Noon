@@ -32,7 +32,7 @@ Item {
                 preferredHighlightBegin: 0.5
                 preferredHighlightEnd: 0.5
                 highlightRangeMode: PathView.StrictlyEnforceRange
-                model: IconThemesService.availableIconThemes
+                model: DesktopPortal.availableIconThemes
 
                 Component.onCompleted: syncIndex()
                 onModelChanged: carousel.syncIndex()
@@ -73,7 +73,7 @@ Item {
                             StyledIconImage {
                                 anchors.centerIn: parent
                                 implicitSize: root.iconSize
-                                source: modelData?.preview
+                                source: "file://" + modelData?.preview
                                 scale: mouseArea.containsPress ? 0.85 : (mouseArea.containsMouse || delegateItem.isCurrent ? 1.2 : 1.0)
                                 transformOrigin: Item.Bottom
 
@@ -100,7 +100,7 @@ Item {
 
                         onClicked: {
                             carousel.currentIndex = delegateItem.index;
-                            IconThemesService.setIconTheme(modelData.id);
+                            DesktopPortal.setIconTheme(modelData.id);
                         }
                     }
                 }
@@ -164,7 +164,7 @@ Item {
                     onClicked: {
                         carousel.decrementCurrentIndex();
                         if (carousel.currentItem?.modelData) {
-                            IconThemesService.setIconTheme(carousel.currentItem.modelData.id);
+                            DesktopPortal.setIconTheme(carousel.currentItem.modelData.id);
                         }
                     }
                 }
@@ -186,7 +186,7 @@ Item {
                     onClicked: {
                         carousel.incrementCurrentIndex();
                         if (carousel.currentItem?.modelData) {
-                            IconThemesService.setIconTheme(carousel.currentItem.modelData.id);
+                            DesktopPortal.setIconTheme(carousel.currentItem.modelData.id);
                         }
                     }
                 }
@@ -209,7 +209,7 @@ Item {
                 materialIcon: "refresh"
                 implicitSize: 32
                 releaseAction: () => {
-                    IconThemesService.reload()
+                    DesktopPortal.reload()
                 }
             }
         }

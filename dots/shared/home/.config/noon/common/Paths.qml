@@ -75,15 +75,15 @@ Singleton {
         readonly property string positionClock: bin + "/position_clock"
         readonly property string thumbnails: bin + "/thumbnails"
         readonly property string colors: bin + "/colors"
-        readonly property string icons: bin + "/icons"
+        readonly property string dePortal: bin + "/de_portal"
         readonly property string thawb: bin + "/thawb"
         readonly property string packages: bin + "/packages"
         readonly property string store: bin + "/store"
+        readonly property string xdg: bin + "/xdg_apps"
 
         // Bash
         readonly property string deleteOpencodeSessions: bash + "/delete_opencode_sessions.sh"
         readonly property string dlp: bash + "/dlp.sh"
-        readonly property string getCursors: bash + "/get_cursors.sh"
         readonly property string getFonts: bash + "/get_fonts.sh"
         readonly property string getSounds: bash + "/get_sounds.sh"
         readonly property string pluginsHelper: bash + "/plugins_helper.sh"

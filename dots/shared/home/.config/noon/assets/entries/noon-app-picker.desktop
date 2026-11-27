@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Default App Picker
+Comment=Choose a system application
+Exec=noon ipc call global spawn_app appPicker ""
+Terminal=false
+Icon=preferences-desktop-apps
+Categories=Utility;
+Keywords=default;apps;associations;
+StartupNotify=false

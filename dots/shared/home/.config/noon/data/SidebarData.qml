@@ -199,6 +199,10 @@ Singleton {
             componentPath: "etc/Polkit",
             stealth: true
         },
+        "Xdg": {
+            componentPath: "etc/Xdg",
+            stealth: true
+        },
         "Packages": {
             componentPath: "etc/Packages",
             stealth: true

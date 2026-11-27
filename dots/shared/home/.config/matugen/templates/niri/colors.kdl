@@ -2,15 +2,15 @@ layout {
 	background-color "{{colors.background.default.hex}}"
 
     focus-ring {
-        active-color "{{colors.primary.default.hex}}"
-        inactive-color "{{colors.outline.default.hex}}"
-        urgent-color   "{{colors.error.default.hex}}"
+        active-color "{{colors.surface_container_highest.default.hex}}"
+        inactive-color "{{colors.surface_container_highest.default.hex}}"
+        urgent-color   "{{colors.primary.default.hex}}"
     }
 
     border {
-        active-color   "{{colors.primary.default.hex}}"
-        inactive-color "{{colors.outline.default.hex}}"
-        urgent-color   "{{colors.error.default.hex}}"
+        active-color   "{{colors.surface_container_highest.default.hex}}"
+        inactive-color "{{colors.surface_container_highest.default.hex}}"
+        urgent-color   "{{colors.primary.default.hex}}"
     }
 
     shadow {
@@ -19,7 +19,7 @@ layout {
 
     tab-indicator {
         active-color   "{{colors.primary.default.hex}}"
-        inactive-color "{{colors.outline.default.hex}}"
+        inactive-color "{{colors.surface_container_highest.default.hex}}"
         urgent-color   "{{colors.error.default.hex}}"
     }
 

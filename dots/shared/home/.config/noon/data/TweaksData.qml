@@ -161,7 +161,7 @@ QtObject {
                     "hint": "Logo of the system",
                     "key": "desktop.branding.logo",
                     "type": "combobox",
-                    "values": ["distro", "wm" , "symbol", "profile"]
+                    "values": ["distro", "wm", "symbol", "profile"]
                 },
                 {
                     "icon": "palette",
@@ -899,6 +899,16 @@ QtObject {
             "icon": "apps",
             "shell": "Global",
             "items": [
+                {
+                    "icon": "apps",
+                    "name": "Choose Mime Types",
+                    "type": "action",
+                    "actionIcon": "add",
+                    "releaseAction": () => {
+                        Ipc.call(["sidebar", "reveal", "Xdg"]);
+                        Ipc.call(["sidebar", "pin"]);
+                    }
+                },
                 {
                     "icon": "folder_open",
                     "store": "wm",

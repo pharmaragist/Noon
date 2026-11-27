@@ -15,11 +15,9 @@ JsonAdapter {
         property JO colors: JO {
             property list<var> palettes: []
         }
-        property JO cursors: JO {
-            property list<var> availableCursors: []
-        }
         property JO icons: JO {
             property list<var> availableIconThemes: []
+            property list<var> availableCursorThemes: []
         }
         property JO sounds: JO {
             property list<var> availableSounds: []

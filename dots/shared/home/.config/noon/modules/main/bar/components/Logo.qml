@@ -14,10 +14,6 @@ BarGroup {
         implicitSize: root.implicitSize
         fill: hoverArea.containsMouse ? 1 : 0
     }
-    StyledToolTip {
-        content: "Open Beam ? "
-        extraVisibleCondition: hoverArea.containsMouse
-    }
     MouseArea {
         id: hoverArea
         anchors.fill: parent
@@ -25,4 +21,8 @@ BarGroup {
         cursorShape: Qt.PointingHandCursor
         onClicked: Ipc.call(["noon", "toggle_beam"])
     }
+
+    // FetchPopup {
+    //     hoverTarget: hoverArea
+    // }
 }

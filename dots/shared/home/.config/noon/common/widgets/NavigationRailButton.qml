@@ -75,8 +75,7 @@ TabButton {
             }
 
             transitions: Transition {
-                SAnim {
-                }
+                SAnim {}
 
                 PropertyAnimation {
                     target: itemBackground
@@ -121,12 +120,14 @@ TabButton {
 
             visible: root.showText
             text: buttonText
-            font: Fonts.request("spacedMono", root.fontSize)
+            truncate: true
+            font: Fonts.request("main", root.fontSize)
             color: Colors.colOnLayer1
-
+            width: root.width - Padding.tiny
+            horizontalAlignment: Text.AlignHCenter
             anchors {
                 top: itemIconBackground.bottom
-                topMargin: 2
+                topMargin: Padding.tiny
                 horizontalCenter: itemIconBackground.horizontalCenter
             }
 

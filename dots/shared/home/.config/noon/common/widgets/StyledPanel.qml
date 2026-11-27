@@ -14,7 +14,7 @@ PanelWindow {
     property bool keyboardFocus: false
     property string _layer: "Top"
 
-    property bool autoHide: false
+    property bool autoHide: Compositor.isNiri
     property bool revealed: true
     property int hideDelay: 350
     property bool _shown: true

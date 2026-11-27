@@ -1,10 +1,10 @@
 
 layout {
-    gaps 10
+    gaps 4
 
     border {
-        off
-        width 0
+        on
+        width 1
     }
 
     shadow {
@@ -30,13 +30,12 @@ overview {
         softness 35
         spread 3
         offset x=0 y=10
-        color "#00000050"
     }
 }
 
 blur {
-    on
-    passes 4
+    off
+    passes 5
     offset 2
     noise 0.03
 }
@@ -45,13 +44,13 @@ binds {
     Super+T { spawn-sh r#"kitty"#; }
     Super+C { spawn-sh r#"zed /home/pharmaracist/.config/noon"#; }
     Super+Return { spawn-sh r#"foot"#; }
-    Super+E { spawn-sh r#"dolphin"#; }
+    Super+E { spawn-sh r#"luciole"#; }
     Super+B { spawn-sh r#"firefox"#; }
     Super+Shift+B { spawn-sh r#"hellium"#; }
     Ctrl+Shift+Escape {
-        spawn-sh r#"/home/pharmaracist/.config/noon/scripts/bin/npc call sidebar reveal TaskManager"#;
+        spawn-sh r#"/home/pharmaracist/.config/noon/scripts/bin/npc call undefined"#;
     }
-    Ctrl+Super+Shift+Escape { spawn-sh r#"kitty fish -c "nvtop""#; }
+    Ctrl+Super+Shift+Escape { spawn-sh r#"undefined"#; }
 }
 
 window-rule {
@@ -59,8 +58,8 @@ window-rule {
     geometry-corner-radius 24
     clip-to-geometry true
     background-effect {
-        blur true
-        noise 3
+        blur false
+        noise 0.03
         xray true
     }
 }

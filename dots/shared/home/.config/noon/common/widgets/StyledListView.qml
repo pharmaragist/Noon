@@ -6,9 +6,6 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-
-
-
 ListView {
     id: root
 
@@ -31,7 +28,7 @@ ListView {
     property real mouseScrollFactor: Mem.options.interactions.scrolling.mouseScrollFactor ?? 50
     property real mouseScrollDeltaThreshold: Mem.options.interactions.scrolling.mouseScrollDeltaThreshold ?? 120
     property bool hint: true
-
+    readonly property var _currentItem: root.currentItem && rail.currentItem !== null ? root.currentItem : null
     function resetDrag() {
         root.dragIndex = -1;
         root.dragDistance = 0;
@@ -198,7 +195,6 @@ ListView {
         }
     }
 
-
     removeDisplaced: Transition {
         ParallelAnimation {
             Anim {
@@ -218,6 +214,25 @@ ListView {
             width: root.width
             height: root.height
             radius: root.radius
+        }
+    }
+    readonly property Component highlighter: Item {
+        z: -1
+        y: root._currentItem?.y
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root._currentItem?.width
+        height: root._currentItem?.height
+
+        Behavior on y {
+            SAnim {}
+        }
+
+        StyledRect {
+            anchors.centerIn: parent
+            width: root._currentItem?.width * 0.75
+            height: root._currentItem?.height * 0.65
+            radius: width / 2
+            color: Colors.colSecondaryContainer
         }
     }
 }

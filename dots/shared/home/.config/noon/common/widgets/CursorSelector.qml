@@ -32,7 +32,7 @@ Item {
                 preferredHighlightBegin: 0.5
                 preferredHighlightEnd: 0.5
                 highlightRangeMode: PathView.StrictlyEnforceRange
-                model: CursorsService?.cursors
+                model: DesktopPortal.availableCursors
 
                 Component.onCompleted: syncIndex()
                 onModelChanged: carousel.syncIndex()

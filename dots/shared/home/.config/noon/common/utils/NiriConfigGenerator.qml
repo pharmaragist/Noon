@@ -46,7 +46,6 @@ overview {
         softness ${store.shadows_range}
         spread ${store.shadows_power}
         offset x=0 y=10
-        color "#00000050"
     }
 }
 
@@ -76,7 +75,7 @@ window-rule {
     clip-to-geometry true
     background-effect {
         blur ${store.blur}
-        noise ${store.noise}
+        noise ${(store.noise / 100)}
         xray ${store.xray}
     }
 }

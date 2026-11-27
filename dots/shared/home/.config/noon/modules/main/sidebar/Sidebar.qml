@@ -35,11 +35,11 @@ Scope {
             dismissArea.target: bg
             dismissArea.active: root.show && !root.pinned
 
-            // autoHide: true
-            // revealed: reveal
-            // hideDelay: bg.animationDuration + 50
+            revealed: reveal
+            hideDelay: bg.animationDuration + 50
 
             blur: Region {
+                enabled: !Compositor.isHyprland
                 target: bg
             }
 

@@ -22,20 +22,13 @@ Image {
     fillMode: Image.PreserveAspectCrop
     layer.enabled: root.blur
 
-    
-    
-    
-    
-    
-    
-
     Behavior on opacity {
         Anim {}
     }
 
     layer.effect: MultiEffect {
         source: root
-        
+
         blurEnabled: root.blur
         blurMax: root.blurMax
         blur: root.blurSize

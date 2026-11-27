@@ -138,6 +138,10 @@ enabled = false
 input_path = '~/.config/matugen/templates/applications/yazi.toml'
 output_path = '~/.config/yazi/theme.toml'
 
+[templates.luciole]
+input_path = '~/.config/matugen/templates/applications/luciole.toml'
+output_path = '~/.config/luciole/colors.toml'
+
 [templates.kitty]
 input_path = '~/.config/matugen/templates/applications/kitty.conf'
 output_path = '~/.config/kitty/themes/Noon.conf'

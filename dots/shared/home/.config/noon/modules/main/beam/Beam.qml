@@ -28,15 +28,15 @@ Variants {
 
         exclusiveZone: -1
         fill: true
-        keyboardFocus: reveal
+        keyboardFocus: true
         focusHandler.active: root.reveal
         focusHandler.onCleared: root.hide()
         screen: modelData
         _layer: "Overlay"
 
         // autoHide: true
-        // revealed: reveal
-        // hideDelay: bg.animationDuration + 50
+        revealed: reveal
+        hideDelay: bg.animationDuration + 50
 
         dismissArea.target: bg
         dismissArea.active: root.reveal && !root.pinned
@@ -76,16 +76,17 @@ Variants {
             height: popupHeight
         }
 
-        // blur: Region {
-        //     Region {
-        //         enabled: bg.morphed && popupBlurTarget.height > 0
-        //         target: popupBlurTarget
-        //     }
-        //     Region {
-        //         enabled: bg.morphed
-        //         target: blurTarget
-        //     }
-        // }
+        blur: Region {
+            enabled: !Compositor.isHyprland
+            Region {
+                enabled: bg.morphed && popupBlurTarget.height > 0
+                target: popupBlurTarget
+            }
+            Region {
+                enabled: bg.morphed
+                target: blurTarget
+            }
+        }
 
         mask: Region {
             Region {

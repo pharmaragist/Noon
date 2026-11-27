@@ -52,7 +52,10 @@ Singleton {
             onAccepted: () => {
                 NoonUtils.inlineStdProc([Paths.scripts.killSession]);
             },
-            onCanceled: () => Mem.env.COMPOSITOR = currentInfo.command
+            onCanceled: () => {
+                if (currentInfo && currentInfo.command)
+                    Mem.env.COMPOSITOR = currentInfo.command;
+            }
         });
     }
 
@@ -63,17 +66,17 @@ Singleton {
         onLoaded: Mem.env.COMPOSITOR = root.currentInfo.command
     }
 
-    readonly property var monitors: protocol.monitors ?? []
-    readonly property var windowList: protocol.windowList ?? []
-    readonly property var workspaces: protocol.workspaces ?? []
-    readonly property var windowByAddress: protocol.windowByAddress ?? ({})
-    readonly property var activeWorkspace: protocol.activeWorkspace ?? null
-    readonly property var focusedWorkspace: protocol.focusedWorkspace ?? null
-    readonly property var focusedMonitor: protocol.focusedMonitor ?? null
-    readonly property var currentKeyboardLayout: protocol.currentKeyboardLayout ?? ""
-    readonly property var keyboardLayouts: protocol.keyboardLayouts ?? []
-    readonly property var keyboardLayoutShortName: protocol.keyboardLayoutShortName ?? ""
-    readonly property var availableAnimations: protocol.availableAnimations ?? []
+    readonly property var monitors: protocol?.monitors ?? []
+    readonly property var windowList: protocol?.windowList ?? []
+    readonly property var workspaces: protocol?.workspaces ?? []
+    readonly property var windowByAddress: protocol?.windowByAddress ?? ({})
+    readonly property var activeWorkspace: protocol?.activeWorkspace ?? null
+    readonly property var focusedWorkspace: protocol?.focusedWorkspace ?? null
+    readonly property var focusedMonitor: protocol?.focusedMonitor ?? null
+    readonly property var currentKeyboardLayout: protocol?.currentKeyboardLayout ?? ""
+    readonly property var keyboardLayouts: protocol?.keyboardLayouts ?? []
+    readonly property var keyboardLayoutShortName: protocol?.keyboardLayoutShortName ?? ""
+    readonly property var availableAnimations: protocol?.availableAnimations ?? []
 
     readonly property IdleMonitor idleMonitor: IdleMonitor {
         timeout: Mem.options.services.idle.timeOut

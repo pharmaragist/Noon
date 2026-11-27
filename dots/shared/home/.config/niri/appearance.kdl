@@ -62,7 +62,7 @@ prefer-no-csd
 
 gestures {
     hot-corners {
-        top-left
+        bottom-left
     }
 }
 

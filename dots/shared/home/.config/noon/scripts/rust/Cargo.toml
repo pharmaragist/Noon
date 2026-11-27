@@ -31,8 +31,12 @@ name = "thawb"
 path = "thawb.rs"
 
 [[bin]]
-name = "icons"
-path = "icons.rs"
+name = "de_portal"
+path = "de_portal.rs"
+
+[[bin]]
+name = "xdg_apps"
+path = "xdg_apps.rs"
 
 [[bin]]
 name = "packages"
@@ -61,9 +65,9 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tar = "0.4.46"
 tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "process", "time", "io-util"] }
 ureq = { version = "3.5.2", features = ["json"] }
 url = "2.5.9"
-wait-timeout = "0.2.1"
 walkdir = "2.5.0"
 xz2 = "0.1.7"
 zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
