@@ -142,6 +142,10 @@ output_path = '~/.config/yazi/theme.toml'
 input_path = '~/.config/matugen/templates/applications/luciole.toml'
 output_path = '~/.config/luciole/colors.toml'
 
+[templates.stoa]
+input_path = '~/.config/matugen/templates/applications/stoa.toml'
+output_path = '~/.config/stoa/tokens.toml'
+
 [templates.kitty]
 input_path = '~/.config/matugen/templates/applications/kitty.conf'
 output_path = '~/.config/kitty/themes/Noon.conf'
