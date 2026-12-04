@@ -70,9 +70,7 @@ SidebarItemContainer {
         var range = timeRanges[activeRange];
         timeFrom = range.from;
         timeTo = range.to;
-        var raw = timeFrom === 0 && timeTo === 86400
-            ? manager.getDayTotals(currentDay)
-            : manager.getDayTimeline(currentDay, timeFrom, timeTo);
+        var raw = timeFrom === 0 && timeTo === 86400 ? manager.getDayTotals(currentDay) : manager.getDayTimeline(currentDay, timeFrom, timeTo);
         raw.sort(function (a, b) {
             return b.timeSeconds - a.timeSeconds;
         });
@@ -155,6 +153,7 @@ SidebarItemContainer {
                     Layout.fillWidth: true
                     radius: Rounding.normal
                     toggled: index === activeRange
+                    bounce: false
                     StyledText {
                         anchors.centerIn: parent
                         text: modelData.label

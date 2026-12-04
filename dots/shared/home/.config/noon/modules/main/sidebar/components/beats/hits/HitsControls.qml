@@ -15,8 +15,6 @@ StyledRect {
 
     onIsSearchingChanged: if (isSearching)
         inputArea.forceActiveFocus()
-    inputArea.onFocusChanged: if (!inputArea.focus)
-        isSearching = false
 
     anchors.margins: Padding.huge
     anchors.bottom: parent.bottom
@@ -82,6 +80,8 @@ StyledRect {
             background: null
             text: BeatsService.hitsQuery
             onAccepted: BeatsService.search(inputArea.text)
+            onFocusChanged: if (!inputArea.focus)
+                isSearching = false
         }
 
         Repeater {

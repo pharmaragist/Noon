@@ -15,7 +15,7 @@ Singleton {
     readonly property bool isMango: (Quickshell.env("MANGO_INSTANCE_SIGNATURE") ?? "") !== ""
     readonly property bool isNiri: (Quickshell.env("NIRI_SOCKET") ?? "") !== ""
 
-    readonly property Item protocol: _loader?._item
+    readonly property var protocol: _loader?._item
     readonly property var currentInfo: compositors.find(wm => (Quickshell.env(wm.signature ?? "") ?? "").length > 0)
     readonly property var compositors: [
         {
@@ -23,21 +23,24 @@ Singleton {
             signature: "HYPRLAND_INSTANCE_SIGNATURE",
             protocol: "Hyprland",
             command: "start-hyprland",
-            icon: Paths.assets + "/icons/hyprland-symbolic.svg"
+            icon: Paths.assets + "/icons/hyprland-symbolic.svg",
+            layouts: ["master", "dwindle", "scrolling", "monocole"]
         },
         {
             name: "mango",
             signature: "MANGO_INSTANCE_SIGNATURE",
             protocol: "Mango",
             command: "mango",
-            icon: Paths.assets + "/icons/mango-symbolic.svg"
+            icon: Paths.assets + "/icons/mango-symbolic.svg",
+            layouts: ["tile", "scroller", "monocle", "grid", "deck", "center_tile", "vertical_tile", "right_tile", "vertical_scroller", "vertical_grid", "vertical_deck", "dwindle", "fair", "vertical_fair"]
         },
         {
             name: "niri",
             signature: "NIRI_SOCKET",
             protocol: "Niri",
             command: "niri",
-            icon: Paths.assets + "/icons/niri-symbolic.svg"
+            icon: Paths.assets + "/icons/niri-symbolic.svg",
+            layouts: null
         }
     ].filter(i => {
         return Mem.store.misc.systemCommands.indexOf(i.command) !== -1;
@@ -65,7 +68,7 @@ Singleton {
         source: Qt.resolvedUrl("compositors/") + root.currentInfo.protocol + ".qml"
         onLoaded: Mem.env.COMPOSITOR = root.currentInfo.command
     }
-
+    onCurrentKeyboardLayoutChanged: Globals.main.showKeyboardOL = true
     readonly property var monitors: protocol?.monitors ?? []
     readonly property var windowList: protocol?.windowList ?? []
     readonly property var workspaces: protocol?.workspaces ?? []
@@ -77,6 +80,7 @@ Singleton {
     readonly property var keyboardLayouts: protocol?.keyboardLayouts ?? []
     readonly property var keyboardLayoutShortName: protocol?.keyboardLayoutShortName ?? ""
     readonly property var availableAnimations: protocol?.availableAnimations ?? []
+    readonly property bool overviewOpen: isNiri ? (protocol?.data?.overviewOpen ?? false) : false
 
     readonly property IdleMonitor idleMonitor: IdleMonitor {
         timeout: Mem.options.services.idle.timeOut
@@ -86,9 +90,18 @@ Singleton {
                 Globals.main.locked = true;
         }
     }
+    BatchBinding {
+        target: Mem.wm
+        data: ({
+                rounding: () => Rounding.huge
+            })
+    }
 
     function switchKeyboardLayout() {
         protocol.switchKeyboardLayout();
+    }
+    function setKeyboardLayoutByIndex(idx) {
+        protocol.setKeyboardLayout(idx);
     }
 
     function focusWs(ws) {

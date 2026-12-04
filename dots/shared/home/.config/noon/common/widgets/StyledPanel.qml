@@ -14,7 +14,7 @@ PanelWindow {
     property bool keyboardFocus: false
     property string _layer: "Top"
 
-    property bool autoHide: Compositor.isNiri
+    property bool autoHide: !Compositor?.isHyprland ?? false
     property bool revealed: true
     property int hideDelay: 350
     property bool _shown: true
@@ -24,11 +24,11 @@ PanelWindow {
 
     color: "transparent"
     exclusiveZone: 0
-
+    exclusionMode: ExclusionMode.Auto
     WlrLayershell.layer: WlrLayer[_layer]
     WlrLayershell.namespace: shell + ":" + name
     WlrLayershell.keyboardFocus: (root.keyboardFocus === true) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
+    // aboveWindows: true
     BackgroundEffect.blurRegion: root.blur
     margins {
         top: _margins

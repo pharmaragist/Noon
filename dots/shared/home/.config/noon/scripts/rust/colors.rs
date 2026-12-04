@@ -1,10 +1,9 @@
-//! Noon color service: reads looks.json, extracts a color, calls matugen.
+//! Noon color service: stateless color analysis and matugen runner.
 
 mod utils;
 
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -13,8 +12,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 use image::imageops::FilterType;
 use image::RgbImage;
 use palette::{FromColor, Hsv, Srgb};
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::json;
 
 const VIDEO_EXTENSIONS: &[&str] = &["mp4", "mkv", "avi", "mov", "webm", "mpeg", "mpg", "flv"];
 const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "gif", "bmp", "tiff", "tif", "webp"];
@@ -28,35 +26,31 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Verb {
-    Set {
+    /// Extract a color from an image and print it as JSON.
+    Analyze {
         file: PathBuf,
-        #[arg(long)]
-        mode: Option<Mode>,
-        #[arg(long)]
-        scheme: Option<String>,
     },
+    /// Generate the palette from a hex color.
     Color {
         hex: String,
-        #[arg(long)]
-        mode: Option<Mode>,
+        #[arg(long, value_enum)]
+        mode: Mode,
         #[arg(long)]
         scheme: Option<String>,
+        #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
+        darkness: f64,
+        #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
+        lightness: f64,
+        #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
+        contrast: f64,
     },
-    Mode {
-        #[arg(value_enum)]
-        mode: ModeChange,
-    },
+    /// Generate the palette from a palette JSON file.
     Json {
         path: PathBuf,
-        #[arg(long)]
-        mode: Option<Mode>,
+        #[arg(long, value_enum)]
+        mode: Mode,
     },
-    Choose {
-        #[arg(long)]
-        mode: Option<Mode>,
-        #[arg(long)]
-        scheme: Option<String>,
-    },
+    /// Open the color picker and print the result as JSON.
     Pick,
 }
 
@@ -75,48 +69,6 @@ impl Mode {
     }
 }
 
-#[derive(Clone, Copy, ValueEnum)]
-enum ModeChange {
-    Dark,
-    Light,
-    Toggle,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-#[serde(rename_all = "camelCase", default)]
-struct Looks {
-    mode: String,
-    scheme: String,
-    auto_shell_mode: bool,
-    auto_scheme_selection: bool,
-    is_bright: bool,
-    is_live: bool,
-    extracted_color: String,
-    darkness: f64,
-    lightness: f64,
-    contrast: f64,
-    #[serde(flatten)]
-    extra: Map<String, Value>,
-}
-
-impl Default for Looks {
-    fn default() -> Self {
-        Self {
-            mode: "dark".into(),
-            scheme: "scheme-tonal-spot".into(),
-            auto_shell_mode: false,
-            auto_scheme_selection: false,
-            is_bright: false,
-            is_live: false,
-            extracted_color: String::new(),
-            darkness: 0.0,
-            lightness: 0.0,
-            contrast: 0.0,
-            extra: Map::new(),
-        }
-    }
-}
-
 struct Analysis {
     color: String,
     mode: &'static str,
@@ -124,168 +76,38 @@ struct Analysis {
     scheme: &'static str,
 }
 
-struct App {
-    looks: Looks,
+fn apply(
+    color: &str,
+    mode: Mode,
+    scheme: Option<&str>,
+    darkness: f64,
+    lightness: f64,
+    contrast: f64,
+) {
+    let mut command = Command::new("matugen");
+    command.args(["color", "hex", color, "--mode", mode.name(), "--continue-on-error"]);
+    if let Some(scheme) = scheme.filter(|scheme| !scheme.is_empty() && *scheme != "scheme-tonal-spot") {
+        command.args(["--type", scheme]);
+    }
+    command.args(["--lightness-dark", &darkness.to_string()]);
+    command.args(["--lightness-light", &lightness.to_string()]);
+    command.args(["--contrast", &contrast.to_string()]);
+    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
 }
 
-impl App {
-    fn new() -> Self {
-        Self { looks: load() }
+fn analyse_file(path: &Path) -> Result<serde_json::Value> {
+    if !path.is_file() {
+        bail!("file not found: {}", path.display());
     }
-
-    fn shell_mode(&self) -> &'static str {
-        if self.looks.mode == "light" {
-            "light"
-        } else {
-            "dark"
-        }
-    }
-
-    fn scheme(&self) -> &str {
-        if self.looks.scheme.is_empty() {
-            "scheme-tonal-spot"
-        } else {
-            &self.looks.scheme
-        }
-    }
-
-    fn apply(&mut self, color: &str, mode: &str, scheme: &str) {
-        self.looks.extracted_color = color.into();
-        let mut command = Command::new("matugen");
-        command.args(["color", "hex", color, "--mode", mode, "--continue-on-error"]);
-        if scheme != "scheme-tonal-spot" {
-            command.args(["--type", scheme]);
-        }
-        if self.looks.darkness != 0.0 {
-            command.args(["--lightness-dark", &self.looks.darkness.to_string()]);
-        }
-        if self.looks.lightness != 0.0 {
-            command.args(["--lightness-light", &self.looks.lightness.to_string()]);
-        }
-        if self.looks.contrast != 0.0 {
-            command.args(["--contrast", &self.looks.contrast.to_string()]);
-        }
-        let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
-    }
-
-    fn set_image(&mut self, file: &Path, mode: Option<Mode>, scheme: Option<&str>) -> Result<()> {
-        if !file.is_file() {
-            bail!("file not found: {}", file.display());
-        }
-        let (image, live) = source_image(file)?;
-        let analysis = analyse(&image);
-
-        let fallback = self.shell_mode();
-        let current_mode = match mode {
-            Some(mode) => mode.name(),
-            None if self.looks.auto_shell_mode => analysis.mode,
-            None => fallback,
-        };
-        self.looks.is_bright = analysis.bright;
-        self.looks.is_live = live;
-
-        let current_scheme = match scheme {
-            Some(scheme) => scheme.to_string(),
-            None if self.looks.auto_scheme_selection => analysis.scheme.to_string(),
-            None => self.scheme().to_string(),
-        };
-
-        self.apply(&analysis.color, current_mode, &current_scheme);
-        self.looks.mode = current_mode.into();
-        self.looks.scheme = current_scheme;
-        Ok(())
-    }
-
-    fn set_color(&mut self, hex: &str, mode: Option<Mode>, scheme: Option<&str>) -> Result<()> {
-        let hex = hex.trim_start_matches('#');
-        if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
-            bail!("invalid colour format (use #RRGGBB or RRGGBB)");
-        }
-        let mode = mode.map_or_else(
-            || self.shell_mode().to_string(),
-            |mode| mode.name().to_string(),
-        );
-        let scheme = scheme.map_or_else(|| self.scheme().to_string(), |scheme| scheme.to_string());
-        self.looks.is_bright = false;
-        self.looks.is_live = false;
-        self.apply(hex, &mode, &scheme);
-        self.looks.mode = mode;
-        self.looks.scheme = scheme;
-        Ok(())
-    }
-
-    fn set_mode(&mut self, change: ModeChange) -> Result<()> {
-        let mode = match change {
-            ModeChange::Dark => "dark",
-            ModeChange::Light => "light",
-            ModeChange::Toggle if self.shell_mode() == "dark" => "light",
-            ModeChange::Toggle => "dark",
-        };
-        self.looks.mode = mode.into();
-        let color = self.looks.extracted_color.clone();
-        if !color.is_empty() {
-            let scheme = self.scheme().to_string();
-            self.apply(&color, mode, &scheme);
-        }
-        Ok(())
-    }
-
-    fn apply_palette(&mut self, path: &Path, mode: Option<Mode>) -> Result<()> {
-        if !path.is_file() {
-            bail!("palette not found: {}", path.display());
-        }
-        let mode = mode.map_or_else(
-            || self.shell_mode().to_string(),
-            |mode| mode.name().to_string(),
-        );
-        let status = Command::new("matugen")
-            .args(["json"])
-            .arg(path)
-            .args(["--mode", &mode])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .context("matugen not found")?;
-        if !status.success() {
-            bail!("matugen failed for {}", path.display());
-        }
-        self.looks.mode = mode;
-        Ok(())
-    }
-
-    fn choose(&mut self, mode: Option<Mode>, scheme: Option<&str>) -> Result<()> {
-        let file = pick_file()?;
-        self.set_image(&file, mode, scheme)
-    }
-
-    fn pick(&mut self) -> Result<()> {
-        let color = pick_color().context("no color selected")?;
-        self.set_color(&color, None, None)
-    }
-}
-
-fn load() -> Looks {
-    let Ok(path) = looks_path() else {
-        return Looks::default();
-    };
-    match std::fs::read_to_string(&path) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_else(|error| {
-            eprintln!("WARNING: error loading looks: {error}");
-            Looks::default()
-        }),
-        Err(error) => {
-            if path.exists() {
-                eprintln!("WARNING: error loading looks: {error}");
-            }
-            Looks::default()
-        }
-    }
-}
-
-fn looks_path() -> Result<PathBuf> {
-    Ok(dirs::home_dir()
-        .context("HOME is not set")?
-        .join(".noon/user/looks.json"))
+    let (image, live) = source_image(path)?;
+    let analysis = analyse(&image);
+    Ok(json!({
+        "color": analysis.color,
+        "isBright": analysis.bright,
+        "isLive": live,
+        "suggestedMode": analysis.mode,
+        "suggestedScheme": analysis.scheme,
+    }))
 }
 
 fn extension(path: &Path) -> String {
@@ -411,46 +233,6 @@ fn capture(command: &mut Command) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-fn pictures_dir() -> PathBuf {
-    dirs::home_dir().unwrap_or_default().join("Pictures")
-}
-
-fn pick_file() -> Result<PathBuf> {
-    let base = pictures_dir();
-    let start = ["Wallpapers/showcase", "Wallpapers", ""]
-        .iter()
-        .map(|subdir| base.join(subdir))
-        .find(|candidate| candidate.exists())
-        .unwrap_or(base);
-
-    if let Some(path) = capture(
-        Command::new("kdialog")
-            .arg("--getopenfilename")
-            .arg(&start)
-            .args(["--title", "Choose wallpaper"]),
-    ) {
-        return Ok(PathBuf::from(path));
-    }
-    if let Some(path) = capture(
-        Command::new("zenity")
-            .arg("--file-selection")
-            .arg(format!("--filename={}", start.display())),
-    ) {
-        return Ok(PathBuf::from(path));
-    }
-
-    print!("Wallpaper path (default: {}): ", start.display());
-    io::stdout().flush()?;
-    let mut line = String::new();
-    io::stdin().read_line(&mut line)?;
-    let line = line.trim();
-    Ok(if line.is_empty() {
-        start
-    } else {
-        PathBuf::from(line)
-    })
-}
-
 fn pick_color() -> Result<String> {
     for mut command in [
         {
@@ -478,18 +260,39 @@ fn pick_color() -> Result<String> {
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    let mut app = App::new();
-    let result = match args.command {
-        Verb::Set { file, mode, scheme } => app.set_image(&file, mode, scheme.as_deref()),
-        Verb::Color { hex, mode, scheme } => app.set_color(&hex, mode, scheme.as_deref()),
-        Verb::Mode { mode } => app.set_mode(mode),
-        Verb::Json { path, mode } => app.apply_palette(&path, mode),
-        Verb::Choose { mode, scheme } => app.choose(mode, scheme.as_deref()),
-        Verb::Pick => app.pick(),
-    };
-    if let Err(error) = result {
-        eprintln!("ERROR: {error:#}");
+    match args.command {
+        Verb::Analyze { file } => println!("{}", analyse_file(&file)?),
+        Verb::Color {
+            hex,
+            mode,
+            scheme,
+            darkness,
+            lightness,
+            contrast,
+        } => {
+            let hex = hex.trim_start_matches('#');
+            if hex.len() != 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+                bail!("invalid colour format (use #RRGGBB or RRGGBB)");
+            }
+            apply(hex, mode, scheme.as_deref(), darkness, lightness, contrast);
+        }
+        Verb::Json { path, mode } => {
+            if !path.is_file() {
+                bail!("palette not found: {}", path.display());
+            }
+            let status = Command::new("matugen")
+                .args(["json"])
+                .arg(&path)
+                .args(["--mode", mode.name()])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .context("matugen not found")?;
+            if !status.success() {
+                bail!("matugen failed for {}", path.display());
+            }
+        }
+        Verb::Pick => println!("{}", json!({ "color": pick_color().context("no color selected")? })),
     }
-    println!("{}", serde_json::to_string(&app.looks)?);
     Ok(())
 }

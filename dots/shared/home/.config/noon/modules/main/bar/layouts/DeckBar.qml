@@ -31,7 +31,7 @@ StyledPanel {
     mask: Region {
         item: bg
     }
-    blur: Region {
+    blur: BlurRegion {
         item: bg
     }
 

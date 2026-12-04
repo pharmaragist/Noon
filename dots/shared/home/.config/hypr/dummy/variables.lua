@@ -13,7 +13,7 @@ terminal_opacity = 1
 browser = "firefox"
 browser_alt = "firefox"
 editor = "zed"
-file_manager = "dolphin"
+file_manager = "luciole"
 task_manager = ipc .. "sidebar reveal TaskManager"
 task_manager_alt = terminal .. ' fish -c "nvtop"'
 

@@ -11,9 +11,7 @@ Loader {
     property alias fade: opacityBehavior.enabled
     property var _item: ready ? item : null
     property var binds: null
-    
-    
-    
+
     readonly property bool ready: item && item !== null
     signal loading
     opacity: shown ? 1 : 0

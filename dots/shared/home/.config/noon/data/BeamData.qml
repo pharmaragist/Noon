@@ -506,14 +506,15 @@ Singleton {
     }
 
     function rebuildRegistry() {
-        if (_building) return;
-        _building = true
+        if (_building)
+            return;
+        _building = true;
         let plugins = buildPlugins();
         let original = [mainContent, plugins];
         if (Mem.options.beam.behavior.enableOldContent)
             original.push(root.oldContent);
         registry = Object.assign({}, ...original);
-        _building = false
+        _building = false;
     }
 
     function executeCommand() {
@@ -539,18 +540,24 @@ Singleton {
     }
 
     readonly property var availableDefaultThemes: {
-        "default": {
-            "component": "BeamContentView",
+        "primary": {
+            "component": "PrimaryContentView",
             "canPin": true,
             "ignoreRadiusComplement": false,
             "radius": Rounding.silly
         },
-        "alternate": {
-            "component": "BeamAlternateView",
+        "secondary": {
+            "component": "SecondaryContentView",
             "transparent": true,
             "canPin": true,
             "popupRadius": Rounding.huge,
             "ignoreRadiusComplement": true
+        },
+        "tertiary": {
+            "component": "TertiaryContentView",
+            "canPin": true,
+            "ignoreRadiusComplement": false,
+            "radius": Rounding.silly
         }
     }
 
@@ -639,7 +646,10 @@ Singleton {
     }
 
     function executeTweak() {
-        const {sel, val} = splitTweakQuery(cleanQuery);
+        const {
+            sel,
+            val
+        } = splitTweakQuery(cleanQuery);
         if (!sel && !val)
             return;
         const m = searchTweaks(sel)[0];

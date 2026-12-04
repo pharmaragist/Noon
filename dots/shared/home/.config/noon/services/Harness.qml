@@ -163,7 +163,8 @@ Singleton {
             "annotationSources": fields.annotationSources ?? [],
             "attachments": fields.attachments ?? [],
             "visibleToUser": fields.visibleToUser ?? true,
-            "functionPending": fields.functionPending ?? false
+            "functionPending": fields.functionPending ?? false,
+            "widgetType": fields.widgetType ?? ""
         };
     }
 
@@ -874,7 +875,14 @@ Singleton {
         const tc = root.tokenCount;
         const cu = root.contextUsage;
         const lines = ["Session: " + (root.currentSessionId || "(none)"), "Model: " + (root.currentModelId || "(none)") + (root.modelList.length > 0 ? "" : "  [server list not loaded yet]"), "Effort: " + (root.currentEffortId || "(none)") + (root.effortOptions.length > 0 ? "  (server offers: " + root.effortOptions.join(", ") + ")" : "  [server offers none for this model]"), "Agent mode: " + root.currentAgentId + (root.modeOptions.length > 0 ? "  (server offers: " + root.modeOptions.join(", ") + ")" : "  [server modes not loaded yet]"), "Auto-approve: " + (root.autoApproveSession ? "on (this session)" : "off"), "Last turn tokens: " + ((tc && tc.total >= 0) ? ("in " + tc.input + " / out " + tc.output + " / total " + tc.total) : "(none yet)"), "Context window: " + (cu && cu.size > 0 ? (cu.used + " / " + cu.size + " (" + Math.round(100 * cu.used / cu.size) + "%)") : "(unknown)")];
-        root.addMessage(lines.join("\n"), "interface");
+        root.pushMessage(root.plainMessage({
+            role: "interface",
+            content: lines.join("\n"),
+            rawContent: lines.join("\n"),
+            thinking: false,
+            done: true,
+            widgetType: "status"
+        }));
     }
 
     function setModel(modelId) {

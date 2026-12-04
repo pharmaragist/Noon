@@ -45,8 +45,8 @@ Singleton {
 
     readonly property QtObject wallpapers: QtObject {
         readonly property string defaultBg: methods.trim(root.assets + "/images/default_wallpaper.png")
+        readonly property string shaders: methods.trim(root.assets + "/shaders")
         readonly property string matugenConfig: methods.trim(root.standard.config) + "/matugen/config.toml"
-        readonly property string shaders: methods.trim(standard.pictures + "/Wallpapers/Shaders")
         readonly property string main: methods.trim(standard.pictures + "/Wallpapers/")
         readonly property string depthDir: methods.trim(standard.cache + "/user/generated/depth/")
         readonly property string gowallDir: methods.trim(standard.cache + "/user/generated/gowall/")
@@ -87,7 +87,6 @@ Singleton {
         readonly property string getFonts: bash + "/get_fonts.sh"
         readonly property string getSounds: bash + "/get_sounds.sh"
         readonly property string pluginsHelper: bash + "/plugins_helper.sh"
-        readonly property string power: bash + "/power.sh"
         readonly property string previewMermaid: bash + "/preview_mermaid.sh"
         readonly property string record: bash + "/record.sh"
         readonly property string reloadShell: bash + "/reload_shell.sh"

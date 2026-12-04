@@ -38,8 +38,7 @@ Scope {
             revealed: reveal
             hideDelay: bg.animationDuration + 50
 
-            blur: Region {
-                enabled: !Compositor.isHyprland
+            blur: BlurRegion {
                 target: bg
             }
 

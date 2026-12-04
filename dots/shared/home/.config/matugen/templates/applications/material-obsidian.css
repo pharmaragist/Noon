@@ -18,7 +18,7 @@ https://www.buymeacoffee.com/colineckert
 @charset "UTF-8";
 body {
   /* Colors */
-  --base-h: {{ colors.surface.default.hue }}; /* Base hue */
+  --base-h: {{ colors.background.default.hue }}; /* Base hue */
   --base-s: 25%; /* Base saturation */
   --base-d: 13%; /* Base lightness Dark Mode  - 0 is black */
   --base-l: 97%; /* Base lightness Light Mode  - 100 is white */

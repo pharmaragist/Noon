@@ -11,12 +11,16 @@ Singleton {
 
     property bool fgReady: false
     property string lastPositionedFg: ""
+    readonly property var looks: Mem.looks
+    readonly property var currentCombination: looks.combinations?.find(i => i.name === looks.combination) ?? {}
+    readonly property string paletteKey: [looks?.mode, looks?.scheme, looks?.combination, looks?.extractedColor].join("|")
+    onPaletteKeyChanged: NoonUtils.inlineTimer(() => root.changeAccentColor(looks.extractedColor), 50)
     readonly property bool depthMode: Mem.options.desktop.bg.depthMode
     readonly property bool autoProcessFg: Mem.options.desktop.bg.autoProcessFg
-    readonly property string currentWallpaper: Mem?.looks?.currentBg ?? Qt.resolvedUrl(Paths.wallpapers.defaultBg)
+    readonly property string currentWallpaper: looks.currentBg ?? Qt.resolvedUrl(Paths.wallpapers.defaultBg)
     readonly property string currentFgPath: getFgPathOf(currentWallpaper)
-    readonly property string currentFolderPath: Mem.looks.currentFolder
-
+    readonly property string currentFolderPath: looks.currentFolder
+    readonly property string palette: Mem.options.appearance.colors.palettePath
     property bool wallpaperFolderSlash: false
     property int wallpaperRevision: 0
     readonly property string wallpaperFolder: {
@@ -55,6 +59,7 @@ Singleton {
     }
     onCurrentWallpaperChanged: Qt.callLater(syncFg)
 
+    onPaletteChanged: refreshPalette()
     Timer {
         interval: 500
         repeat: true
@@ -65,7 +70,11 @@ Singleton {
                 root.autoPosClock();
         }
     }
-
+    function refreshPalette() {
+        if (!Mem.ready || !palette || palette === "auto")
+            return;
+        root.loadJson(palette);
+    }
     function syncFg() {
         if (!Mem.ready)
             return;
@@ -117,11 +126,16 @@ Singleton {
     }
 
     function updateScheme(selectedMode) {
-        _cmd("set", `${clean(root.currentWallpaper)}`, "--scheme", `${selectedMode}`);
+        if (palette === "auto")
+            looks.scheme = selectedMode.startsWith("scheme-") ? selectedMode : `scheme-${selectedMode}`;
+    }
+
+    function setShellMode(mode) {
+        looks.mode = mode;
     }
 
     function toggleShellMode() {
-        _cmd("mode", "toggle");
+        root.setShellMode(looks.mode === "dark" ? "light" : "dark");
     }
 
     function _cmd(...args) {
@@ -132,26 +146,31 @@ Singleton {
     }
 
     function loadJson(file) {
-        _cmd("json", `${clean(file)}`);
+        _cmd("json", `${clean(file)}`, "--mode", `${looks.mode}`);
     }
 
     function pickAccentColor() {
-        _cmd("pick");
+        if (palette === "auto")
+            _cmd("pick");
     }
 
     function changeAccentColor(color) {
-        _cmd("color", `${color}`);
+        if (!color || palette !== "auto")
+            return;
+        looks.extractedColor = `${color}`;
+        const combo = root.currentCombination;
+        _cmd("color", `${color}`, "--mode", `${looks.mode}`, "--scheme", `${looks.scheme}`, `--contrast=${combo.contrast ?? 0}`, `--darkness=${combo.darkness ?? 0}`, `--lightness=${combo.lightness ?? 0}`);
     }
 
     function changeAccentFromImage(file) {
-        _cmd("set", `${clean(file)}`);
+        _cmd("analyze", `${clean(file)}`);
     }
 
     function applyWallpaper(fileUrl) {
-        Mem.looks.currentBg = `${fileUrl}`;
-        if (PaletteService.current === "auto")
+        looks.currentBg = `${fileUrl}`;
+        if (root.palette === "auto")
             changeAccentFromImage(fileUrl);
-        Paths.methods.createLink(Mem.looks.currentBg, Paths.standard.home + "/.wall.png");
+        Paths.methods.createLink(looks.currentBg, Paths.standard.home + "/.wall.png");
     }
 
     function applyRandomWallpaper() {
@@ -163,12 +182,16 @@ Singleton {
         id: mainProc
         autoRun: false
         mute: true
-        onDataChanged: if (this.data) {
-            const binds = ["mode", "scheme", "isBright", "isLive", "extractedColor"];
-            binds.forEach(i => {
-                if (data[i] !== undefined)
-                    Mem.looks[i] = mainProc.data[i];
-            });
+        onDataChanged: if (this.data?.color) {
+            if (looks.autoShellMode && data.suggestedMode)
+                looks.mode = data.suggestedMode;
+            if (looks.autoSchemeSelection && data.suggestedScheme)
+                looks.scheme = data.suggestedScheme;
+            if (data.isBright !== undefined)
+                looks.isBright = data.isBright;
+            if (data.isLive !== undefined)
+                looks.isLive = data.isLive;
+            looks.extractedColor = data.color;
         }
     }
 

@@ -6,7 +6,7 @@ JsonAdapter {
     property string browser: "firefox"
     property string browser_alt: "hellium"
     property string editor: "zed"
-    property string file_manager: "dolphin"
+    property string file_manager: "stoa"
 
     property string cursor_theme: "GoogleDot-White"
     property string font_main: "Gabarito"

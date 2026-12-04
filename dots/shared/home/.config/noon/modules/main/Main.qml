@@ -45,7 +45,7 @@ Scope {
     }
 
     WidgetLoader {
-        enabled: !(Globals?.topLevel?.fullscreen ?? false) && Notifications.popupAppNameList.length > 0 && Globals.main.canNotify
+        enabled: !(Globals?.topLevel?.fullscreen ?? false) && Notifications.popupAppNameList.length > 0 && Globals.main.canNotify && Mem.options.desktop.popups?.notifications !== "Disabled"
         NotificationPopup {}
     }
 

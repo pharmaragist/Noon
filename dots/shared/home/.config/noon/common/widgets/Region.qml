@@ -2,15 +2,30 @@ import QtQuick
 import Quickshell
 
 Region {
+    id: root
+
     property bool enabled: true
     property Item target: null
-    x: target?.x ?? 0
-    y: target?.y ?? 0
-    width: target && enabled ? target?.width : 0
-    height: target && enabled ? target?.height : 0
-    radius: target?.radius ?? 0
-    topLeftRadius: target?.topLeftRadius ?? 0
-    topRightRadius: target?.topRightRadius ?? 0
-    bottomLeftRadius: target?.bottomLeftRadius ?? 0
-    bottomRightRadius: target?.bottomRightRadius ?? 0
+    property Item relativeTo: target?.Window.window?.contentItem ?? null
+
+    readonly property TransformWatcher _watcher: TransformWatcher {
+        a: root.relativeTo
+        b: root.target
+        commonParent: root.relativeTo
+    }
+
+    readonly property point _origin: {
+        _watcher.transform;
+        return target && relativeTo ? target.mapToItem(relativeTo, 0, 0) : Qt.point(-1, -1);
+    }
+
+    x: _origin.x
+    y: _origin.y
+    width: target && enabled ? target.width : -1
+    height: target && enabled ? target.height : -1
+    radius: target?.radius ?? -1
+    topLeftRadius: target?.topLeftRadius ?? -1
+    topRightRadius: target?.topRightRadius ?? -1
+    bottomLeftRadius: target?.bottomLeftRadius ?? -1
+    bottomRightRadius: target?.bottomRightRadius ?? -1
 }

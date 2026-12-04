@@ -121,9 +121,132 @@ Item {
             }
         }
 
+        Loader {
+            Layout.fillWidth: true
+            active: (root.messageData?.widgetType ?? "") === "status"
+            visible: active
+            sourceComponent: StyledRect {
+                radius: Rounding.large
+                color: Colors.colLayer2
+                border.width: 1
+                border.color: Colors.colLayer3
+                clip: true
+                implicitHeight: statusCol.implicitHeight + Padding.huge * 2
+
+                ColumnLayout {
+                    id: statusCol
+                    anchors {
+                        fill: parent
+                        margins: Padding.huge
+                    }
+                    spacing: Padding.large
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Padding.normal
+
+                        MaterialShapeWrappedSymbol {
+                            implicitSize: 32
+                            padding: 5
+                            shape: MaterialShape.Shape.Cookie6Sided
+                            color: Colors.colSecondaryContainer
+                            colSymbol: Colors.colOnSecondaryContainer
+                            text: "monitoring"
+                            iconSize: 18
+                            fill: 1
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Session Info")
+                            font: Fonts.request("title", "normal")
+                            color: Colors.colOnLayer2
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: Padding.small
+
+                        Repeater {
+                            model: (root.messageData?.content ?? "").split("\n").filter(l => l.length > 0)
+                            delegate: RowLayout {
+                                required property string modelData
+                                Layout.fillWidth: true
+                                spacing: Padding.normal
+
+                                StyledText {
+                                    text: modelData.split(":")[0]
+                                    font: Fonts.request("main", "small")
+                                    color: Colors.colSubtext
+                                    Layout.preferredWidth: 110
+                                }
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: modelData.substring(modelData.indexOf(":") + 1).trim()
+                                    font: Fonts.request("mono", "small")
+                                    color: Colors.colOnLayer2
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: {
+                            const cu = Harness.contextUsage;
+                            return cu && cu.size > 0;
+                        }
+                        Layout.fillWidth: true
+                        spacing: Padding.small
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            StyledText {
+                                text: qsTr("Context usage")
+                                font: Fonts.request("main", "small")
+                                color: Colors.colSubtext
+                            }
+                            Item { Layout.fillWidth: true }
+                            StyledText {
+                                text: {
+                                    const cu = Harness.contextUsage;
+                                    return cu && cu.size > 0 ? Math.round(100 * cu.used / cu.size) + "%" : "";
+                                }
+                                font: Fonts.request("mono", "small")
+                                color: Colors.colOnLayer2
+                            }
+                        }
+
+                        StyledProgressBar {
+                            Layout.fillWidth: true
+                            valueBarWidth: width
+                            valueBarHeight: 8
+                            highlightHeight: 8
+                            trackHeight: 10
+                            rounding: Rounding.full
+                            value: {
+                                const cu = Harness.contextUsage;
+                                return cu && cu.size > 0 ? Math.min(1, cu.used / cu.size) : 0;
+                            }
+                            highlightColor: {
+                                const cu = Harness.contextUsage;
+                                const p = cu && cu.size > 0 ? cu.used / cu.size : 0;
+                                return p > 0.85 ? Colors.colError : p > 0.65 ? Colors.colTertiary : Colors.colPrimary;
+                            }
+                            trackColor: Colors.colLayer3
+                            showProgressIndicator: false
+                            animateOnStart: true
+                        }
+                    }
+                }
+            }
+        }
+
         ColumnLayout {
             spacing: Padding.small
             Layout.fillWidth: true
+            visible: (root.messageData?.widgetType ?? "") !== "status"
 
             Repeater {
                 model: ScriptModel {

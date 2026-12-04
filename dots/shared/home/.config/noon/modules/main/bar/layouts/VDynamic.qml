@@ -27,7 +27,7 @@ StyledPanel {
     anchors.left: pos === "left"
     anchors.right: pos === "right"
 
-    blur: Region {
+    blur: BlurRegion {
         item: bg
     }
 

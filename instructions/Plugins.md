@@ -60,7 +60,7 @@ import qs.common                  // Colors, Padding, Rounding, Fonts, Animation
 import qs.common.widgets          // Styled* components, Symbol, RippleButton
 import qs.common.utils            // PluginFileView, ConfigFileView
 import qs.common.functions        // TextUtils, ColorUtils, FileUtils
-import qs.services                // PaletteService, WallpaperService, PluginsManager, ...
+import qs.services                // WallpaperService, PluginsManager, ...
 ```
 
 - Style: `Colors.*` layers, `Padding.*` spacing, `Rounding.*` radii, `Fonts.request("main", "small")`, `Symbol` + Material icon names.

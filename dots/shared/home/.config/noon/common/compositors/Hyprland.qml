@@ -92,7 +92,7 @@ AbstractCompositor {
     Connections {
         target: Hyprland
 
-        function onEvent(event) {
+        function onRawEvent(event) {
             const name = event?.name ?? "";
             if (name === "activelayout" || name === "configreloaded")
                 root.refreshKeyboardLayout();

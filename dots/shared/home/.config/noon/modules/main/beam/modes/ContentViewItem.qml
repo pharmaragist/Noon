@@ -3,9 +3,10 @@ import qs.common
 
 Item {
     id: root
+    property Item bg: null
+    property Item popup: null
 
     default property var contentItem: root.data
-
     height: contentItem?.height
     width: contentItem?.width
 

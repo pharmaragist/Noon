@@ -11,27 +11,16 @@ no_border_when_single = 0
 
 focused_opacity = 1.0
 unfocused_opacity = 1.0
-root_color = 0x151218ff
-border_color = 0x968e98ff
-focus_color = 0xdbb9f9ff
-maximized_screen_color = 0xdbb9f9ff
-urgent_color = 0xffb4abff
-scratchpad_color = 0x563b71ff
-global_color = 0x4d4356ff
-overlay_color = 0xd0c1daff
-split_color = 0xf3b7beff
-drop_color = 0xdbb9f9ff
 
 dim_enable = 0
 
 shadows = 1
 layer_shadows = 1
-shadow_only_floating = 1
-shadows_size = 35
-shadows_blur = 15
+shadow_only_floating = 0
+shadows_size = 6
+shadows_blur = 10
 shadows_position_x = 0
 shadows_position_y = 0
-shadows_color = 0x00000050
 
 # windows are unblurred by the Hyprland rules; layers keep their blur
 blur = 0

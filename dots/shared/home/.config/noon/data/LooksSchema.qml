@@ -12,7 +12,25 @@ JsonAdapter {
     property bool isBright: false
     property string currentBg: ""
     property string currentFolder: Paths.standard.home + "/Pictures/Wallpapers"
-    property real contrast: 0
-    property real darkness: 0
-    property real lightness: 0
+    property string combination: "default"
+    property var combinations: [
+        {
+            "name": "default",
+            "contrast": 0,
+            "darkness": 0,
+            "lightness": 0
+        },
+        {
+            "name": "amoled",
+            "contrast": 0,
+            "darkness": -0.2,
+            "lightness": -0.05
+        },
+        {
+            "name": "pastel",
+            "contrast": 0,
+            "darkness": 0.1,
+            "lightness": -0.1
+        }
+    ]
 }

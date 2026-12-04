@@ -73,10 +73,6 @@ JsonAdapter {
     }
 
     property JO services: JO {
-        property JO power: JO {
-            property bool bluetoothOnBoot: true
-            property bool turbo: true
-        }
         property JO search: JO {
             property int nonAppResultDelay: 120
             property bool sloppy: false
@@ -133,6 +129,7 @@ JsonAdapter {
 
     property JO beam: JO {
         property JO appearance: JO {
+            property int animationDuration: 300
             property string theme: "default"
             property bool enableEmblem: true
         }
@@ -235,6 +232,10 @@ JsonAdapter {
             property bool enabled: true
         }
 
+        property JO special: JO {
+            property string currentNiriOverviewMode: "blur" // ["none","shader","blur"]
+        }
+
         property JO shell: JO {
             property bool deloadOnFullscreen: false
             property string mode: "main"
@@ -319,6 +320,7 @@ JsonAdapter {
         }
 
         property JO behavior: JO {
+            property bool watchChanges: false
             property JO sounds: JO {
                 property bool enabled: true
                 property real level: 0.85

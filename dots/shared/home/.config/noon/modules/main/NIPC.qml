@@ -12,8 +12,8 @@ Scope {
     NpcHandler {
         target: "noon"
 
-        function play_sound(sound:string ) {
-            NoonUtils.playSound(sound)
+        function play_sound(sound: string) {
+            NoonUtils.playSound(sound);
         }
         //* toggle_expose — show/hide the expose window overview.
         function toggle_expose() {
@@ -87,7 +87,7 @@ Scope {
         }
         //* Pin/unpin beam so it stays visible.
         function toggle_beam_pin() {
-            Globals.main.beam.pinned = !Globals.main.beam.pinned
+            Globals.main.beam.pinned = !Globals.main.beam.pinned;
         }
         //* Pin/unpin the dock so it stays visible.
         function toggle_dock_pin() {

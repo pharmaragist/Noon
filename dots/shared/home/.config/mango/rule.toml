@@ -127,6 +127,12 @@ offset_y = 100
 title = ".*\\.exe.*"
 force_fake_maximize = 1
 
+
+[[rule.layer_rule]]
+layer_name = "noon:*"
+no_animation = 1
+no_shadow = 1
+
 [[rule.layer_rule]]
 layer_name = "noon:noanim_blurred_layer"
 no_animation = 1
@@ -135,6 +141,7 @@ no_animation = 1
 layer_name = "noon:popup_layer"
 animation_type_open = "slide"
 animation_type_close = "slide"
+no_shadow = 0
 
 [[rule.layer_rule]]
 layer_name = "noon:fade_layer"

@@ -18,7 +18,7 @@ RectangularShadow {
     radius: 25
     spread: 0.25
     cached: true
-    visible: !Colors.transparent && opacity > 0
+    visible: !Colors.transparent && Compositor.isHyprland && opacity > 0
     color: Colors.t(Colors.colShadow, 1 - transparency)
     opacity: show ? target.opacity : 0
 }

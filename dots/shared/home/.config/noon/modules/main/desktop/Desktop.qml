@@ -8,14 +8,16 @@ import "widgets"
 import "icons"
 import "dialogs"
 import "toasts"
+import "overlays" as Overlays
+
 
 Scope {
     id: root
     readonly property var opts: Mem.options.desktop
 
-    // ScreenCorners {}
-    // DialogPanel {}
-    // OverlayLayer {}
+    ScreenCorners {}
+    DialogPanel {}
+
     WidgetLoader {
         enabled: opts.icons.enabled
         DesktopIcons {}
@@ -24,5 +26,10 @@ Scope {
     WidgetLoader {
         enabled: opts.toasts.enabled && Globals.common.toasts.data.length > 0
         Toasts {}
+    }
+
+    WidgetLoader {
+        enabled: Globals.main.showKeyboardOL
+        Overlays.Keyboard {}
     }
 }

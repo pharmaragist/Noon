@@ -13,7 +13,7 @@ MaterialShapeWrappedSymbol {
     fill: 1
     implicitSize: 32
     text: svc?.icon ?? "eco"
-    _shape: mode === "powersave" ? "Cookie4Sided": "Clover4Leaf"
+    _shape: mode === "performance" ? "Clover4Leaf" : "Cookie4Sided"
     color: mode === "performance" ? Colors.colPrimary: Colors.colLayer2
     colSymbol: mode === "performance" ? Colors.colOnPrimary: Colors.colOnLayer2
 

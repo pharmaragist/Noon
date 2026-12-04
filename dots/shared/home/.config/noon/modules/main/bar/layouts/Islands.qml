@@ -24,7 +24,7 @@ StyledPanel {
     mask: Region {
         item: contentItem
     }
-    blur: Region {
+    blur: BlurRegion {
         item: contentItem
     }
     margins {

@@ -1,15 +1,23 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.common
 import qs.common.widgets
 import qs.services
 import qs.data
 
 ContentViewItem {
+    component ActionButton: GroupButtonWithIcon {
+        Layout.fillHeight: false
+        iconSize: 20
+        implicitSize: 45
+        buttonRadius: height / 2
+        buttonRadiusPressed: height / 2
+    }
+
     Item {
         width: content.implicitWidth + Padding.massive
         height: 70
+
         RowLayout {
             id: content
             anchors.centerIn: parent
@@ -17,80 +25,59 @@ ContentViewItem {
 
             Toolbar {
                 radius: height / 2
-                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 Layout.fillHeight: true
-                Layout.fillWidth: true
 
                 ToolbarTabBar {
                     tabButtonList: ThemeService?.modes ?? []
-                    currentIndex: tabButtonList.findIndex(m => m.value.toLowerCase() === Mem.looks.scheme) ?? -1
-                    onCurrentIndexChanged: if (!!tabButtonList && currentIndex > -1) {
-                        const mode = tabButtonList[this.currentIndex];
-                        WallpaperService.updateScheme(mode.value);
+                    currentIndex: tabButtonList.findIndex(m => m.value.toLowerCase() === Mem.looks.scheme)
+                    onCurrentIndexChanged: {
+                        const mode = tabButtonList[currentIndex];
+                        if (mode && mode.value.toLowerCase() !== Mem.looks.scheme)
+                            WallpaperService.updateScheme(mode.value);
                     }
                 }
             }
+
             ButtonGroup {
                 Layout.fillHeight: true
-                Repeater {
-                    model: [
-                        {
-                            "icon": GowallService.isBusy ? "hourglass" : "auto_fix_high",
-                            "enabled": !GowallService.isBusy,
-                            "action": () => {
-                                GowallService.upscaleCurrentWallpaper();
-                            }
-                        },
-                        {
-                            "icon": GowallService.isBusy ? GowallService.fgJob.length > 1 ? GowallService.fgJob : "hourglass" : "content_cut",
-                            "action": () => {
-                                GowallService.removeBackground(WallpaperService.currentWallpaper);
-                            }
-                        },
-                        {
-                            "icon": "colorize",
-                            "action": () => {
-                                WallpaperService.pickAccentColor();
-                            }
-                        },
-                    ]
-                    GroupButtonWithIcon {
-                        Layout.fillHeight: false
-                        iconSize: 20
-                        implicitSize: 45
-                        buttonRadius: height / 2
-                        buttonRadiusPressed: height / 2
-                        materialIcon: modelData?.icon ?? ""
-                        enabled: modelData?.enabled ?? true
-                        releaseAction: () => modelData.action()
-                    }
+
+                ActionButton {
+                    materialIcon: GowallService.isBusy ? "hourglass" : "auto_fix_high"
+                    enabled: !GowallService.isBusy
+                    releaseAction: () => GowallService.upscaleCurrentWallpaper()
+                }
+
+                ActionButton {
+                    materialIcon: !GowallService.isBusy ? "content_cut" : (GowallService.fgJob.length > 1 ? GowallService.fgJob : "hourglass")
+                    releaseAction: () => GowallService.removeBackground(WallpaperService.currentWallpaper)
+                }
+
+                ActionButton {
+                    materialIcon: "colorize"
+                    releaseAction: () => WallpaperService.pickAccentColor()
                 }
             }
+
             ShapeComboBox {
                 id: paletteCombo
                 Layout.leftMargin: Padding.normal
                 triggerIcon: "palette"
                 shape: "Cookie12Sided"
-                _model: ThemeService.palettes
+                model: ThemeService.palettes
                 currentIndex: Math.max(0, ThemeService.palettes.findIndex(p => p.value === Mem.options.appearance.colors.palettePath))
-                onActivated: index => {
-                    Mem.options.appearance.colors.palettePath = ThemeService.palettes[index]?.value;
-                }
+                onActivated: index => Mem.options.appearance.colors.palettePath = model[index].path
             }
 
             ShapeComboBox {
                 id: engineCombo
+                Layout.rightMargin: Padding.normal
                 shapeItem.color: Colors.colTertiary
                 shapeItem.colSymbol: Colors.colOnTertiary
-
-                Layout.rightMargin: Padding.normal
                 triggerIcon: "auto_awesome"
                 shape: "Pill"
-                _model: ThemeService.themes
+                model: ThemeService.themes
                 currentIndex: 0
-                onActivated: index => {
-                    GowallService.convertTheme(ThemeService.themes[index]);
-                }
+                onActivated: index => GowallService.convertTheme(model[index])
             }
         }
     }

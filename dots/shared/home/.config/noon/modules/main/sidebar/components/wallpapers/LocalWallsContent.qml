@@ -1,4 +1,3 @@
-import QtQuick.Controls
 import QtQuick
 import Quickshell
 import qs.common
@@ -6,82 +5,68 @@ import qs.common.functions
 import qs.common.widgets
 import qs.services
 
-LayerRect {
+SidebarItemContainer {
     id: root
-    visible: opacity > 0
-    opacity: width > 320 ? 1 : 0
-    radius: Rounding.verylarge
-    clip: true
+
     property Item container
-    property string query: ""
-    property string _debouncedQuery: ""
-    signal searchFocusRequested
-    signal contentFocusRequested
-    signal dismiss
-
-    onQueryChanged: debounceTimer.restart()
-    onContentFocusRequested: gridView.forceActiveFocus()
-
-    Timer {
-        id: debounceTimer
-        interval: 120
-        repeat: false
-        onTriggered: root._debouncedQuery = root.query.trim()
-    }
-
     property bool dynamic: true
-    property int _layoutWidth: root.width
-
-    onWidthChanged: {
-        layoutDebouncer.interval = root.dynamic ? 80 : (Animations.durations.normal + 80);
-        layoutDebouncer.restart();
-    }
-
-    Timer {
-        id: layoutDebouncer
-        interval: Animations.durations.normal + 80
-        onTriggered: root._layoutWidth = root.width
-    }
+    property int _layoutWidth: width
 
     readonly property int _spacing: Padding.small
-    readonly property int _baseItemWidth: 240
-    readonly property int _columns: Math.max(1, Math.floor((_layoutWidth + _spacing) / (_baseItemWidth + _spacing)))
+    readonly property int _columns: Math.max(1, Math.floor((_layoutWidth + _spacing) / (240 + _spacing)))
     readonly property int _cellWidth: (_layoutWidth - (_columns - 1) * _spacing) / _columns
     readonly property int _cellHeight: (_cellWidth - _spacing * 2) * 9 / 16 + _spacing * 2
+
+    function apply(index) {
+        const url = filteredModel.values[index]?.fileUrl;
+        if (!url)
+            return false;
+        WallpaperService.applyWallpaper(url);
+        gridView.currentIndex = index;
+        return true;
+    }
+
+    onWidthChanged: layoutDebounce.restart()
+    onContentFocusRequested: gridView.forceActiveFocus()
+
+        Timer {
+            id: layoutDebounce
+            interval: root.dynamic ? 80 : Animations.durations.normal + 80
+            onTriggered: root._layoutWidth = root.width
+        }
 
     ScriptModel {
         id: filteredModel
 
         values: {
-            // Re-evaluate when the folder model finishes loading after a sort change.
             WallpaperService.wallpaperRevision;
             const model = WallpaperService.wallpaperModel;
-            const count = model ? model.count : 0;
-            let items = [];
-            for (let i = 0; i < count; i++) {
+            const items = [];
+            for (let i = 0; i < (model?.count ?? 0); i++) {
                 const fileUrl = model.get(i, "fileUrl");
-                if (fileUrl) {
-                    items.push({
-                        fileUrl: fileUrl,
-                        thumb: WallpaperService.getThumbnailPath(fileUrl),
-                        fileName: Paths.methods.getEscapedFileName(fileUrl)
-                    });
-                }
+                if (!fileUrl)
+                    continue;
+                items.push({
+                    fileUrl: fileUrl,
+                    thumb: WallpaperService.getThumbnailPath(fileUrl),
+                    fileName: Paths.methods.getEscapedFileName(fileUrl)
+                });
             }
             const query = root._debouncedQuery;
-            if (!!query)
-                return Fuzzy.go(query, items, {
-                    key: 'fileName',
-                    threshold: -10000,
-                    limit: 20
-                }).map(r => r.obj);
-            else
+            if (!query)
                 return items;
+            return Fuzzy.go(query, items, {
+                key: 'fileName',
+                threshold: -10000,
+                limit: 20
+            }).map(r => r.obj);
         }
     }
+
     ScrollEdgeFade {
         target: gridView
     }
+
     StyledGridView {
         id: gridView
         anchors.fill: parent
@@ -89,8 +74,13 @@ LayerRect {
         cellHeight: root._cellHeight
         boundsBehavior: Flickable.StopAtBounds
         model: filteredModel
-        highlightFollowsCurrentItem: true
-        highlightMoveDuration: 300
+
+        function step(delta) {
+            const next = currentIndex + delta;
+            if (next >= 0 && next < count)
+                currentIndex = next;
+        }
+
         delegate: Item {
             required property int index
             required property var modelData
@@ -101,14 +91,11 @@ LayerRect {
             WallpaperItem {
                 id: wallpaperItem
                 anchors.fill: parent
-                fileData: modelData
                 anchors.margins: isKeyboardSelected ? 3 * root._spacing : root._spacing
+                fileData: modelData
                 isKeyboardSelected: gridView.currentIndex === index
                 isCurrentWallpaper: modelData.fileUrl.toString() === WallpaperService.currentWallpaper
-                applyAction: () => {
-                    WallpaperService.applyWallpaper(this.fileUrl)
-                    gridView.currentIndex = index
-                }
+                applyAction: () => root.apply(index)
             }
 
             StyledRectangularShadow {
@@ -119,42 +106,46 @@ LayerRect {
         }
 
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_Slash && root.focus) {
-                root.searchFocusRequested();
-            } else if (event.key === Qt.Key_Up) {
+            event.accepted = true;
+            switch (event.key) {
+            case Qt.Key_Slash:
+                event.accepted = root.focus;
+                if (root.focus)
+                    root.searchFocusRequested();
+                break;
+            case Qt.Key_Up:
                 if (currentIndex < root._columns) {
                     currentIndex = -1;
                     root.searchFocusRequested();
                 } else {
                     currentIndex -= root._columns;
                 }
-            } else if (event.key === Qt.Key_Delete) {
-                const selectedData = filteredModel.values[currentIndex];
-                NoonUtils.trash(selectedData.fileUrl);
-            } else if (event.key === Qt.Key_Down) {
-                const next = currentIndex + root._columns;
-                if (next < count)
-                    currentIndex = next;
-            } else if (event.key === Qt.Key_Left) {
-                if (currentIndex > 0)
-                    currentIndex--;
-            } else if (event.key === Qt.Key_Right) {
-                if (currentIndex < count - 1)
-                    currentIndex++;
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (currentIndex >= 0) {
-                    const selectedData = filteredModel.values[currentIndex];
-                    if (selectedData && selectedData.fileUrl) {
-                        WallpaperService.applyWallpaper(selectedData.fileUrl);
-                        NoonUtils.playSound("message");
-                    }
-                }
-            } else if (event.key === Qt.Key_Escape) {
+                break;
+            case Qt.Key_Down:
+                step(root._columns);
+                break;
+            case Qt.Key_Left:
+                step(-1);
+                break;
+            case Qt.Key_Right:
+                step(1);
+                break;
+            case Qt.Key_Delete:
+                const selected = filteredModel.values[currentIndex];
+                if (selected)
+                    NoonUtils.trash(selected.fileUrl);
+                break;
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+                if (root.apply(currentIndex))
+                    NoonUtils.playSound("message");
+                break;
+            case Qt.Key_Escape:
                 root.dismiss();
-            } else
-                return;
-
-            event.accepted = true;
+                break;
+            default:
+                event.accepted = false;
+            }
         }
     }
 

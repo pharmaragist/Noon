@@ -120,7 +120,7 @@ Singleton {
             ? `${root.tempPrefix}${stamp}.png`
             : `${root.mainDir}/screenshot-${stamp}.png`;
 
-        root.openSatty = !obj.temp;
+        root.openSatty = obj.annotate ?? false;
 
         const actions = {
             [ScreenShotService.Regions.Full]: () => root.takeFullScreenshot(outPath),
@@ -130,6 +130,6 @@ Singleton {
 
         NoonUtils.inlineTimer(() => {
             actions[obj.region]();
-        }, 500);
+        }, 250);
     }
 }

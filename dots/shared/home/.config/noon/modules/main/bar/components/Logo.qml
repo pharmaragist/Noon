@@ -9,10 +9,18 @@ BarGroup {
     implicitSize: BarData.currentBarExclusiveSize * 0.75
     scale: hoverArea.containsMouse ? 1.05 : 1
 
-    ShellLogo {
-        z: 999
-        implicitSize: root.implicitSize
-        fill: hoverArea.containsMouse ? 1 : 0
+    MaterialShape {
+        implicitSize: root.implicitSize * 0.9
+        shape: Object.keys(this.dict)[Compositor.compositors.findIndex(i => i.name === Compositor.currentInfo.name) + 1]
+        anchors.centerIn: parent
+        color: Colors.colPrimaryContainer
+
+        ShellLogo {
+            anchors.centerIn: parent
+            z: 999
+            implicitSize: 35
+            fill: hoverArea.containsMouse ? 1 : 0
+        }
     }
     MouseArea {
         id: hoverArea

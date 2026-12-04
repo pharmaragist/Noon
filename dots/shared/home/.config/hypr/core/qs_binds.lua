@@ -5,6 +5,7 @@ m_bind("CTRL+Period", hl.dsp.exec_cmd("wl-paste -p | xargs -0 " .. ipc .. " noon
 m_bind("L", hl.dsp.exec_cmd(ipc .. " global lock"))
 m_bind("SHIFT+R", hl.dsp.exec_cmd(ipc .. " global pick_random_wall"))
 m_bind("ALT+D", hl.dsp.exec_cmd(ipc .. " global toggle_dormant_state"))
+m_bind("Backslash", hl.dsp.exec_cmd(ipc .. " global toggle_beam"))
 
 -- Media
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(ipc .. " global toggle_playing"))

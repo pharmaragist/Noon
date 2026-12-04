@@ -28,7 +28,7 @@ ListView {
     property real mouseScrollFactor: Mem.options.interactions.scrolling.mouseScrollFactor ?? 50
     property real mouseScrollDeltaThreshold: Mem.options.interactions.scrolling.mouseScrollDeltaThreshold ?? 120
     property bool hint: true
-    readonly property var _currentItem: root.currentItem && rail.currentItem !== null ? root.currentItem : null
+    readonly property var _currentItem: root.currentItem && root.currentItem !== null ? root.currentItem : null
     function resetDrag() {
         root.dragIndex = -1;
         root.dragDistance = 0;

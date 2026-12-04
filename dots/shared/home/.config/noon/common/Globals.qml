@@ -30,6 +30,7 @@ Singleton {
 
         property bool locked: false
         property bool exposeView: false
+        property bool showKeyboardOL: false
         property bool showOsdValues: false
         property bool showScreenshot: false
         property bool canNotify: sidebar?.hoverMode ?? true
@@ -92,6 +93,7 @@ Singleton {
             TimerService.reload();
             ClipboardService.refresh();
             EqService.init();
+            QuickshellSettings.watchFiles = Mem.options.desktop?.behavior?.watchChanges ?? false;
             // FirstRunService.init(false);
         }
     }

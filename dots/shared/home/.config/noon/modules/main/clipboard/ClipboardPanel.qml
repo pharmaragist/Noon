@@ -35,7 +35,7 @@ Variants {
         focusHandler.active: active
         focusHandler.onCleared: content.dismiss()
 
-        blur: Region {
+        blur: BlurRegion {
             enabled: root.active
             target: bg
         }

@@ -81,75 +81,6 @@ QtObject {
                     "key": "desktop.bg.enableShaderWallpaper"
                 },
                 {
-                    "visible": Mem.options.desktop.bg.enableShaderWallpaper,
-                    "icon": "blur_on",
-                    "name": "Shader",
-                    "hint": "Shader file used as wallpaper",
-                    "type": "combobox",
-                    "values": WallpaperService.availableShaders,
-                    "key": "desktop.bg.shaderName"
-                },
-                {
-                    "visible": Mem.options.desktop.bg.enableShaderWallpaper,
-                    "icon": "speed",
-                    "name": "Shader Speed",
-                    "hint": "Animation speed multiplier",
-                    "type": "slider",
-                    "minValue": 0,
-                    "maxValue": 3,
-                    "stepValue": 0.1,
-                    "key": "desktop.bg.shaderSpeed"
-                },
-                {
-                    "visible": Mem.options.desktop.bg.enableShaderWallpaper,
-                    "icon": "photo_size_select_large",
-                    "name": "Shader Quality",
-                    "hint": "Render scale; lower is faster",
-                    "type": "slider",
-                    "minValue": 0.25,
-                    "maxValue": 1,
-                    "stepValue": 0.05,
-                    "key": "desktop.bg.shaderQuality"
-                },
-                {
-                    "visible": Mem.options.desktop.bg.enableShaderWallpaper,
-                    "icon": "frame_rate",
-                    "name": "Shader Framerate",
-                    "hint": "Animation frame rate; lower is faster",
-                    "type": "sliderStops",
-                    "minValue": 15,
-                    "maxValue": 60,
-                    "stepValue": 15,
-                    "key": "desktop.bg.shaderFramerate"
-                },
-                {
-                    "visible": Mem.options.desktop.bg.enableShaderWallpaper,
-                    "icon": "palette",
-                    "name": "Shader Accent",
-                    "hint": "Palette color used as shader accent",
-                    "type": "combobox",
-                    "values": Colors.paletteTokenNames,
-                    "key": "desktop.bg.shaderColorA"
-                },
-                {
-                    "visible": Mem.options.desktop.bg.enableShaderWallpaper,
-                    "icon": "palette",
-                    "name": "Shader Secondary",
-                    "hint": "Palette color used as shader secondary",
-                    "type": "combobox",
-                    "values": Colors.paletteTokenNames,
-                    "key": "desktop.bg.shaderColorB"
-                },
-                {
-                    "visible": Mem.options.desktop.bg.enableShaderWallpaper,
-                    "icon": "palette",
-                    "name": "Shader Base",
-                    "hint": "Palette color used as shader base",
-                    "type": "combobox",
-                    "values": Colors.paletteTokenNames,
-                    "key": "desktop.bg.shaderColorC"
-                },
-                {
                     "icon": "palette",
                     "name": "Tint Icons Images",
                     "hint": "Tint icon images with accent color",
@@ -215,7 +146,7 @@ QtObject {
                     "hint": "Where popup notifications appear",
                     "key": "desktop.popups.notifications",
                     "type": "combobox",
-                    "values": ["TopCenter", "TopRight", "TopLeft", "BottomCenter", "BottomRight", "bottomLeft"]
+                    "values": ["TopCenter", "TopRight", "TopLeft", "BottomCenter", "BottomRight", "bottomLeft", "Disabled"]
                 },
                 {
                     "store": "states",
@@ -287,6 +218,83 @@ QtObject {
                     "hint": "Intensity of wallpaper parallax shift",
                     "key": "desktop.bg.parallax.parallaxLevel"
                 }
+            ]
+        },
+        {
+            "section": "Effects",
+            "icon": "palette",
+            "visible": Compositor.isNiri || Mem.options.desktop.bg.enableShaderWallpaper,
+            "items": [
+                {
+                    "visible": Compositor.isNiri,
+                    "icon": "blur_on",
+                    "name": "Current OverView Mode",
+                    "type": "combobox",
+                    "values": ["none", "shader", "blur"],
+                    "key": "desktop.special.currentNiriOverviewMode"
+                },
+                {
+                    "icon": "blur_on",
+                    "name": "Shader",
+                    "hint": "Shader file used as wallpaper",
+                    "type": "combobox",
+                    "values": WallpaperService.availableShaders,
+                    "key": "desktop.bg.shaderName"
+                },
+                {
+                    "icon": "speed",
+                    "name": "Shader Speed",
+                    "hint": "Animation speed multiplier",
+                    "type": "slider",
+                    "minValue": 0,
+                    "maxValue": 3,
+                    "stepValue": 0.1,
+                    "key": "desktop.bg.shaderSpeed"
+                },
+                {
+                    "icon": "photo_size_select_large",
+                    "name": "Shader Quality",
+                    "hint": "Render scale; lower is faster",
+                    "type": "slider",
+                    "minValue": 0.25,
+                    "maxValue": 1,
+                    "stepValue": 0.05,
+                    "key": "desktop.bg.shaderQuality"
+                },
+                {
+                    "icon": "frame_rate",
+                    "name": "Shader Framerate",
+                    "hint": "Animation frame rate; lower is faster",
+                    "type": "sliderStops",
+                    "minValue": 15,
+                    "maxValue": 60,
+                    "stepValue": 15,
+                    "key": "desktop.bg.shaderFramerate"
+                },
+                {
+                    "icon": "palette",
+                    "name": "Shader Accent",
+                    "hint": "Palette color used as shader accent",
+                    "type": "combobox",
+                    "values": Colors.paletteTokenNames,
+                    "key": "desktop.bg.shaderColorA"
+                },
+                {
+                    "icon": "palette",
+                    "name": "Shader Secondary",
+                    "hint": "Palette color used as shader secondary",
+                    "type": "combobox",
+                    "values": Colors.paletteTokenNames,
+                    "key": "desktop.bg.shaderColorB"
+                },
+                {
+                    "icon": "palette",
+                    "name": "Shader Base",
+                    "hint": "Palette color used as shader base",
+                    "type": "combobox",
+                    "values": Colors.paletteTokenNames,
+                    "key": "desktop.bg.shaderColorC"
+                },
             ]
         },
         {
@@ -390,11 +398,12 @@ QtObject {
                     "maxValue": 5
                 },
                 {
+                    "visible": !!Compositor.currentInfo.layouts ?? false,
                     "icon": "dashboard",
                     "name": "Tiling Layout",
                     "type": "combobox",
                     "store": "wm",
-                    "values": ["master", "dwindle", "scrolling", "monocle"],
+                    "values": Compositor.currentInfo?.layouts ?? [],
                     "key": "layout"
                 },
                 {
@@ -830,11 +839,16 @@ QtObject {
             "shell": "Global",
             "items": [
                 {
+                    "icon": "timer",
+                    "name": "Watch Changes",
+                    "key": "desktop.behavior.watchChanges"
+                },
+                {
                     "icon": "dashboard",
                     "name": "Compositor",
                     "type": "combobox",
                     "store": "env",
-                    "values": Compositor.compositors.map(i => i.name),
+                    "values": Compositor.compositors.map(i => i.command),
                     "key": "COMPOSITOR"
                 },
                 {

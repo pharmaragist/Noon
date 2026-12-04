@@ -29,6 +29,7 @@ PanelRect {
     bottomRadius: shown ? Rounding.tiny : target.bottomRadius
     height: !shown ? 0 : Math.max(100, Math.min(600, popupText.contentHeight))
     animationDuration: target?.animationDuration
+    bouncy: false
 
     RowLayout {
         id: contentRow

@@ -5,51 +5,33 @@ import qs.common.widgets
 import qs.services
 import qs.services.wallpapers
 
-LayerRect {
+SidebarItemContainer {
     id: root
-    visible: opacity > 0
-    opacity: width > 320 ? 1 : 0
-    radius: Rounding.verylarge
-    clip: true
+
     property Item container
-    property string query: ""
-    property string _debouncedQuery: ""
-
     property bool dynamic: true
-    property int _layoutWidth: root.width
-
-    onWidthChanged: {
-        layoutDebouncer.interval = root.dynamic ? 80 : (Animations.durations.normal + 80);
-        layoutDebouncer.restart();
-    }
-
-    Timer {
-        id: layoutDebouncer
-        interval: Animations.durations.normal + 80
-        onTriggered: root._layoutWidth = root.width
-    }
+    property int _layoutWidth: width
 
     readonly property int _spacing: Padding.small
-    readonly property int _baseItemWidth: 240
-    readonly property int _columns: Math.max(1, Math.floor((_layoutWidth + _spacing) / (_baseItemWidth + _spacing)))
+    readonly property int _columns: Math.max(1, Math.floor((_layoutWidth + _spacing) / (240 + _spacing)))
     readonly property int _cellWidth: (_layoutWidth - (_columns - 1) * _spacing) / _columns
     readonly property int _cellHeight: (_cellWidth - _spacing * 2) * 9 / 16 + _spacing * 2
 
-    signal searchFocusRequested
-    signal contentFocusRequested
-    signal dismiss
+    function apply(index) {
+        const item = gridView._model[index];
+        if (!item)
+            return;
+        gridView.currentIndex = index;
+        OnlineWallpaperService.downloadAndApply(item);
+    }
 
-    onQueryChanged: debounceTimer.restart()
+    onWidthChanged: layoutDebounce.restart()
     onContentFocusRequested: gridView.forceActiveFocus()
 
     Timer {
-        id: debounceTimer
-        interval: 400
-        repeat: false
-        onTriggered: {
-            root._debouncedQuery = root.query.trim();
-            OnlineWallpaperService.search(root._debouncedQuery);
-        }
+        id: layoutDebounce
+        interval: root.dynamic ? 80 : Animations.durations.normal + 80
+        onTriggered: root._layoutWidth = root.width
     }
 
     ScrollEdgeFade {
@@ -65,13 +47,10 @@ LayerRect {
     StyledGridView {
         id: gridView
         anchors.fill: parent
-
         cellWidth: root._cellWidth
         cellHeight: root._cellHeight
         boundsBehavior: Flickable.StopAtBounds
         _model: OnlineWallpaperService.results ?? []
-        highlightFollowsCurrentItem: true
-        highlightMoveDuration: 300
 
         onContentYChanged: maybeLoadMore()
         onContentHeightChanged: maybeLoadMore()
@@ -81,9 +60,17 @@ LayerRect {
                 OnlineWallpaperService.loadMore();
         }
 
+        function step(delta) {
+            const next = currentIndex + delta;
+            if (next >= 0 && next < count)
+                currentIndex = next;
+        }
+
         delegate: Item {
+            id: cell
             required property int index
             required property var modelData
+            readonly property bool downloading: OnlineWallpaperService.downloadingId === modelData.id
 
             width: gridView.cellWidth
             height: gridView.cellHeight
@@ -92,13 +79,14 @@ LayerRect {
                 id: wallpaperItem
                 anchors.fill: parent
                 anchors.margins: isKeyboardSelected ? 3 * root._spacing : root._spacing
-                isKeyboardSelected: gridView.currentIndex === index
-                isCurrentWallpaper: WallpaperService.currentWallpaper.toString().includes(modelData.id + ".")
-                fileUrl: modelData.thumbUrl
-                applyAction: () => OnlineWallpaperService.downloadAndApply(modelData)
+                isKeyboardSelected: gridView.currentIndex === cell.index
+                isCurrentWallpaper: WallpaperService.currentWallpaper.toString().includes(cell.modelData.id + ".")
+                fileUrl: cell.modelData.thumbUrl
+                applyAction: () => root.apply(cell.index)
 
                 StyledRect {
                     z: 999
+                    visible: !cell.downloading
                     anchors {
                         bottom: parent.bottom
                         right: parent.right
@@ -108,12 +96,11 @@ LayerRect {
                     height: resLabel.implicitHeight + Padding.normal
                     radius: Rounding.normal
                     color: Colors.colPrimary
-                    visible: OnlineWallpaperService.downloadingId !== modelData.id
 
                     StyledText {
                         id: resLabel
                         anchors.centerIn: parent
-                        text: modelData.resolution
+                        text: cell.modelData.resolution
                         font.pixelSize: Fonts.sizes.verysmall
                         color: Colors.colOnPrimary
                     }
@@ -124,15 +111,14 @@ LayerRect {
                 anchors.fill: parent
                 radius: parent.height * 0.05
                 color: Colors.colLayer0
-                opacity: OnlineWallpaperService.downloadingId === modelData.id ? 0.65 : 0
-
+                opacity: cell.downloading ? 0.65 : 0
             }
 
             MaterialLoadingIndicator {
                 z: 999
-                visible: loading
-                loading: OnlineWallpaperService.downloadingId === modelData.id ? 0.65 : 0
                 anchors.centerIn: parent
+                loading: cell.downloading
+                visible: loading
             }
 
             StyledRectangularShadow {
@@ -143,43 +129,48 @@ LayerRect {
         }
 
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_Slash) {
+            event.accepted = true;
+            switch (event.key) {
+            case Qt.Key_Slash:
                 root.searchFocusRequested();
-            } else if (event.key === Qt.Key_Up) {
+                break;
+            case Qt.Key_Up:
                 if (currentIndex < root._columns) {
                     currentIndex = -1;
                     root.searchFocusRequested();
                 } else {
                     currentIndex -= root._columns;
                 }
-            } else if (event.key === Qt.Key_Down) {
-                const next = currentIndex + root._columns;
-                if (next < count)
-                    currentIndex = next;
-            } else if (event.key === Qt.Key_Left) {
-                if (currentIndex > 0)
-                    currentIndex--;
-            } else if (event.key === Qt.Key_Right) {
-                if (currentIndex < count - 1)
-                    currentIndex++;
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (currentIndex >= 0) {
-                    const item = gridView._model[currentIndex];
-                    if (item)
-                        OnlineWallpaperService.downloadAndApply(item);
-                }
-            } else if (event.key === Qt.Key_Escape) {
+                break;
+            case Qt.Key_Down:
+                step(root._columns);
+                break;
+            case Qt.Key_Left:
+                step(-1);
+                break;
+            case Qt.Key_Right:
+                step(1);
+                break;
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+                root.apply(currentIndex);
+                break;
+            case Qt.Key_Escape:
                 root.dismiss();
-            } else
-                return;
-
-            event.accepted = true;
+                break;
+            default:
+                event.accepted = false;
+            }
         }
     }
 
     StyledRect {
         id: categoryBar
         z: 2
+        implicitWidth: 55
+        implicitHeight: categoryColumn.implicitHeight + Padding.massive
+        color: Colors.colLayer0
+        radius: Rounding.full
 
         anchors {
             right: parent.right
@@ -187,17 +178,10 @@ LayerRect {
             margins: Padding.huge
         }
 
-        implicitWidth: 55
-        implicitHeight: categoryRow.implicitHeight + Padding.massive
-        color: Colors.colLayer0
-        radius: Rounding.full
-
         ColumnLayout {
-            id: categoryRow
-
+            id: categoryColumn
             anchors.centerIn: parent
             spacing: Padding.small
-            clip: true
 
             Repeater {
                 model: OnlineWallpaperService.categories
@@ -215,7 +199,7 @@ LayerRect {
 
     PagePlaceholder {
         shown: !OnlineWallpaperService.isLoading && gridView.count === 0
-        title: "No wallpapers found"
+        title: qsTr("No wallpapers found")
         icon: "image_not_supported"
         anchors.centerIn: parent
     }

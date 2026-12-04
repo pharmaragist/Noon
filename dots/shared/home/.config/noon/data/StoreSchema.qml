@@ -3,6 +3,7 @@ import qs.common.utils
 JsonAdapter {
     property JO misc: JO {
         property list<string> systemCommands: []
+        property list<string> keyboardLayouts: []
     }
 
     property JO services: JO {

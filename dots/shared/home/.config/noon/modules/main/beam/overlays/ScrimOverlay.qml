@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 import qs.common.widgets
 
-StyledRect {
+Rectangle {
     id: root
 
     signal hide
@@ -14,7 +14,9 @@ StyledRect {
     color: Colors.m3.m3scrim
     z: -1
     opacity: shown ? level : 0
-
+    Behavior on opacity {
+        Anim {}
+    }
     MouseArea {
         anchors.fill: parent
         onClicked: root.hide()

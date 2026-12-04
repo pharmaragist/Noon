@@ -22,8 +22,7 @@ AbstractCompositor {
             "flipped-270": 7
         })
 
-    QtObject {
-        id: data
+    default property QtObject data: QtObject {
         property var wsById: ({})
         property var winById: ({})
         property var rawOutputs: []
@@ -44,6 +43,7 @@ AbstractCompositor {
         property string currentKeyboardLayout: ""
         property int layoutIndex: 0
         property string focusedMonitorName: ""
+        property bool overviewOpen: false
     }
 
     monitors: data.monitors
@@ -107,11 +107,7 @@ AbstractCompositor {
         const active = root.activeTop;
         const byApp = active ? rawWin.filter(w => w.app_id === active.appId) : [];
         const byTitle = active ? rawWin.filter(w => w.title === active.title) : [];
-        const focusedWin = active
-            ? (byApp.find(w => w.title === active.title)
-                ?? (byApp.length === 1 ? byApp[0] : null)
-                ?? (byTitle.length === 1 ? byTitle[0] : null))
-            : null;
+        const focusedWin = active ? (byApp.find(w => w.title === active.title) ?? (byApp.length === 1 ? byApp[0] : null) ?? (byTitle.length === 1 ? byTitle[0] : null)) : null;
         const focusedWinId = focusedWin?.id ?? null;
 
         const counts = {};
@@ -140,10 +136,7 @@ AbstractCompositor {
             };
         });
 
-        const focused = list.find(ws => ws.focused)
-            ?? list.find(ws => ws.monitor === data.focusedMonitorName && ws.active)
-            ?? list.find(ws => ws.active)
-            ?? null;
+        const focused = list.find(ws => ws.focused) ?? list.find(ws => ws.monitor === data.focusedMonitorName && ws.active) ?? list.find(ws => ws.active) ?? null;
         if (focused?.monitor)
             data.focusedMonitorName = focused.monitor;
 
@@ -174,9 +167,7 @@ AbstractCompositor {
         const monitors = data.rawOutputs.map(o => {
             const logical = o.logical ?? {};
             const name = o.name ?? "";
-            const transform = typeof logical.transform === "string"
-                ? (root.transformMap[logical.transform] ?? 0)
-                : (Number(logical.transform) || 0);
+            const transform = typeof logical.transform === "string" ? (root.transformMap[logical.transform] ?? 0) : (Number(logical.transform) || 0);
             return {
                 name: name,
                 make: o.make ?? "",
@@ -209,9 +200,7 @@ AbstractCompositor {
             const ws = wsByNiriId[w.workspace_id];
             const monitor = monitorByOutput[ws?.monitor ?? ""] ?? null;
             const layout = w.layout ?? {};
-            const tilePos = Array.isArray(layout.tile_pos_in_workspace_view)
-                ? layout.tile_pos_in_workspace_view
-                : [0, 0];
+            const tilePos = Array.isArray(layout.tile_pos_in_workspace_view) ? layout.tile_pos_in_workspace_view : [0, 0];
             const tileSize = Array.isArray(layout.tile_size) ? layout.tile_size : [0, 0];
             return {
                 address: String(w.id),
@@ -224,10 +213,7 @@ AbstractCompositor {
                 class: w.app_id ?? "",
                 title: w.title ?? "",
                 monitor: ws?.monitor ?? "",
-                at: [
-                    Math.round((tilePos[0] ?? 0) + (monitor?.x ?? 0)),
-                    Math.round((tilePos[1] ?? 0) + (monitor?.y ?? 0))
-                ],
+                at: [Math.round((tilePos[0] ?? 0) + (monitor?.x ?? 0)), Math.round((tilePos[1] ?? 0) + (monitor?.y ?? 0))],
                 size: [Math.round(tileSize[0] ?? 0), Math.round(tileSize[1] ?? 0)],
                 mapped: true,
                 floating: !!w.is_floating,
@@ -303,6 +289,11 @@ AbstractCompositor {
         case "ConfigLoaded":
             root.request("Outputs");
             root.request("KeyboardLayouts");
+            root.request("OverviewState");
+            break;
+        case "OverviewState":
+        case "OverviewOpenedOrClosed":
+            data.overviewOpen = !!body.is_open;
             break;
         case "WorkspacesChanged":
             {
@@ -453,6 +444,13 @@ AbstractCompositor {
             Name: s
         };
     }
+    function setKeyboardLayout(idx) {
+        root.action("SwitchLayout", {
+            layout: {
+                Index: Number(idx)
+            }
+        });
+    }
 
     function switchKeyboardLayout() {
         root.action("SwitchLayout", {
@@ -489,9 +487,7 @@ AbstractCompositor {
             return null;
         const wins = data.windowList;
         const pid = t.pid ?? t.processId ?? null;
-        return (pid ? wins.find(w => w.pid === pid) : null)
-            ?? wins.find(w => w.class && w.class === t.appId && w.title === t.title)
-            ?? null;
+        return (pid ? wins.find(w => w.pid === pid) : null) ?? wins.find(w => w.class && w.class === t.appId && w.title === t.title) ?? null;
     }
 
     function focusWindow(address) {
@@ -560,6 +556,7 @@ AbstractCompositor {
             if (requestSocket.connected) {
                 root.request("Outputs");
                 root.request("KeyboardLayouts");
+                root.request("OverviewState");
             }
         }
         onError: e => console.warn("Niri IPC:", e)

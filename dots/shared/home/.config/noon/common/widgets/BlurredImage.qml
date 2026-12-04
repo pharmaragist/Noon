@@ -25,6 +25,11 @@ Image {
     Behavior on opacity {
         Anim {}
     }
+    ColorOverlay {
+        source: root
+        anchors.fill: parent
+        color: Colors.methods.transparentize(root.tintColor, 1 - root.tintLevel)
+    }
 
     layer.effect: MultiEffect {
         source: root

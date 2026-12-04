@@ -22,8 +22,6 @@ StyledRect {
     colors: MediaPlayerService?.colors
     onIsSearchingChanged: if (isSearching)
         inputArea.forceActiveFocus()
-    inputArea.onFocusChanged: if (!inputArea.focus)
-        isSearching = false
 
     states: [
         State {
@@ -117,6 +115,8 @@ StyledRect {
             color: bg.colors.colOnLayer3
             Layout.fillWidth: bg.isSearching
             background: null
+            onFocusChanged: if (!inputArea.focus)
+                isSearching = false
         }
 
         Repeater {

@@ -25,29 +25,8 @@ Scope {
             BgView {}
         }
     }
-    Variants {
-        model: Compositor.isNiri ? MonitorsInfo.all : []
-
-        StyledPanel {
-            id: backdrop
-            required property var modelData
-            screen: modelData
-            name: "backdrop"
-            _layer: "Background"
-            color: "transparent"
-            exclusiveZone: -1
-            fill: true
-            keyboardFocus: false
-
-            BlurredImage {
-                anchors.fill: parent
-                source: WallpaperService.currentWallpaper
-                blurSize: 2
-                blurMax: 64
-                blur:true
-                tint: true
-                tintColor: Colors.m3.m3secondary
-            }
-        }
+    WidgetLoader {
+        active: Compositor.isNiri
+        NiriOverviewBg {}
     }
 }

@@ -30,12 +30,6 @@ shell_dir = '${Paths.shellDir}'
 scripts = '${Paths.shellDir}/scripts'
 ipc = '${ipc}'
 
-[env]
-TERMINAL = '${store.terminal}'
-BROWSER = '${store.browser}'
-EDITOR = '${store.editor}'
-FILE_MANAGER = '${store.file_manager}'
-
 [global]
 gap_inner_horizontal = ${store.gaps_in}
 gap_inner_vertical = ${store.gaps_in}
@@ -46,7 +40,6 @@ border_radius = ${store.rounding}
 focused_opacity = ${store.applications_opacity}
 unfocused_opacity = ${store.applications_opacity}
 shadows = ${store.shadows ? 1 : 0}
-layer_shadows = ${store.shadows ? 1 : 0}
 shadows_size = ${store.shadows_range}
 shadows_blur = ${store.shadows_power}
 blur = ${store.blur ? 1 : 0}
@@ -60,6 +53,10 @@ zoom_end_ratio = ${store.animation_scale}
 cursor_theme = '${store.cursor_theme}'
 cursor_size = ${store.cursor_size}
 allow_tearing = ${store.allow_tearing ? 1 : 0}
+
+[[rule.tag_rule]]
+id = "*"
+layout_name = '${store.layout}'
 `
 
     function write() {

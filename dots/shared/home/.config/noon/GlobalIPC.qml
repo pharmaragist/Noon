@@ -56,6 +56,11 @@ NpcHandler {
         Ipc.call(["noon", "toggle_beam"]);
     }
 
+    //* toggle_noanim_beam — show/hide the beam launcher overlay (skips animations).
+    function toggle_noanim_beam(): void {
+        Ipc.call(["noon", "toggle_noanim_beam"]);
+    }
+
     //* trigger_autostart_apps — run all user autoExecAppsList commands.
     function trigger_autostart_apps(): void {
         Mem.options.services.autoExecAppsList.forEach(cmd => {

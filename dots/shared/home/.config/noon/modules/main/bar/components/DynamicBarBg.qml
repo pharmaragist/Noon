@@ -87,13 +87,13 @@ PanelRect {
     ]
 
     Rectangle {
-        z:999
+        z: 999
         implicitWidth: 1
         anchors.left: !isLeft ? parent.left : undefined
-        anchors.right: !isRight ? parent.right: undefined
+        anchors.right: !isRight ? parent.right : undefined
         anchors.top: !isBottom ? parent.top : undefined
         anchors.bottom: !isTop ? parent.bottom : undefined
-        color:Colors.colOutline
+        color: Colors.colOutline
         visible: bg.state === "sharp" && BarData.currentInfo.appearance.outline
     }
 }

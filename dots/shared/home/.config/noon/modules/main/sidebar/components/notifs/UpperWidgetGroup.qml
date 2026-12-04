@@ -127,9 +127,16 @@ Item {
             spacing: Padding.normal
             Layout.margins: Padding.normal
             Layout.fillWidth: true
-            Layout.preferredHeight: 60
+            Layout.preferredHeight: 74
             snapMode: ListView.SnapToItem
             orientation: Qt.Horizontal
+            clip: true
+
+            ScrollEdgeFade {
+                target: parent
+                // anchors.margins: -root.anchors.margins
+                vertical: false
+            }
 
             model: ScriptModel {
                 values: {

@@ -43,7 +43,7 @@ import qs.services
 
 - Spacing via `Padding.*` (`tiny: 2` … `massive: 20`).
 - Corner radii via `Rounding.*` (`verytiny: 2` … `silly: 32`, `full: 999`).
-- Colors via `Colors.*`: `Colors.t(c, amt)` to transparentize, layer system `colLayer0`–`colLayer4` (with `*Hover`/`*Active`/`colOnLayer*`), M3 palette at `Colors.m3.*` (from `PaletteService.colors`).
+- Colors via `Colors.*`: `Colors.t(c, amt)` to transparentize, layer system `colLayer0`–`colLayer4` (with `*Hover`/`*Active`/`colOnLayer*`), M3 palette at `Colors.m3.*`.
 - Typography via `Fonts.request(name, size, props)`; default `Fonts.request("main", "small")` (16px).
 - Motion via `Animations.*` durations (`verysmall: 100` … `massive: 1500`) and curves (`standard`, `standardAccel`, `standardDecel`, `emphasized`) applied as `Easing.BezierSpline` / `easing.bezierCurve`.
 
@@ -61,7 +61,7 @@ Use `qs.common.widgets` (in `common/widgets/`) before reaching for raw QtQuick:
 ## Utilities
 
 - Helper functions via `.methods`: `Colors.methods` → `ColorUtils` (`transparentize`, `mix`, `applyAlpha`, `getReadableColOn`, `isValidColor`); `Fonts.methods` → `TextUtils` (`capitalizeFirstLetter`, `format`, `friendlyTimeForSeconds`, `toTitleCase`, `wordWrap`, `getDomain`); `Paths.methods` → `FileUtils` (`trim`, `fileExists`, `readFile`, `mkdir`, `copyItem`, `moveItem`).
-- Services from `qs.services` (in `services/`): `PaletteService.colors`, `WallpaperService`, `AudioService`, `MprisController`, `Notifications`, `ClipboardService`, `PluginsManager`, `NetworkService`, `BluetoothService`, `BatteryService`, `CalendarService`, `DateTimeService`, `WeatherService`, `HyprlandService`, `TimerService`, `ResourcesService`, `SysInfoService`, `EmojisService`, and more.
+- Services from `qs.services` (in `services/`): `WallpaperService`, `AudioService`, `MprisController`, `Notifications`, `ClipboardService`, `PluginsManager`, `NetworkService`, `BluetoothService`, `BatteryService`, `CalendarService`, `DateTimeService`, `WeatherService`, `HyprlandService`, `TimerService`, `ResourcesService`, `SysInfoService`, `EmojisService`, and more.
 - `NoonUtils.*`: `toast(...)`, `notify(content, title)`, `playSound(sound)`, `execDetached(command, log?)`, `iconPath(icon, fallback)`, `openFile(path)`, `deleteFile(path)`, `setHyprKey(key, value)`, `requestDialog(dialog, data)`, `inlineTimer(callback, delay)`.
 - Persistence: `PluginFileView { id; fileName }` → reactive JSON auto-persisted at `~/.local/state/noon/plugins/<fileName>.json`. Extends `ConfigFileView` (`fileName`, `data`, `path`, `contentChanged`).
 

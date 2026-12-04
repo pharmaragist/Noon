@@ -3,37 +3,47 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.common
 
 Singleton {
     id: root
-    readonly property string currentMode: (governerWatcher?.text() ?? "")?.trim()
-    readonly property bool turbo: Mem.states?.services?.power?.turbo ?? true
-    readonly property bool bluetoothOnBoot: Mem.states?.services?.power?.bluetoothOnBoot ?? false
+    readonly property string currentMode: {
+        const profile = (tlpState?.text() ?? "").trim().split(/\s+/)[0];
+        const modes = {
+            "0": "performance",
+            "1": "balanced",
+            "2": "power-saver"
+        };
+        return modes[profile] ?? "balanced";
+    }
     readonly property Process proc: Process {}
 
     readonly property string icon: {
         const data = {
-            "powersave": "eco",
-            "performance": "bolt"
+            "performance": "bolt",
+            "balanced": "balance",
+            "power-saver": "eco"
         };
-        return data[currentMode] ?? "eco";
+        return data[currentMode] ?? "balance";
     }
 
     function switchMode() {
-        const nextMode = currentMode === "powersave" ? "performance" : "powersave";
-        set(nextMode);
+        const next = {
+            "performance": "balanced",
+            "balanced": "power-saver",
+            "power-saver": "performance"
+        };
+        set(next[currentMode] ?? "performance");
     }
 
     function set(mode) {
         proc.running = false;
-        proc.command = ["bash", "-c", `${Paths.scripts.power} ${mode} ${(root.turbo ? "always" : "never")} ${(root.bluetoothOnBoot ? "--bluetooth_boot_on" : "--bluetooth_boot_off")}`];
+        proc.command = ["pkexec", "tlp", mode];
         proc.running = true;
     }
 
     FileView {
-        id: governerWatcher
-        path: "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
+        id: tlpState
+        path: "/run/tlp/last_pwr"
         watchChanges: true
         blockLoading: true
         onFileChanged: this.reload()

@@ -81,7 +81,7 @@ Singleton {
     }
 
     readonly property QtObject methods: ColorUtils
-    readonly property QtObject m3: PaletteService.colors
+    readonly property QtObject m3: Mem.colors
     readonly property var paletteTokenNames: [
         "primary",
         "primaryContainer",
