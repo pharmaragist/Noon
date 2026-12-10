@@ -48,7 +48,7 @@ Item {
         implicitWidth: catName.implicitHeight + Padding.small * 2
         implicitHeight: catName.implicitWidth + Padding.massive * 2
         opacity: show ? 1 : 0
-        readonly property bool show: SidebarData?.isStealth(root.selectedCategory)
+        readonly property bool show: SidebarData?.isStealth(root.selectedCategory) || panel.immersed
 
         RowLayout {
             id: catName
@@ -58,14 +58,13 @@ Item {
 
             Symbol {
                 icon: SidebarData.getIcon(root.selectedCategory)
-                iconSize: 26
+                iconSize: 24
                 color: root.colors.colOnPrimaryContainer
             }
-
+            // REMIX
             StyledText {
                 text: show ? root.selectedCategory : ""
-                font: Fonts.request("main", "large", {
-                    weight: Font.Bold
+                font: Fonts.request("banner", "large", {
                 })
                 color: root.colors.colOnPrimaryContainer
             }
@@ -177,6 +176,14 @@ Item {
                                 icon: panel.expanded ? "collapse_content" : "expand_content",
                                 action: () => {
                                     panel.expanded = !panel.expanded;
+                                }
+                            },
+                            {
+                                visible: SidebarData.isImmersive(root.selectedCategory),
+                                icon: "vrpano",
+                                toggled: root.panel.immersed,
+                                action: () => {
+                                    root.panel.immersed = !root.panel.immersed;
                                 }
                             },
                             {

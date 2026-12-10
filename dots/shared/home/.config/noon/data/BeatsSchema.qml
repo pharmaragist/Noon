@@ -7,11 +7,14 @@ JsonAdapter {
 
     property JO options: JO {
         property int fetchLimit: 72
+
+        property bool persistentMode: true
         property bool adaptiveTheme: true
-        property string visualizerMode: "Filled"
-        property list<string> excludedPlayers: ["playerctld", "kdeconnectd"]
         property bool showLyrics: true
+
+        property string visualizerMode: "Filled"
         property string homePageStyle: "PixelPlayer"
+        property list<string> excludedPlayers: ["playerctld", "kdeconnectd"]
     }
 
     property JO hits: JO {

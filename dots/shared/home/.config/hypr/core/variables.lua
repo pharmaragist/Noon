@@ -53,7 +53,7 @@ direction = vertical and "vertical" or "horizontal"
 external_monitor_mode = "1920x1080@75"
 float_apps = false
 bar_location = "left"
-bar_width = 50
+bar_width = 48
 
 -- Monitors
 active_monitor = hl.get_active_monitor()

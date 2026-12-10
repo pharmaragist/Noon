@@ -14,6 +14,7 @@ Singleton {
     id: root
 
     readonly property var opts: Mem.beats
+    readonly property bool persistentMode: opts?.options?.persistentMode ?? true
     readonly property var player: MediaPlayerService?.players?.find(p => /noon/.test(p?.dbusName?.toLowerCase()))
     readonly property var currentTrackIndexedInfo: library?.find(t => t.title === MediaPlayerService.title)
     readonly property string tracksDir: Paths.methods.trim(opts.directory ?? Paths.standard.music)
@@ -27,7 +28,20 @@ Singleton {
     property string hitsQuery: ""
     property int _hitsLimit: opts.options.fetchLimit
 
-    Component.onCompleted: _daemonCmd(["init"])
+    Component.onCompleted: startDaemon()
+
+    Component.onDestruction: {
+        if (!persistentMode)
+            NoonUtils.execDetached([...baseCmd, "kill"]);
+    }
+
+    function startDaemon() {
+        if (persistentMode) {
+            NoonUtils.execDetached(["sh", "-c", 'exec setsid -f "$1" init </dev/null >/dev/null 2>&1', "sh", Paths.scripts.beats]);
+        } else {
+            NoonUtils.execDetached([...baseCmd, "init"]);
+        }
+    }
 
     function search(query, more = false) {
         hitsQuery = query;
@@ -69,7 +83,7 @@ Singleton {
 
     function restartDaemon() {
         _daemonCmd(["kill"]);
-        Qt.callLater(() => _daemonCmd(["init"]));
+        Qt.callLater(() => startDaemon());
     }
 
     function switchToFolder(folder) {
@@ -158,6 +172,7 @@ Singleton {
         blockWrites: true
         onFileChanged: libraryFile.reload()
     }
+
     FolderListModel {
         folder: Qt.resolvedUrl(root.tracksDir)
         nameFilters: NameFilters.music

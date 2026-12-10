@@ -1,5 +1,12 @@
 pragma ComponentBehavior: Bound
 
+/*
+- Hyprland backend. Global named/numbered workspaces with special scratchpads,
+- custom Hyprland Lua dispatchers (`hl.dsp.*`), animations, and native IPC via
+- Quickshell.Hyprland. `lastIpcObject` is an initial snapshot, so reactive QML
+- properties take priority and raw IPC events trigger workspace/monitor refreshes.
+*/
+
 import QtQuick
 import QtQuick.Controls
 import Qt.labs.folderlistmodel
@@ -22,29 +29,50 @@ AbstractCompositor {
     windowByAddress: root.mapByAddress(root.windowList)
     activeWorkspace: root.mapActiveWorkspace()
     focusedWorkspace: Hyprland.focusedWorkspace ?? null
-    focusedMonitor: Hyprland.focusedMonitor ?? null
+    focusedMonitor: root.monitorFor(Hyprland.focusedMonitor?.name ?? "")
     currentKeyboardLayout: root.keyboardLayout
     keyboardLayouts: root.keyboardLayoutNames
     keyboardLayoutShortName: (root.keyboardLayout || "").substring(0, 2).toUpperCase()
     availableAnimations: root.availableAnimationsModel.getArray("fileBaseName")
 
+    function makeWs(ws) {
+        if (!ws)
+            return {
+                id: 1,
+                name: "1"
+            };
+        return {
+            id: ws.id,
+            name: ws.name ?? String(ws.id)
+        };
+    }
+
     function mapMonitors() {
         return (Hyprland.monitors?.values ?? []).map(m => {
                 const o = Object.assign({}, m.lastIpcObject ?? {});
-                o.name = o.name ?? m.name ?? "";
+                o.name = m.name ?? o.name ?? "";
                 o.focused = m.focused ?? o.focused ?? false;
+                o.active = o.focused;
+                o.activeWorkspace = root.makeWs(m.activeWorkspace ?? o.activeWorkspace);
                 return o;
             });
     }
 
     function mapWorkspaces() {
+        const focusedId = Hyprland.focusedWorkspace?.id ?? -1;
+        const activeIds = new Set(
+            (Hyprland.monitors?.values ?? [])
+                .map(m => m.activeWorkspace?.id)
+                .filter(id => id !== undefined && id !== null)
+        );
+
         return (Hyprland.workspaces?.values ?? []).map(w => {
                 const o = Object.assign({}, w.lastIpcObject ?? {});
-                o.id = o.id ?? w.id;
-                o.name = o.name ?? w.name ?? String(o.id ?? "");
-                o.monitor = o.monitor ?? w.monitor?.name ?? "";
-                o.active = w.active ?? o.active ?? false;
-                o.focused = w.focused ?? o.focused ?? false;
+                o.id = w.id ?? o.id;
+                o.name = w.name ?? o.name ?? String(o.id ?? "");
+                o.monitor = w.monitor?.name ?? o.monitor ?? "";
+                o.focused = w.focused ?? (o.id === focusedId);
+                o.active = w.active ?? activeIds.has(o.id);
                 return o;
             });
     }
@@ -70,12 +98,15 @@ AbstractCompositor {
     }
 
     function mapActiveWorkspace() {
-        const focused = Hyprland.focusedWorkspace;
+        const focused = Hyprland.focusedWorkspace ?? Hyprland.focusedMonitor?.activeWorkspace;
         if (!focused)
             return null;
         const o = Object.assign({}, focused.lastIpcObject ?? {});
         o.id = focused.id ?? o.id;
-        o.name = focused.name ?? o.name;
+        o.name = focused.name ?? o.name ?? String(o.id ?? "");
+        o.monitor = focused.monitor?.name ?? o.monitor ?? "";
+        o.focused = true;
+        o.active = true;
         return o;
     }
 
@@ -94,8 +125,19 @@ AbstractCompositor {
 
         function onRawEvent(event) {
             const name = event?.name ?? "";
-            if (name === "activelayout" || name === "configreloaded")
+            if (name === "activelayout" || name === "configreloaded") {
                 root.refreshKeyboardLayout();
+            } else if (
+                name === "workspace" ||
+                name === "workspacev2" ||
+                name === "focusedmon" ||
+                name === "focusedmonv2" ||
+                name === "activespecial" ||
+                name === "activespecialv2"
+            ) {
+                Hyprland.refreshWorkspaces();
+                Hyprland.refreshMonitors();
+            }
         }
     }
 
@@ -108,7 +150,9 @@ AbstractCompositor {
     }
 
     function monitorFor(screen) {
-        return Hyprland.monitorFor(screen);
+        const name = screen?.name ?? screen;
+        const mons = root.monitors;
+        return mons.find(m => m.name === name) ?? mons.find(m => m.focused) ?? (mons.length ? mons[0] : null);
     }
 
     function dispatch(cmd) {

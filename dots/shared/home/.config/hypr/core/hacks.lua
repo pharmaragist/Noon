@@ -55,6 +55,15 @@ function notify(text)
     hl.dsp.exec_cmd("notify-send hyprland " .. text)
 end
 
+function focus_dir(dir)
+    return function()
+        local ws = (hl.get_active_special_workspace and hl.get_active_special_workspace())
+            or (hl.get_active_workspace and hl.get_active_workspace())
+        local cur = (ws and ws.tiled_layout) or layout
+        hl.dispatch(cur == "scrolling" and hl.dsp.layout("focus " .. dir:sub(1, 1)) or hl.dsp.focus({ direction = dir }))
+    end
+end
+
 function toggle_float()
     hl.dsp.window.float({ mode = (mode == "float") and "tile" or "float" })
 end
@@ -86,14 +95,6 @@ hl.window_rule({
 
     no_focus = true,
 })
-
--- Layer rules also return a handle.
--- local overlayLayerRule = hl.layer_rule({
---     name  = "no-anim-overlay",
---     match = { namespace = "^my-overlay$" },
---     no_anim = true,
--- })
--- overlayLayerRule:set_enabled(false)
 
 -- Hyprland-run windowrule
 hl.window_rule({

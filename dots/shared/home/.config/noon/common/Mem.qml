@@ -10,7 +10,7 @@ import qs.data
 Singleton {
     id: root
 
-    readonly property bool ready: optionsView.loaded && statesView.loaded
+    readonly property bool ready: optionsView.loaded && statesView.loaded && wmView.loaded
     readonly property var states: statesView.data
     readonly property var options: optionsView.data
     readonly property var store: storeView.data
@@ -24,14 +24,13 @@ Singleton {
     readonly property var pkgs: pkgsView.data
     readonly property var wm: wmView.data
 
-
     readonly property var hypr: hyprView.variables
     readonly property var env: envView.data
 
-    function wmBindings() {
+    function wmBindings(wmObj) {
         const bindings = {};
-        const wm = root.wm ?? {};
-        for (const key of Object.keys(ObjectUtils.toPlainObject(wm)))
+        if (!wmObj) return bindings;
+        for (const key of Object.keys(ObjectUtils.toPlainObject(wmObj)))
             bindings[key] = () => root.wm?.[key];
         return bindings;
     }
@@ -44,11 +43,9 @@ Singleton {
         id: hyprParser
         path: Paths.methods.trim(Paths.standard.config + "/hypr/core/variables.lua")
 
-        // Mem.wm is the source of truth. Bind it into the parser so variables.lua
-        // always reflects shell settings, regardless of the active compositor.
         readonly property BatchBinding binds: BatchBinding {
             target: hyprParser.variables
-            data: root.wmBindings()
+            data: root.wmBindings(root.wm)
         }
     }
 
@@ -126,6 +123,8 @@ Singleton {
     }
 
     readonly property ConfigFileView wmView: ConfigFileView {
+        state: false
+        parentDir: "user/"
         fileName: "wm"
         WmSchema {}
     }

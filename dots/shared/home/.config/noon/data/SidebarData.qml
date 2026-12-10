@@ -94,6 +94,7 @@ Singleton {
             navRailMode: "sharp",
             expandable: false,
             detachable: true,
+            immersiveId: "beats/Beats",
             shape: "Bun",
             padding: 0,
             enabled: contentOptions.beats,
@@ -193,7 +194,7 @@ Singleton {
             icon: "ripples",
             stealth: true,
             baseSize: sizes.largerQuarter,
-            componentPath: "widgets/Widgets",
+            componentPath: "widgets/Widgets"
         },
         "Cast": {
             componentPath: "cast/Cast",
@@ -256,12 +257,19 @@ Singleton {
         else
             return _get(id)?.icon;
     }
-    function getComponentPath(id) {
+
+    function getComponentPath(id, immersed) {
         const c = _get(id);
+        const hasImmersiveContent = isImmersive(id);
         if (!c)
             return "";
-        return c.isPlugin ? c.entry : "components/" + c.componentPath + ".qml";
+        if (c.isPlugin) {
+            return immersed && hasImmersiveContent ? c.immersiveId + ".qml" : c.entry;
+        } else {
+            return immersed && hasImmersiveContent ? "immersive/" + c.immersiveId + ".qml" : "components/" + c.componentPath + ".qml";
+        }
     }
+
     function getPreloadData(id) {
         return _get(id)?.preloadData ?? "";
     }
@@ -286,6 +294,9 @@ Singleton {
     }
     function isDetached(id) {
         return SidebarData.detachedContent.includes(id);
+    }
+    function isImmersive(id) {
+        return !!_get(id)?.immersiveId;
     }
     function currentSize(barMode, expanded, id, aux = false) {
         const content = registry[id];

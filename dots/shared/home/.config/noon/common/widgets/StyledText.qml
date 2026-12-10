@@ -12,8 +12,9 @@ Text {
     property bool truncate: false
     property int animationDuration: Animations.durations.normal
     readonly property var methods: TextUtils
+
     visible: !!font
-    font: Fonts.request("main","small")
+    font: Fonts.request("main", "small")
 
     elide: truncate ? Text.ElideRight : Text.ElideNone
     wrapMode: truncate ? Text.NoWrap : Text.Wrap
@@ -26,12 +27,11 @@ Text {
     color: Colors.m3.m3onBackground ?? "black"
     linkColor: Colors.m3.m3primary
 
+    transform: Translate {
+        id: slideTransform
+    }
+
     Behavior on text {
-        id: textAnimationBehavior
-
-        property real originalX: root.x
-        property real originalY: root.y
-
         enabled: root.animateChange
 
         SequentialAnimation {
@@ -40,66 +40,54 @@ Text {
             ParallelAnimation {
                 Anim {
                     target: root
-                    property: "x"
-                    to: textAnimationBehavior.originalX - root.animationDistanceX
-                    duration: root.animationDuration
-                    easing.type: Easing.InSine
-                }
-
-                Anim {
-                    target: root
-                    property: "y"
-                    to: textAnimationBehavior.originalY - root.animationDistanceY
-                    duration: root.animationDuration
-                    easing.type: Easing.InSine
-                }
-
-                Anim {
-                    target: root
                     property: "opacity"
                     to: 0
-                    duration: root.animationDuration
-                    easing.type: Easing.InSine
+                    duration: root.animationDuration * 0.6
+                }
+                Anim {
+                    target: slideTransform
+                    property: "x"
+                    to: -root.animationDistanceX * 0.5
+                    duration: root.animationDuration * 0.6
+                }
+                Anim {
+                    target: slideTransform
+                    property: "y"
+                    to: -root.animationDistanceY * 0.5
+                    duration: root.animationDuration * 0.6
                 }
             }
-            
 
             PropertyAction {}
 
             PropertyAction {
-                target: root
+                target: slideTransform
                 property: "x"
-                value: textAnimationBehavior.originalX + root.animationDistanceX
+                value: root.animationDistanceX
             }
-
             PropertyAction {
-                target: root
+                target: slideTransform
                 property: "y"
-                value: textAnimationBehavior.originalY + root.animationDistanceY
+                value: root.animationDistanceY
             }
 
             ParallelAnimation {
                 Anim {
                     target: root
-                    property: "x"
-                    to: textAnimationBehavior.originalX
-                    duration: root.animationDuration
-                    easing.type: Easing.OutSine
-                }
-
-                Anim {
-                    target: root
-                    property: "y"
-                    to: textAnimationBehavior.originalY
-                    duration: root.animationDuration
-                    easing.type: Easing.OutSine
-                }
-
-                Anim {
-                    target: root
                     property: "opacity"
                     to: 1
-                    easing.type: Easing.OutSine
+                    duration: root.animationDuration
+                }
+                Anim {
+                    target: slideTransform
+                    property: "x"
+                    to: 0
+                    duration: root.animationDuration
+                }
+                Anim {
+                    target: slideTransform
+                    property: "y"
+                    to: 0
                     duration: root.animationDuration
                 }
             }

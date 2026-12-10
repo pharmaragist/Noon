@@ -1,8 +1,5 @@
--- No USE
--- Special workspace
 m_bind("S", hl.dsp.workspace.toggle_special())
 m_bind("ALT+S", hl.dsp.window.move({ workspace = "special" }))
--- m_bind("mouse:275", hl.dsp.workspace.toggle_special(), { mouse = true })
 
 hl.bind("CTRL+" .. mainMod .. "+bracketleft", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind("CTRL+" .. mainMod .. "+bracketright", hl.dsp.focus({ workspace = "e+1" }))
@@ -24,8 +21,6 @@ m_bind("mouse_down", hl.dsp.focus({ workspace = "-1" }), { mouse = true })
 hl.bind("CTRL+" .. mainMod .. "+mouse_up", hl.dsp.focus({ workspace = "r+1" }), { mouse = true })
 hl.bind("CTRL+" .. mainMod .. "+mouse_down", hl.dsp.focus({ workspace = "r-1" }), { mouse = true })
 
----
-
 m_bind("SHIFT+mouse_down", hl.dsp.window.move({ workspace = "r-1" }), { mouse = true })
 m_bind("SHIFT+mouse_up", hl.dsp.window.move({ workspace = "r+1" }), { mouse = true })
 m_bind("ALT+mouse_down", hl.dsp.window.move({ workspace = "-1" }), { mouse = true })
@@ -36,7 +31,6 @@ m_bind("ALT+Page_Up", hl.dsp.window.move({ workspace = "-1" }))
 m_bind("SHIFT+Page_Down", hl.dsp.window.move({ workspace = "r+1" }))
 m_bind("SHIFT+Page_Up", hl.dsp.window.move({ workspace = "r-1" }))
 
--- Windows
 m_bind("G", hl.dsp.group.toggle())
 m_bind("CTRL+TAB", hl.dsp.group.next())
 
@@ -45,33 +39,28 @@ m_bind("ALT+SPACE", function()
     hl.dispatch(hl.dsp.window.resize({ x = 1280, y = 800 }))
     hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
 end)
--- Movement
+
 m_bind("SHIFT+Right", hl.dsp.window.move({ direction = "right" }))
 m_bind("SHIFT+Left", hl.dsp.window.move({ direction = "left" }))
 m_bind("SHIFT+Up", hl.dsp.window.move({ direction = "up" }))
 m_bind("SHIFT+Down", hl.dsp.window.move({ direction = "down" }))
 
--- Fullscreen / window state
 m_bind("D", hl.dsp.window.fullscreen({ mode = "maximized" }))
 m_bind("F", hl.dsp.window.fullscreen())
 m_bind("ALT+F", hl.dsp.exec_cmd("hyprctl dispatch fullscreenstate 0 3"))
 
--- Focus: niri-style — left/right between columns, up/down inside a column.
-m_bind("right", hl.dsp.layout("focus r"))
-m_bind("left", hl.dsp.layout("focus l"))
-m_bind("up", hl.dsp.layout("focus u"))
-m_bind("down", hl.dsp.layout("focus d"))
+m_bind("right", focus_dir("right"))
+m_bind("left", focus_dir("left"))
+m_bind("up", focus_dir("up"))
+m_bind("down", focus_dir("down"))
 
--- Mouse move/resize
 m_bind("mouse:272", hl.dsp.window.drag(), { mouse = true })
 m_bind("mouse:274", hl.dsp.window.drag(), { mouse = true })
 m_bind("CTRL+mouse:272", hl.dsp.window.resize(), { mouse = true })
 m_bind("mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Layout: fine pixel scroll
 m_bind("P", hl.dsp.window.pin())
 
--- Scrolling Layout Controls
 if layout == "scrolling" then
     m_bind("BracketRight", hl.dsp.layout("move +col"))
     m_bind("BracketLeft", hl.dsp.layout("move -col"))
@@ -84,7 +73,6 @@ if layout == "scrolling" then
     hl.bind("CTRL+" .. mainMod .. "+right", hl.dsp.layout("swapcol r"))
     hl.bind("CTRL+" .. mainMod .. "+left", hl.dsp.layout("swapcol l"))
     hl.bind("CTRL+ALT+" .. mainMod .. "+equal", hl.dsp.layout("colresize all 0.5"))
-    -- Layout: fit / scroll to position
     m_bind("Home", hl.dsp.layout("fit tobeg"))
     m_bind("End", hl.dsp.layout("fit toend"))
     m_bind("A", hl.dsp.layout("fit active"))
@@ -95,19 +83,15 @@ end
 hl.bind("CTRL+SHIFT+" .. mainMod .. "+right", hl.dsp.layout("movecoltoworkspace +1"))
 hl.bind("CTRL+SHIFT+" .. mainMod .. "+left", hl.dsp.layout("movecoltoworkspace -1"))
 
--- Screenshot area
 m_bind("SHIFT+S", hl.dsp.exec_cmd(ipc .. " global toggle_screenshot"))
 
--- OCR
 hl.bind(
     mainMod .. "+SHIFT+T",
     hl.dsp.exec_cmd('grim -g "$(slurp $SLURP_ARGS)" "tmp.png" && tesseract "tmp.png" - | wl-copy && rm "tmp.png"')
 )
 
--- Color picker
 m_bind("SHIFT+C", hl.dsp.exec_cmd("hyprpicker -a"))
 
--- Fullscreen screenshot
 hl.bind("Print", hl.dsp.exec_cmd("grim - | wl-copy"), { locked = true })
 hl.bind(
     "CTRL+Print",
@@ -117,13 +101,10 @@ hl.bind(
     { locked = true }
 )
 
--- Recording
 m_bind("ALT+R", hl.dsp.exec_cmd(scriptsDir .. "/bash/record.sh"))
 hl.bind("CTRL+ALT+R", hl.dsp.exec_cmd(scriptsDir .. "/bash/record.sh --fullscreen"))
 m_bind("SHIFT+ALT+R", hl.dsp.exec_cmd(scriptsDir .. "/bash/record.sh --fullscreen-sound"))
 
-
--- Apps
 m_bind("T", hl.dsp.exec_cmd(terminal))
 m_bind("C", hl.dsp.exec_cmd(editor .. " " .. shell_path))
 m_bind("Return", hl.dsp.exec_cmd(terminal_alt))
@@ -137,16 +118,14 @@ hl.bind("CTRL+SHIFT+Escape", hl.dsp.exec_cmd(task_manager))
 hl.bind("CTRL+" .. mainMod .. "+SHIFT+Escape", hl.dsp.exec_cmd(task_manager_alt))
 hl.bind("CTRL+SHIFT+ALT+" .. mainMod .. "+Delete", hl.dsp.exec_cmd("systemctl poweroff || loginctl poweroff"))
 
--- Workspaces Switch
 for i = 1, 10 do
     m_bind(i % 10, hl.dsp.focus({ workspace = i }))
 end
 
--- Move active window to workspace
 for i = 1, 10 do
-    m_bind("+ALT+" .. i % 10, hl.dsp.window.move({ workspace = i }))
+    m_bind("ALT+" .. i % 10, hl.dsp.window.move({ workspace = i }))
 end
 
 for i = 1, 10 do
-    m_bind("+CTRL+" .. i % 10, hl.dsp.exec_cmd(ipc .. " sidebar reveal_no " .. i))
+    m_bind("CTRL+" .. i % 10, hl.dsp.exec_cmd(ipc .. " sidebar reveal_no " .. i))
 end

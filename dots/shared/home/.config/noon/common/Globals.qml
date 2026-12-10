@@ -23,7 +23,6 @@ Singleton {
         }
         readonly property QtObject states: QtObject {
             property var panelData: ({})
-            onPanelDataChanged: console.error(JSON.stringify(panelData))
         }
     }
 

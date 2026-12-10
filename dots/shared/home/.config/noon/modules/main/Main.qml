@@ -15,14 +15,10 @@ import "desktop"
 import "clipboard"
 
 Scope {
+    id: root
+    readonly property bool immersed: Globals.main.sidebar.immersed
     NIPC {}
     Desktop {}
-    // Beats {}
-
-    WidgetLoader {
-        reloadOn: BarData.position
-        Bar {}
-    }
 
     WidgetLoader {
         reloadOn: BarData.position
@@ -30,25 +26,31 @@ Scope {
     }
 
     WidgetLoader {
-        enabled: Globals.main.clipboard.mode.length > 0
+        enabled: !root.immersed
+        reloadOn: BarData.position
+        Bar {}
+    }
+
+    WidgetLoader {
+        enabled: !root.immersed && !Mem.options.sidebar.content.history && Globals.main.clipboard.mode.length > 0
         ClipboardPanel {}
     }
 
     WidgetLoader {
+        enabled: !root.immersed
         reloadOn: Mem.options.beam.behavior.topMode
         Beam {}
     }
 
     WidgetLoader {
-        enabled: Mem.options.dock.enabled
+        enabled: !root.immersed && Mem.options.dock.enabled
         Dock {}
     }
 
     WidgetLoader {
-        enabled: !(Globals?.topLevel?.fullscreen ?? false) && Notifications.popupAppNameList.length > 0 && Globals.main.canNotify && Mem.options.desktop.popups?.notifications !== "Disabled"
+        enabled: !root.immersed && !(Globals?.topLevel?.fullscreen ?? false) && Notifications.popupAppNameList.length > 0 && Globals.main.canNotify && Mem.options.desktop.popups?.notifications !== "Disabled"
         NotificationPopup {}
     }
-
 
     WidgetLoader {
         enabled: Globals.main.locked
@@ -56,7 +58,7 @@ Scope {
     }
 
     WidgetLoader {
-        enabled: Mem.options.osd.enabled
+        enabled: !root.immersed && Mem.options.osd.enabled
         OSDs {}
     }
 }

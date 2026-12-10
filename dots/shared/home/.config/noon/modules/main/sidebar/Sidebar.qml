@@ -56,6 +56,7 @@ Scope {
             property bool hoverMode: true
             property bool pinned: false
             property bool expanded: false
+            property bool immersed: false
             property bool reveal: revealCondition
             property int selectedTabIndex: 0
             property alias selectedCategory: content.selectedCategory
@@ -66,14 +67,16 @@ Scope {
             readonly property bool opposeBar: true
             readonly property bool rightMode: opposeBar ? barPosition !== "right" : barPosition !== "left"
             readonly property bool show: !hoverMode
-            readonly property bool revealCondition: (!hoverMode || hoverArea.containsMouse || content.hovered) || PolkitService.flow !== null
+            readonly property bool revealCondition: (!hoverMode || hoverArea.containsMouse || content.hovered) || immersed || PolkitService.flow !== null
             readonly property int rounding: Rounding.verylarge
             readonly property string barPosition: BarData.position
             readonly property int baseWidth: SidebarData.currentSize(hoverMode, root.expanded, selectedCategory) + auxWidth
             readonly property int layerWidth: sidebarWidth + bg.hideMargin
             readonly property int sidebarWidth: {
-                if (dragWidth > 0 && !hoverMode && (root.resizing || !root.expanded))
+                if (dragWidth > 0 && !hoverMode && (root.resizing || !root.expanded || !root.immersed))
                     return Math.min(Screen.width - 120, Math.max(Sizes.sidebar.minimum, dragWidth));
+                if (root.immersed)
+                    return Screen.width - BarData.currentBarExclusiveSize;
                 if (root.expanded)
                     return Math.min(Screen.width - 120, baseWidth);
                 const saved = (!hoverMode) ? ((Mem.states.sidebar?._sizes) ?? {})[selectedCategory] : undefined;
@@ -83,9 +86,15 @@ Scope {
             }
             property int dragWidth: 0
             property bool resizing: false
-            onSelectedCategoryChanged: dragWidth = 0
+
             onExpandedChanged: if (!root.resizing)
                 dragWidth = 0
+            onSelectedCategoryChanged: {
+                dragWidth = 0;
+                if (!SidebarData.isImmersive(selectedCategory))
+                    immersed = false;
+            }
+
             readonly property int auxWidth: content.auxVisible && !hoverMode ? SidebarData.currentSize(false, false, content.auxCategory) : 0
             readonly property int hoverDetectArea: 2
             readonly property int elevation: Sizes.frameThickness + Sizes.hyprland.gapsOut
@@ -131,6 +140,15 @@ Scope {
                 });
             }
 
+            Timer {
+                running: MediaPlayerService._playing && Compoitor.idleMonitor.isIdle
+                interval: 1000
+                onTriggered: {
+                    root.immersed = true;
+                    content.changeContent("Beats");
+                }
+            }
+
             Binding {
                 target: Globals.main
                 property: "sidebar"
@@ -165,7 +183,7 @@ Scope {
                 anchors.right: rightMode ? parent.right : undefined
                 anchors.leftMargin: !rightMode ? ((!hoverMode || reveal) ? hideMargin : -root.sidebarWidth) : 0
                 anchors.rightMargin: rightMode ? ((!hoverMode || reveal) ? hideMargin : -root.sidebarWidth) : 0
-                state: Mem.options.sidebar.appearance?.style ?? "float"
+                state: immersed ? "sharp" : Mem.options.sidebar.appearance?.style ?? "float"
 
                 Content {
                     id: content
@@ -221,7 +239,7 @@ Scope {
             StyledRect {
                 id: handle
                 z: 999
-                visible: !root.hoverMode && !root.pinned && SidebarData.isExpandable(root.selectedCategory) //  && Mem.options.sidebar.behavior?.resizable ?? true
+                visible: !root.hoverMode && !root.pinned && !root.immersed && SidebarData.isExpandable(root.selectedCategory) //  && Mem.options.sidebar.behavior?.resizable ?? true
                 width: 5
                 radius: 10
                 height: root.resizing ? 60 : 35

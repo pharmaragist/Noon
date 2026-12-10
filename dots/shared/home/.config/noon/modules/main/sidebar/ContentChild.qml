@@ -22,7 +22,7 @@ Item {
     property int selectedTabIndex: 0
     property var parentRoot: Globals.main.sidebar
 
-    readonly property bool effectiveSearchable: SidebarData.isSearchable(category)
+    readonly property bool effectiveSearchable: !parentRoot.immersed && SidebarData.isSearchable(category)
     readonly property var focusItem: effectiveSearchable ? searchBar.searchInput : (contentItem?.focusItem ?? contentItem)
     readonly property var contentItem: contentStack.currentItem
 
@@ -35,7 +35,7 @@ Item {
             previousCategory = category;
             return;
         }
-        contentStack.replace(null, SidebarData.getComponentPath(category));
+        contentStack.replace(null, SidebarData.getComponentPath(category, parentRoot.immersed));
         previousCategory = category;
 
         if (category in SidebarData._searches)

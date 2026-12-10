@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-
+import Quickshell
 import qs.common
 import qs.services
 import qs.common.widgets
@@ -8,8 +8,10 @@ import qs.common.utils
 
 Item {
     function focusView() {
-        list.currentIndex = 0;
-        list.forceActiveFocus();
+        if (list.count > 0) {
+            list.currentIndex = 0;
+            list.forceActiveFocus();
+        }
     }
 
     function navigateUp() {
@@ -22,23 +24,25 @@ Item {
             list.currentIndex++;
     }
 
-    function navigateLeft() {
-    }
-    function navigateRight() {
+    function navigateLeft() {}
+    function navigateRight() {}
+
+    function selectEntry(item) {
+        if (!item)
+            return;
+        ClipboardService.copy(item);
+        NoonUtils.playSound("message");
+        root.dispatch(item.text);
     }
 
     function dispatchCurrent() {
-        if (list.currentIndex >= 0 && list.currentIndex < list.count)
-            root.dispatch(list.model.values[list.currentIndex].text);
+        if (list.currentIndex >= 0 && list.currentIndex < filteredModel.values.length)
+            selectEntry(filteredModel.values[list.currentIndex]);
     }
 
-    StyledListView {
-        id: list
-        spacing: 2
-        hint: false
-        anchors.fill: parent
-        keyNavigationEnabled: false
-        _model: {
+    ScriptModel {
+        id: filteredModel
+        values: {
             const entries = ClipboardService.entries;
             if (!entries.length)
                 return [];
@@ -49,58 +53,93 @@ Item {
 
             return entries.filter(item => item.text.toLowerCase().includes(query));
         }
+    }
+
+    StyledListView {
+        id: list
+        anchors.fill: parent
+        spacing: 2
+        hint: false
         clip: true
         radius: Rounding.huge
+        keyNavigationEnabled: false
+        highlightFollowsCurrentItem: true
+        highlightMoveDuration: 150
+        model: filteredModel
         currentIndex: -1
-        delegate: StyledRect {
-            id: delegate
-            required property var modelData
-            required property int index
-            readonly property bool isHovered: hoverArea.containsMouse
-            readonly property bool isSelected: list.currentIndex === index && list.activeFocus
-            readonly property bool isColor: Colors.methods.isValidColor(modelData?.text)
-            readonly property bool isImage: false
 
-            color: isSelected ? Colors.colPrimaryContainer : (isColor ? modelData.text.trim() : Colors.colLayer2)
+        delegate: StyledLoader {
+            id: loader
+            required property int index
+            required property var modelData
+            readonly property bool isSelected: list.currentIndex === index
+
             anchors.left: parent?.left
             anchors.right: parent?.right
-            implicitHeight: modelData.isImage ? 160 : Math.max(52, displayText.contentHeight + Padding.huge)
-            topRadius: index === 0 ? Rounding.huge : 2
-            bottomRadius: index === list?.count - 1 ? Rounding.huge : 2
+            height: modelData.isImage ? 140 : 64
+            sourceComponent: modelData.isImage ? imageDelegate : textDelegate
 
-            StyledLoader {
-                shown: delegate.modelData?.isImage ?? false
-                anchors.fill: parent
-                sourceComponent: StyledImage {
-                    id: image
+            binds: ({
+                itemData: () => modelData,
+                rowIndex: () => index,
+                selected: () => this.isSelected
+            })
+        }
+
+        Component {
+            id: imageDelegate
+
+            StyledRect {
+                property var itemData
+                property int rowIndex: -1
+                property bool selected: false
+
+                color: selected ? Colors.colPrimaryContainer : Colors.colLayer2
+                topRadius: rowIndex === 0 ? Rounding.huge : 2
+                bottomRadius: rowIndex === list.count - 1 ? Rounding.huge : 2
+                clip: true
+
+                StyledImage {
                     anchors.fill: parent
-                    source: "file://" + delegate.modelData?.imagePath
+                    anchors.margins: 4
+                    source: "file://" + (itemData?.imagePath ?? "")
                     fillMode: Image.PreserveAspectFit
+                    asynchronous: true
                     cache: false
                 }
-            }
 
-            StyledText {
-                id: displayText
-                visible: !modelData.isImage
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: Padding.huge
-                anchors.verticalCenter: parent.verticalCenter
-                text: modelData?.text ?? ""
-                font: Fonts.request("reading", "large")
-                color: isColor ? Colors.methods.getReadableColOn(delegate.color, 0.45) : Colors.colOnLayer2
-            }
-
-            MouseArea {
-                id: hoverArea
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: if (!!modelData.text.trim()) {
-                    list.currentIndex = index;
-                    ClipboardService.copy(modelData.text)
-                    root.dispatch(modelData.text);
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onEntered: list.currentIndex = rowIndex
+                    onPositionChanged: if (list.currentIndex !== rowIndex) list.currentIndex = rowIndex
+                    onClicked: selectEntry(itemData)
                 }
+            }
+        }
+
+        Component {
+            id: textDelegate
+
+            StyledDelegateItem {
+                property var itemData
+                property int rowIndex: -1
+                property bool selected: false
+                readonly property bool isColor: Colors.methods.isValidColor(title)
+
+                toggled: selected
+                shape: MaterialShape.Shape.Clover4Leaf
+                title: itemData?.text ?? ""
+                subtext: qsTr("Text")
+                materialIcon: "content_paste"
+                topRadius: rowIndex === 0 ? Rounding.huge : 2
+                bottomRadius: rowIndex === list.count - 1 ? Rounding.huge : 2
+                colBackground: isColor ? itemData.text.trim() : colors.colLayer2
+                colTitle: !hovered && isColor ? Colors.methods.getReadableColOn(colBackground) : colors.colOnLayer2
+                colSubtext: !hovered && isColor ? Colors.methods.colorWithLightness(colTitle, 0.2) : colors.colSubtext
+
+                onHoveredChanged: if (hovered) list.currentIndex = rowIndex
+                releaseAction: () => selectEntry(itemData)
             }
         }
     }

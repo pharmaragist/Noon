@@ -101,7 +101,6 @@ Singleton {
         "errorContainer",
         "success"
     ]
-
     property real transparency: transparent ? calculateTransparency() : 0
     readonly property bool transparent: Mem.options.appearance.transparency.enabled
 

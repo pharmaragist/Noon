@@ -24,6 +24,8 @@ import "components/view"
 import "components/wallpapers"
 import "components/widgets"
 
+import "immersive/beats"
+
 Item {
     id: root
 
@@ -39,7 +41,7 @@ Item {
     property bool isResizing: false
     property int resizeDuration: parent?.animationDuration
     readonly property int targetWidth: panelWindow?.sidebarWidth ?? panelWindow?.baseWidth
-    readonly property var focusItem:mainContentLoader._item?.mainLoader?.item
+    readonly property var focusItem: mainContentLoader._item?.mainLoader?.item
 
     onWidthChanged: {
         if (!(Mem.options.sidebar.behavior.enableResizeOverlay && SidebarData.isLazy(root.selectedCategory)))
@@ -122,7 +124,11 @@ Item {
             [Qt.Key_O]: () => SidebarData.isExpandable(selectedCategory) && !auxVisible && (panelWindow.expanded = !panelWindow.expanded),
             [Qt.Key_P]: () => panelWindow.pinned = !panelWindow.pinned,
             [Qt.Key_Q]: () => Qt.callLater(closeAux),
-            [Qt.Key_R]: () => selectedCategory === "History" && ClipboardService.wipe()
+            [Qt.Key_R]: () => selectedCategory === "History" && ClipboardService.wipe(),
+            [Qt.Key_I]: () => {
+                if (SidebarData.isImmersive(root.selectedCategory))
+                    panelWindow.immersed = !panelWindow.immersed;
+            }
         };
 
         if (isCtrl && ctrlMap[key])
@@ -131,7 +137,6 @@ Item {
 
     Connections {
         target: root.panelWindow
-
         function onResizingChanged() {
             if (root.panelWindow?.resizing) {
                 if (Mem.options.sidebar.behavior.enableResizeOverlay && SidebarData.isLazy(root.selectedCategory))
