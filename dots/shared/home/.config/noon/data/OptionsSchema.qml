@@ -202,7 +202,7 @@ JsonAdapter {
     }
 
     property JO osd: JO {
-        property int timeout: 3000
+        property int timeout: 2000
         property bool enabled: true
     }
 

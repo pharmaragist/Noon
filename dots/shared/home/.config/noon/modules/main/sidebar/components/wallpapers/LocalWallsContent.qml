@@ -29,11 +29,11 @@ SidebarItemContainer {
     onWidthChanged: layoutDebounce.restart()
     onContentFocusRequested: gridView.forceActiveFocus()
 
-        Timer {
-            id: layoutDebounce
-            interval: root.dynamic ? 80 : Animations.durations.normal + 80
-            onTriggered: root._layoutWidth = root.width
-        }
+    Timer {
+        id: layoutDebounce
+        interval: root.dynamic ? 80 : Animations.durations.normal + 80
+        onTriggered: root._layoutWidth = root.width
+    }
 
     ScriptModel {
         id: filteredModel
@@ -69,6 +69,7 @@ SidebarItemContainer {
 
     StyledGridView {
         id: gridView
+        property string activeDrawerUrl: ""
         anchors.fill: parent
         cellWidth: root._cellWidth
         cellHeight: root._cellHeight
@@ -95,6 +96,10 @@ SidebarItemContainer {
                 fileData: modelData
                 isKeyboardSelected: gridView.currentIndex === index
                 isCurrentWallpaper: modelData.fileUrl.toString() === WallpaperService.currentWallpaper
+                activeDeleteUrl: gridView.activeDrawerUrl
+                onRequestDeleteOpen: gridView.activeDrawerUrl = fileUrl
+                onRequestDeleteClose: if (gridView.activeDrawerUrl === fileUrl)
+                    gridView.activeDrawerUrl = ""
                 applyAction: () => root.apply(index)
             }
 

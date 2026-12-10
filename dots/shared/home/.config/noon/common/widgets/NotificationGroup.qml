@@ -13,6 +13,7 @@ Item {
     property bool expanded: false
     property bool popup: false
     property bool omitOnDestroy: false
+    property bool destroying: false
     property real padding: Padding.verylarge
     property int radius: Rounding.verylarge
     property color color: popup ? Colors.colLayer0 : Colors.colLayer2
@@ -37,14 +38,17 @@ Item {
     implicitHeight: background.implicitHeight
 
     function destroyWithAnimation(omit = root.popup) {
+        if (destroying)
+            return;
+        destroying = true;
         omitOnDestroy = omit;
+        popupTimer.stop();
         qmlParent?.resetDrag();
         background.anchors.leftMargin = background.anchors.leftMargin;
         destroyAnimation.start();
     }
 
     function toggleExpanded() {
-        implicitHeightAnim.enabled = expanded;
         expanded = !expanded;
     }
 
@@ -55,13 +59,13 @@ Item {
             const timeouts = root.notifications.map(n => n.timeout ?? 5000).filter(t => t > 0);
             return timeouts.length ? Math.max(...timeouts) : 5000;
         }
-        running: root.popup && !root.expanded && root.notificationCount > 0
+        running: root.popup && !root.expanded && !root.destroying && root.notificationCount > 0
         onTriggered: root.destroyWithAnimation(true)
     }
 
     onNotificationCountChanged: if (popupTimer.running)
         popupTimer.restart()
-    onExpandedChanged: if (!expanded && popup && notificationCount > 0)
+    onExpandedChanged: if (!expanded && popup && !destroying && notificationCount > 0)
         popupTimer.restart()
 
     SequentialAnimation {
@@ -71,17 +75,30 @@ Item {
             property: "leftMargin"
             to: root.width + root.dismissOvershoot
         }
-        onFinished: notifications.forEach(n => Qt.callLater(() => omitOnDestroy ? Notifications.omitNotification(n.notificationId) : Notifications.dismissNotification(n.notificationId)))
+        onFinished: {
+            const ids = root.notifications.map(n => n.notificationId);
+            const shouldOmit = root.omitOnDestroy;
+            Qt.callLater(() => {
+                for (const id of ids) {
+                    if (shouldOmit)
+                        Notifications.omitNotification(id);
+                    else
+                        Notifications.dismissNotification(id);
+                }
+            });
+        }
     }
 
     DragManager {
         id: dragManager
         anchors.fill: parent
-        interactive: !root.expanded
+        interactive: !root.expanded && !root.destroying
         automaticallyReset: false
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
         onClicked: mouse => {
+            if (root.destroying)
+                return;
             if (mouse.button === Qt.RightButton)
                 root.toggleExpanded();
             else if (mouse.button === Qt.MiddleButton)
@@ -112,12 +129,17 @@ Item {
         implicitHeight: root.expanded ? row.implicitHeight + root.padding * 2 : Math.min(80, row.implicitHeight + root.padding * 2)
 
         Behavior on anchors.leftMargin {
-            enabled: !dragManager.dragging
-            Anim {}
+            enabled: !dragManager.dragging && !root.destroying
+            SAnim {
+                spring: 1.5
+                damping: 0.28
+            }
         }
         Behavior on implicitHeight {
-            id: implicitHeightAnim
-            Anim {}
+            SAnim {
+                spring: 1.5
+                damping: 0.28
+            }
         }
 
         RowLayout {
@@ -133,8 +155,8 @@ Item {
             NotificationAppIcon {
                 Layout.alignment: Qt.AlignTop
                 image: root.multipleNotifications ? "" : (root.notifications[0]?.image ?? "")
-                appIcon: root.notificationGroup?.appIcon
-                summary: root.notifications[root.notificationCount - 1]?.summary
+                appIcon: root.notificationGroup?.appIcon ?? ""
+                summary: root.notifications[root.notificationCount - 1]?.summary ?? ""
             }
 
             ColumnLayout {
@@ -142,11 +164,14 @@ Item {
                 spacing: {
                     if (!root.expanded || !root.multipleNotifications)
                         return 2;
-                    return root.notifications[root.notificationCount - 1]?.image !== "" ? 35 : 5;
+                    return (root.notifications[root.notificationCount - 1]?.image ?? "") !== "" ? 35 : 5;
                 }
 
                 Behavior on spacing {
-                    Anim {}
+                    SAnim {
+                        spring: 1.5
+                        damping: 0.28
+                    }
                 }
 
                 RowLayout {
@@ -164,7 +189,7 @@ Item {
 
                     StyledText {
                         Layout.rightMargin: 10
-                        text: NotificationUtils.getFriendlyNotifTimeString(root.notificationGroup?.time)
+                        text: root.notificationGroup?.time ? NotificationUtils.getFriendlyNotifTimeString(root.notificationGroup.time) : ""
                         font.pixelSize: Fonts.sizes.verysmall
                         color: Colors.colSubtext
                     }
@@ -183,10 +208,13 @@ Item {
                     implicitHeight: contentHeight
                     interactive: false
                     spacing: root.expanded ? 5 : 3
-                    _model: root.expanded ? [...root.notifications].reverse() : [...root.notifications].reverse().slice(0, 2)
+                    _model: root.destroying ? [] : (root.expanded ? [...root.notifications].reverse() : [...root.notifications].reverse().slice(0, 2))
 
                     Behavior on spacing {
-                        Anim {}
+                        SAnim {
+                            spring: 1.5
+                            damping: 0.28
+                        }
                     }
 
                     delegate: NotificationItem {

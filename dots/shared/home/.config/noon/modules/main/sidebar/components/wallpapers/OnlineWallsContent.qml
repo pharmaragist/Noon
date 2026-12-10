@@ -83,7 +83,7 @@ SidebarItemContainer {
                 isCurrentWallpaper: WallpaperService.currentWallpaper.toString().includes(cell.modelData.id + ".")
                 fileUrl: cell.modelData.thumbUrl
                 applyAction: () => root.apply(cell.index)
-                enableDeleteOverlay: false
+                enableGestures: false
 
                 StyledRect {
                     z: 999

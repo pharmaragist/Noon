@@ -39,8 +39,24 @@ Singleton {
         return groups;
     }
 
+    function resolveTimeout(notification) {
+        const base = Mem.options.osd.timout ?? 5000;
+        const explicit = notification.expireTimeout;
+        if (explicit > 0)
+            return Math.max(1500, explicit);
+
+        switch (notification.urgency) {
+        case NotificationUrgency.Low:
+            return Math.max(1500, Math.round(base * 0.6));
+        case NotificationUrgency.Critical:
+            return Math.round(base * 2);
+        case NotificationUrgency.Normal:
+        default:
+            return base;
+        }
+    }
+
     function plainNotif(notification, id) {
-        const timeout = notification.expireTimeout;
         return {
             notificationId: id,
             actions: Array.from(notification.actions ?? [], a => ({
@@ -54,7 +70,7 @@ Singleton {
             summary: notification.summary ?? "",
             urgency: notification.urgency,
             time: Date.now(),
-            timeout: timeout > 0 ? Math.max(1500, timeout) : 5000,
+            timeout: resolveTimeout(notification),
             popup: false
         };
     }
