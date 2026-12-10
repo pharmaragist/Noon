@@ -45,11 +45,16 @@ GridView {
     }
 
     MouseArea {
-        visible: Mem.options.interactions.scrolling.fasterTouchpadScroll ?? true
+        enabled: Mem.options.interactions.scrolling.fasterTouchpadScroll ?? true
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
-        propagateComposedEvents: false
+        propagateComposedEvents: true
         onWheel: function (wheelEvent) {
+            if (Math.abs(wheelEvent.angleDelta.x) > Math.abs(wheelEvent.angleDelta.y)) {
+                wheelEvent.accepted = false;
+                return;
+            }
+
             const delta = wheelEvent.angleDelta.y / root.mouseScrollDeltaThreshold;
 
             var scrollFactor = Math.abs(wheelEvent.angleDelta.y) >= root.mouseScrollDeltaThreshold ? root.mouseScrollFactor : root.touchpadScrollFactor;
