@@ -18,7 +18,7 @@ StyledPanel {
     readonly property int barWidth: BarData.currentInfo.appearance.size + bg.exclusionOverride
     readonly property int hideMargin: autoHide && !hovered ? -(barWidth - peekSize) : 0
 
-    name: "blurred_layer"
+    layerName: "blurred_layer"
      _layer: "Top"
 
     implicitWidth: barWidth + 100

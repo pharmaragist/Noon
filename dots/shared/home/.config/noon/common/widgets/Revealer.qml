@@ -7,7 +7,7 @@ Item {
 
     property bool reveal
     property bool vertical: false
-    property Item revealChild: children.length > 0 ? children[0] : null
+    default property Item revealChild
 
     clip: true
     implicitWidth: vertical ? (revealChild ? revealChild.implicitWidth : 0) : (reveal ? (revealChild ? revealChild.implicitWidth : 0) : 0)

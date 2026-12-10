@@ -80,7 +80,7 @@ Singleton {
         readonly property string packages: bin + "/packages"
         readonly property string store: bin + "/store"
         readonly property string xdg: bin + "/xdg_apps"
-
+        readonly property string dir2json: bin + "/dir2json"
         // Bash
         readonly property string deleteOpencodeSessions: bash + "/delete_opencode_sessions.sh"
         readonly property string dlp: bash + "/dlp.sh"

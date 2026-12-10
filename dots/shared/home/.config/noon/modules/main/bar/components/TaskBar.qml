@@ -11,7 +11,7 @@ import qs.common.widgets
 
 BarGroup {
     id: root
-
+    readonly property real _size: Math.round(barSize * 0.8)
     implicitWidth: Math.max(listView.contentWidth + Padding.silly, 400)
     implicitHeight: Math.max(listView.contentHeight + Padding.silly, 400)
 
@@ -19,30 +19,36 @@ BarGroup {
         id: listView
         spacing: 4
         orientation: root.vertical ? ListView.Vertical : ListView.Horizontal
-        interactive: false
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: root.vertical ? parent.width : Math.min(Math.max(contentWidth, 0), parent.width)
+        height: root.vertical ? Math.min(Math.max(contentHeight, 0), parent.height) : parent.height
+        clip: true
 
         model: ScriptModel {
             values: {
-                const pinned = Mem.states.favorites.apps.map(app => app.appId) ?? [];
+                const pinned = (Mem.states?.favorites?.apps ?? []).map(app => app?.appId).filter(Boolean);
+                const allToplevels = (ToplevelManager.toplevels?.values ?? []).filter(t => t?.appId);
+
                 const values = [];
                 const pinnedSet = new Set();
 
                 for (const appId of pinned) {
                     const id = appId.toLowerCase();
+                    if (pinnedSet.has(id))
+                        continue;
                     pinnedSet.add(id);
                     values.push({
                         appId: id,
                         pinned: true,
-                        toplevels: ToplevelManager.toplevels.values.filter(t => t.appId.toLowerCase() === id)
+                        toplevels: allToplevels.filter(t => t.appId.toLowerCase() === id)
                     });
                 }
 
-                const unpinnedApps = ToplevelManager.toplevels.values.filter(t => !pinnedSet.has(t.appId.toLowerCase()));
+                const unpinnedApps = allToplevels.filter(t => !pinnedSet.has(t.appId.toLowerCase()));
 
-                if (pinned.length > 0 && unpinnedApps.length > 0) {
+                if (pinnedSet.size > 0 && unpinnedApps.length > 0) {
                     values.push({
-                        appId: root.vertical ? "SEPARATOR" : "VERTICALSEPARATOR",
+                        appId: "SEPARATOR",
                         pinned: false,
                         toplevels: []
                     });
@@ -64,41 +70,38 @@ BarGroup {
                 return values;
             }
         }
+
         delegate: DelegateChooser {
             role: "appId"
+
             DelegateChoice {
                 roleValue: "SEPARATOR"
-                Separator {
-                    anchors {
-                        margins: 8
-                        verticalCenter: parent?.verticalCenter
-                        right: parent?.right
-                        left: parent?.left
+                Item {
+                    implicitWidth: root.vertical ? listView.width : 9
+                    implicitHeight: root.vertical ? 9 : listView.height
+
+                    StyledRect {
+                        anchors.centerIn: parent
+                        width: root.vertical ? Math.max(parent.width - 16, 0) : 1
+                        height: root.vertical ? 1 : Math.max(parent.height - 16, 0)
+                        radius: Rounding.full
+                        color: Colors.colOutline
                     }
                 }
             }
-            DelegateChoice {
-                roleValue: "VERTICALSEPARATOR"
-                VerticalSeparator {
-                    anchors {
-                        top: parent.top
-                        bottom: parent.bottom
-                        margins: 8
-                        horizontalCenter: parent.horizontalCenter
-                    }
-                }
-            }
+
             DelegateChoice {
                 RippleButton {
                     id: rippleRoot
 
                     required property var modelData
                     property var appToplevel: modelData
+
                     colBackground: appIsActive ? colBackgroundHover : "transparent"
-                    anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-                    anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
-                    implicitWidth: 40
-                    implicitHeight: 40
+                    anchors.horizontalCenter: root.vertical ? parent?.horizontalCenter : undefined
+                    anchors.verticalCenter: root.vertical ? undefined : parent?.verticalCenter
+                    implicitWidth: root._size
+                    implicitHeight: root._size
                     buttonRadius: Rounding.normal
                     padding: 0
                     topPadding: 0
@@ -107,9 +110,8 @@ BarGroup {
                     rightPadding: 0
 
                     property int lastFocused: -1
-                    readonly property real iconSize: 30
-                    readonly property bool appIsActive: appToplevel.toplevels.find(t => t.activated == true) !== undefined
-
+                    readonly property real iconSize: root._size * 3 / 4
+                    readonly property bool appIsActive: appToplevel.toplevels.some(t => t.activated === true)
                     readonly property var desktopEntry: DesktopEntries?.byId(appToplevel.appId)
 
                     MouseArea {
@@ -118,20 +120,30 @@ BarGroup {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.NoButton
-                        onEntered: lastFocused = appToplevel.toplevels.length - 1
+                        onEntered: {
+                            if (lastFocused < 0 || lastFocused >= appToplevel.toplevels.length) {
+                                lastFocused = appToplevel.toplevels.length - 1;
+                            }
+                        }
                     }
+
                     StyledToolTip {
                         content: rippleRoot?.desktopEntry?.name ?? ""
                         extraVisibleCondition: parent.hovered && content !== ""
                     }
+
                     onClicked: {
-                        if (appToplevel.toplevels.find(item => item.id === appToplevel.toplevels[lastFocused].id)) {
-                            appToplevel.toplevels[lastFocused].activate();
-                            return;
-                        } else {
+                        const toplevels = appToplevel.toplevels;
+                        if (toplevels.length === 0) {
                             rippleRoot.desktopEntry?.execute();
-                            lastFocused = (lastFocused + 1) % appToplevel.toplevels.length;
+                            lastFocused = -1;
+                            return;
                         }
+                        if (lastFocused < 0 || lastFocused >= toplevels.length) {
+                            lastFocused = 0;
+                        }
+                        toplevels[lastFocused].activate();
+                        lastFocused = (lastFocused + 1) % toplevels.length;
                     }
 
                     middleClickAction: () => {
@@ -139,28 +151,39 @@ BarGroup {
                     }
 
                     contentItem: Item {
-                        IconImage {
+                        StyledIconImage {
                             id: icon
                             anchors.centerIn: parent
                             source: NoonUtils.iconPath(AppSearch.guessIcon(appToplevel.appId))
                             implicitSize: rippleRoot.iconSize
                         }
 
-                        RowLayout {
-                            spacing: 2
+                        GridLayout {
+                            rowSpacing: 2
+                            columnSpacing: 2
+                            columns: root.vertical ? 1 : 3
+                            rows: root.vertical ? 3 : 1
                             anchors {
-                                bottom: parent.bottom
-                                bottomMargin: 2
-                                horizontalCenter: parent.horizontalCenter
+                                right: root.position === "right" ? parent.right : undefined
+                                rightMargin: -2
+                                left: root.position === "left" ? parent.left : undefined
+                                leftMargin: -2
+                                verticalCenter: root.vertical ? parent.verticalCenter : undefined
+                                bottom: root.vertical ? undefined : parent.bottom
+                                bottomMargin: -2
+                                horizontalCenter: root.vertical ? undefined : parent.horizontalCenter
                             }
+
                             Repeater {
                                 model: Math.min(appToplevel.toplevels.length, 3)
                                 delegate: StyledRect {
                                     required property int index
+                                    readonly property int count: appToplevel.toplevels.length
+                                    readonly property real barLength: count <= 3 ? ((root.vertical ? icon.height : icon.width) - Padding.small) / count : 2
                                     radius: Rounding.full
-                                    implicitWidth: (appToplevel.toplevels.length <= 3) ? (icon.width - Padding.small) / appToplevel.toplevels.length : height
-                                    implicitHeight: 2
-                                    color: appIsActive ? Colors.colPrimary : Colors.t(Colors.colOnLayer0, 0.4)
+                                    implicitWidth: root.vertical ? 4 : barLength
+                                    implicitHeight: root.vertical ? barLength : 4
+                                    color: appIsActive ? Colors.colPrimary : Colors.colSurfaceContainerHighest
                                 }
                             }
                         }

@@ -15,6 +15,8 @@ Scope {
             fill: true
             color: Colors.colLayer0
             _layer: "Background"
+            name: "deload"
+
             mask: Region {
                 item: null
             }

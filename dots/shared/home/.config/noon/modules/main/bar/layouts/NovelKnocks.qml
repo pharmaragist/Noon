@@ -12,7 +12,7 @@ StyledPanel {
     readonly property int chunkWidth: 380
     readonly property int barHeight: 58
     readonly property string pos: BarData.position
-    name: "blurred_layer"
+    layerName: "blurred_layer"
      implicitHeight: barHeight + 100
     exclusiveZone: barHeight + Sizes.elevationMargin
     anchors.top: pos === "top"

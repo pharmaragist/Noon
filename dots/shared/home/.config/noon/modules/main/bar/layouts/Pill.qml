@@ -76,7 +76,7 @@ StyledPanel {
             }
         }
     }
-    name: "blurred_layer"
+    layerName: "blurred_layer"
      _layer: "Top"
 
     implicitHeight: barHeight + 100

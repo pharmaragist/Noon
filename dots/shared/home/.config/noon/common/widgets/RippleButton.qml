@@ -153,7 +153,6 @@ Button {
     component RippleAnim: Anim {
         duration: rippleDuration
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: Animations.curves.standardDecel
     }
 
     background: StyledRect {

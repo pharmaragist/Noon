@@ -15,9 +15,13 @@ Singleton {
     property var detachedContent: []
     property var enabledCategories: ({})
     property var registry: ({})
+
     readonly property QtObject sizes: Sizes.sidebar
     readonly property list<string> appearanceModes: ["float", "sharp", "convex", "concave"]
     readonly property var contentOptions: Mem.options.sidebar.content
+
+    // Runtime
+    property var _searches: ({})
 
     readonly property var shellReg: {
         "Apps": {

@@ -17,7 +17,7 @@ StyledRect {
     property var action
     property alias searchText: searchInput.text
     property alias searchInput: searchInput
-
+    property string debouncedQuery: ""
     visible: root.effectiveSearchable && root.category !== ""
     Layout.fillWidth: true
     implicitHeight: root.effectiveSearchable ? 65 : 0
@@ -25,12 +25,10 @@ StyledRect {
     color: searchInput.focus ? colors.colLayer1Active : colors.colLayer1
     radius: Rounding.full
 
-    Connections {
-        target: root
-        function onCategoryChanged() {
-            searchInput.text = "";
-        }
-    }
+    onSearchTextChanged: if (searchText)
+        NoonUtils.inlineTimer(() => {
+            debouncedQuery = searchText;
+        }, 250)
 
     RLayout {
         anchors.fill: parent

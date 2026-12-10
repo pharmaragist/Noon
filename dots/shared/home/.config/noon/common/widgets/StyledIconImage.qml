@@ -7,9 +7,9 @@ import qs.common
 Item {
     id: root
 
-    property real tint: 0.6
+    property real tint: 0.3
     property bool colorize: Mem.options.appearance.icons.tint
-    property color tintColor: Colors.methods.transparentize(Colors.m3.m3surfaceTint, 1- tint)
+    property color tintColor: Colors.methods.transparentize(Colors.m3.m3surfaceTint, 1 - tint)
     property int implicitSize: 24
     property string _source: ""
     property string source: ""

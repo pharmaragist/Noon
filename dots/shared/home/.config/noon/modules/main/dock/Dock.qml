@@ -16,7 +16,8 @@ Scope {
 
         StyledPanel {
             id: dockRoot
-            name: "blurred_layer"
+            name: "dock"
+            layerName: "blurred_layer"
             screen: modelData
             _layer: "Top"
             required property var modelData

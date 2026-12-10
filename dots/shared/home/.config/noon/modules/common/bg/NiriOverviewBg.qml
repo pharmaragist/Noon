@@ -13,8 +13,9 @@ Variants {
         id: backdrop
         required property var modelData
         screen: modelData
-        name: "backdrop"
+        layerName: "backdrop"
         _layer: "Background"
+        name: "backdrop"
         color: "transparent"
         exclusiveZone: -1
         fill: true

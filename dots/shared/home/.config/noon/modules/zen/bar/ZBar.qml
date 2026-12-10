@@ -15,8 +15,9 @@ Scope {
         model: MonitorsInfo.all
         StyledPanel {
             id: panel
-            
-            name: "bar"
+
+            name: "z_bar"
+            layerName: "bar"
             required property var modelData
             screen: modelData
             fill: true

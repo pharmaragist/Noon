@@ -10,7 +10,7 @@ import "./../components"
 
 StyledPanel {
     id: root
-    name: "blurred_layer"
+    layerName: "blurred_layer"
     exclusiveZone: bg.implicitWidth
     fill: true
     _layer: "Bottom"

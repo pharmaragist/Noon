@@ -15,7 +15,8 @@ Variants {
 
     StyledPanel {
         id: root
-        name: "noanim_blurred_layer"
+        name: "beam"
+        layerName: "noanim_blurred_layer"
         required property var modelData
         readonly property string revealReason: Globals.main.beam.reason
         readonly property bool pinned: Globals.main.beam.pinned
@@ -35,9 +36,8 @@ Variants {
         screen: modelData
         _layer: "Overlay"
 
-        autoHide: true
         revealed: reveal
-        hideDelay: bg.animationDuration + 50
+
 
         dismissArea.target: bg
         dismissArea.active: root.reveal && !root.pinned

@@ -82,7 +82,6 @@ TabButton {
                     property: "implicitWidth"
                     duration: Animations.durations.large
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Animations.curves.emphasized
                 }
             }
         }

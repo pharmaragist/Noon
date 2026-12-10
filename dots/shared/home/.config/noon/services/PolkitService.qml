@@ -28,8 +28,20 @@ Singleton {
         }
     }
 
+    Timer {
+        id: polkitTimout
+        interval: 1200
+        onTriggered: () => {
+            if (root.interactionAvailable)
+                root.flow.cancelAuthenticationRequest();
+        }
+    }
+
     PolkitAgent {
         id: polkitAgent
-        onAuthenticationRequestStarted: root.interactionAvailable = true
+        onAuthenticationRequestStarted: {
+            polkitTimout.restart();
+            root.interactionAvailable = true;
+        }
     }
 }

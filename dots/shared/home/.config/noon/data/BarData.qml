@@ -31,6 +31,7 @@ Singleton {
         "spacer": "Spacer",
         "power": "PowerIcon",
         "workspaces": "VWorkspaces",
+        "pillWs": "PillWs",
         "unicodeWs": "UnicodeWs",
         "progressWs": "ProgressWs",
         "systemStatusIcons": "SystemStatusIcons",
@@ -52,6 +53,7 @@ Singleton {
         "separator": "VSeparator",
         "space": "Spacer",
         "volume": "VolumeIndicator",
+        "layout": "LayoutIcon",
         "tray": "Tray",
         "brightness": "BrightnessIndicator"
     }
@@ -79,9 +81,9 @@ Singleton {
         const _preset = Object.assign({}, preset, {
             "name": id
         });
-        const exists = info.presets.findIndex(p => p.name.toLowerCase() === id.trim())
+        const exists = info.presets.findIndex(p => p.name.toLowerCase() === id.trim());
         if (!exists)
-            info.presets.push(_preset)
+            info.presets.push(_preset);
     }
 
     /*

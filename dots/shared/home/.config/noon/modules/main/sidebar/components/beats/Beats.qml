@@ -12,6 +12,7 @@ RedunduntMultiViewPanel {
     clip: true
     radius: Rounding.normal
     padding: Padding.large
+    lazy: false
 
     tabButtonList: [
         {

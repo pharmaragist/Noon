@@ -11,7 +11,8 @@ Variants {
     StyledPanel {
         id: root
         required property var modelData
-        name: "noanim_blurred_layer"
+        name: "notifications"
+        layerName: "noanim_blurred_layer"
         _layer: "Top"
         exclusiveZone: 0
         fill: true

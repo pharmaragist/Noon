@@ -8,7 +8,8 @@ Variants {
     model: MonitorsInfo.main
     StyledPanel {
         id: root
-        name: "noanim_blurred_layer"
+        name: "toasts"
+        layerName: "noanim_blurred_layer"
         _layer: "Overlay"
         exclusiveZone: 0
         aboveWindows: true

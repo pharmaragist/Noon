@@ -45,17 +45,30 @@ Item {
         anchors.centerIn: parent
         color: root.colors.colPrimaryContainer
         radius: Rounding.full
-        implicitWidth: catName.contentHeight + Padding.small * 2
-        implicitHeight: catName.contentWidth + Padding.massive * 2
+        implicitWidth: catName.implicitHeight + Padding.small * 2
+        implicitHeight: catName.implicitWidth + Padding.massive * 2
         opacity: show ? 1 : 0
         readonly property bool show: SidebarData?.isStealth(root.selectedCategory)
 
-        StyledText {
+        RowLayout {
             id: catName
-            text: show ? root.selectedCategory : ""
-            font.pixelSize: Fonts.sizes.large
             anchors.centerIn: parent
             rotation: -90
+            spacing: Padding.huge
+
+            Symbol {
+                icon: SidebarData.getIcon(root.selectedCategory)
+                iconSize: 26
+                color: root.colors.colOnPrimaryContainer
+            }
+
+            StyledText {
+                text: show ? root.selectedCategory : ""
+                font: Fonts.request("main", "large", {
+                    weight: Font.Bold
+                })
+                color: root.colors.colOnPrimaryContainer
+            }
         }
     }
 
@@ -90,10 +103,6 @@ Item {
         radius: 0
         anchors.fill: parent
         color: root.colors.colLayer1
-        layer.enabled: stealthPill.show
-        layer.effect: StyledFastBlur {
-            radius: 40
-        }
         state: root.mode
         states: [
             State {
@@ -131,7 +140,15 @@ Item {
         ]
 
         Item {
+            z: 1
             anchors.fill: parent
+            opacity: !stealthPill.show ? 1 : 0
+
+            Behavior on opacity {
+                Anim {
+                    duration: 100
+                }
+            }
 
             ButtonGroup {
                 id: panelOptions
@@ -182,6 +199,7 @@ Item {
                     }
                 }
             }
+
             StyledRect {
                 anchors.top: panelOptions.bottom
                 anchors.right: parent.right
@@ -241,7 +259,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             propagateComposedEvents: true
                             onClicked: event => {
-                                NoonUtils.playSound("message")
+                                NoonUtils.playSound("message");
                                 if (event.button === Qt.LeftButton)
                                     content.changeContent(modelData);
                                 else if (event.button === Qt.RightButton) {

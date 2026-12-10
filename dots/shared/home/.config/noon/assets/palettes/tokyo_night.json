@@ -1,0 +1,735 @@
+{
+  "mode": "dark",
+  "is_dark_mode": true,
+  "image": "",
+  "colors": {
+    "background": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "on_background": {
+      "dark": {
+        "color": "#c0caf5"
+      },
+      "default": {
+        "color": "#c0caf5"
+      },
+      "light": {
+        "color": "#c0caf5"
+      }
+    },
+    "surface": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "surface_dim": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "surface_bright": {
+      "dark": {
+        "color": "#24283b"
+      },
+      "default": {
+        "color": "#24283b"
+      },
+      "light": {
+        "color": "#24283b"
+      }
+    },
+    "surface_container_lowest": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "surface_container_low": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "surface_container": {
+      "dark": {
+        "color": "#24283b"
+      },
+      "default": {
+        "color": "#24283b"
+      },
+      "light": {
+        "color": "#24283b"
+      }
+    },
+    "surface_container_high": {
+      "dark": {
+        "color": "#292e42"
+      },
+      "default": {
+        "color": "#292e42"
+      },
+      "light": {
+        "color": "#292e42"
+      }
+    },
+    "surface_container_highest": {
+      "dark": {
+        "color": "#414868"
+      },
+      "default": {
+        "color": "#414868"
+      },
+      "light": {
+        "color": "#414868"
+      }
+    },
+    "on_surface": {
+      "dark": {
+        "color": "#c0caf5"
+      },
+      "default": {
+        "color": "#c0caf5"
+      },
+      "light": {
+        "color": "#c0caf5"
+      }
+    },
+    "surface_variant": {
+      "dark": {
+        "color": "#24283b"
+      },
+      "default": {
+        "color": "#24283b"
+      },
+      "light": {
+        "color": "#24283b"
+      }
+    },
+    "on_surface_variant": {
+      "dark": {
+        "color": "#a9b1d6"
+      },
+      "default": {
+        "color": "#a9b1d6"
+      },
+      "light": {
+        "color": "#a9b1d6"
+      }
+    },
+    "surface_tint": {
+      "dark": {
+        "color": "#7aa2f7"
+      },
+      "default": {
+        "color": "#7aa2f7"
+      },
+      "light": {
+        "color": "#7aa2f7"
+      }
+    },
+    "outline": {
+      "dark": {
+        "color": "#565f89"
+      },
+      "default": {
+        "color": "#565f89"
+      },
+      "light": {
+        "color": "#565f89"
+      }
+    },
+    "outline_variant": {
+      "dark": {
+        "color": "#414868"
+      },
+      "default": {
+        "color": "#414868"
+      },
+      "light": {
+        "color": "#414868"
+      }
+    },
+    "shadow": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "scrim": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "inverse_surface": {
+      "dark": {
+        "color": "#c0caf5"
+      },
+      "default": {
+        "color": "#c0caf5"
+      },
+      "light": {
+        "color": "#c0caf5"
+      }
+    },
+    "inverse_on_surface": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "inverse_primary": {
+      "dark": {
+        "color": "#414868"
+      },
+      "default": {
+        "color": "#414868"
+      },
+      "light": {
+        "color": "#414868"
+      }
+    },
+    "primary": {
+      "dark": {
+        "color": "#7aa2f7"
+      },
+      "default": {
+        "color": "#7aa2f7"
+      },
+      "light": {
+        "color": "#7aa2f7"
+      }
+    },
+    "on_primary": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "primary_container": {
+      "dark": {
+        "color": "#414868"
+      },
+      "default": {
+        "color": "#414868"
+      },
+      "light": {
+        "color": "#414868"
+      }
+    },
+    "on_primary_container": {
+      "dark": {
+        "color": "#c0caf5"
+      },
+      "default": {
+        "color": "#c0caf5"
+      },
+      "light": {
+        "color": "#c0caf5"
+      }
+    },
+    "primary_fixed": {
+      "dark": {
+        "color": "#7aa2f7"
+      },
+      "default": {
+        "color": "#7aa2f7"
+      },
+      "light": {
+        "color": "#7aa2f7"
+      }
+    },
+    "primary_fixed_dim": {
+      "dark": {
+        "color": "#7dcfff"
+      },
+      "default": {
+        "color": "#7dcfff"
+      },
+      "light": {
+        "color": "#7dcfff"
+      }
+    },
+    "on_primary_fixed": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "on_primary_fixed_variant": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "secondary": {
+      "dark": {
+        "color": "#bb9af7"
+      },
+      "default": {
+        "color": "#bb9af7"
+      },
+      "light": {
+        "color": "#bb9af7"
+      }
+    },
+    "on_secondary": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "secondary_container": {
+      "dark": {
+        "color": "#24283b"
+      },
+      "default": {
+        "color": "#24283b"
+      },
+      "light": {
+        "color": "#24283b"
+      }
+    },
+    "on_secondary_container": {
+      "dark": {
+        "color": "#c0caf5"
+      },
+      "default": {
+        "color": "#c0caf5"
+      },
+      "light": {
+        "color": "#c0caf5"
+      }
+    },
+    "secondary_fixed": {
+      "dark": {
+        "color": "#bb9af7"
+      },
+      "default": {
+        "color": "#bb9af7"
+      },
+      "light": {
+        "color": "#bb9af7"
+      }
+    },
+    "secondary_fixed_dim": {
+      "dark": {
+        "color": "#9aa5ce"
+      },
+      "default": {
+        "color": "#9aa5ce"
+      },
+      "light": {
+        "color": "#9aa5ce"
+      }
+    },
+    "on_secondary_fixed": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "on_secondary_fixed_variant": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "tertiary": {
+      "dark": {
+        "color": "#73daca"
+      },
+      "default": {
+        "color": "#73daca"
+      },
+      "light": {
+        "color": "#73daca"
+      }
+    },
+    "on_tertiary": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "tertiary_container": {
+      "dark": {
+        "color": "#24283b"
+      },
+      "default": {
+        "color": "#24283b"
+      },
+      "light": {
+        "color": "#24283b"
+      }
+    },
+    "on_tertiary_container": {
+      "dark": {
+        "color": "#73daca"
+      },
+      "default": {
+        "color": "#73daca"
+      },
+      "light": {
+        "color": "#73daca"
+      }
+    },
+    "tertiary_fixed": {
+      "dark": {
+        "color": "#73daca"
+      },
+      "default": {
+        "color": "#73daca"
+      },
+      "light": {
+        "color": "#73daca"
+      }
+    },
+    "tertiary_fixed_dim": {
+      "dark": {
+        "color": "#2ac3de"
+      },
+      "default": {
+        "color": "#2ac3de"
+      },
+      "light": {
+        "color": "#2ac3de"
+      }
+    },
+    "on_tertiary_fixed": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "on_tertiary_fixed_variant": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "error": {
+      "dark": {
+        "color": "#f7768e"
+      },
+      "default": {
+        "color": "#f7768e"
+      },
+      "light": {
+        "color": "#f7768e"
+      }
+    },
+    "on_error": {
+      "dark": {
+        "color": "#16161e"
+      },
+      "default": {
+        "color": "#16161e"
+      },
+      "light": {
+        "color": "#16161e"
+      }
+    },
+    "error_container": {
+      "dark": {
+        "color": "#414868"
+      },
+      "default": {
+        "color": "#414868"
+      },
+      "light": {
+        "color": "#414868"
+      }
+    },
+    "on_error_container": {
+      "dark": {
+        "color": "#f7768e"
+      },
+      "default": {
+        "color": "#f7768e"
+      },
+      "light": {
+        "color": "#f7768e"
+      }
+    },
+    "source_color": {
+      "dark": {
+        "color": "#7aa2f7"
+      },
+      "default": {
+        "color": "#7aa2f7"
+      },
+      "light": {
+        "color": "#7aa2f7"
+      }
+    }
+  },
+  "base16": {
+    "base00": {
+      "dark": {
+        "color": "#1a1b26"
+      },
+      "default": {
+        "color": "#1a1b26"
+      },
+      "light": {
+        "color": "#1a1b26"
+      }
+    },
+    "base01": {
+      "dark": {
+        "color": "#24283b"
+      },
+      "default": {
+        "color": "#24283b"
+      },
+      "light": {
+        "color": "#24283b"
+      }
+    },
+    "base02": {
+      "dark": {
+        "color": "#414868"
+      },
+      "default": {
+        "color": "#414868"
+      },
+      "light": {
+        "color": "#414868"
+      }
+    },
+    "base03": {
+      "dark": {
+        "color": "#565f89"
+      },
+      "default": {
+        "color": "#565f89"
+      },
+      "light": {
+        "color": "#565f89"
+      }
+    },
+    "base04": {
+      "dark": {
+        "color": "#9aa5ce"
+      },
+      "default": {
+        "color": "#9aa5ce"
+      },
+      "light": {
+        "color": "#9aa5ce"
+      }
+    },
+    "base05": {
+      "dark": {
+        "color": "#c0caf5"
+      },
+      "default": {
+        "color": "#c0caf5"
+      },
+      "light": {
+        "color": "#c0caf5"
+      }
+    },
+    "base06": {
+      "dark": {
+        "color": "#a9b1d6"
+      },
+      "default": {
+        "color": "#a9b1d6"
+      },
+      "light": {
+        "color": "#a9b1d6"
+      }
+    },
+    "base07": {
+      "dark": {
+        "color": "#c0caf5"
+      },
+      "default": {
+        "color": "#c0caf5"
+      },
+      "light": {
+        "color": "#c0caf5"
+      }
+    },
+    "base08": {
+      "dark": {
+        "color": "#f7768e"
+      },
+      "default": {
+        "color": "#f7768e"
+      },
+      "light": {
+        "color": "#f7768e"
+      }
+    },
+    "base09": {
+      "dark": {
+        "color": "#ff9e64"
+      },
+      "default": {
+        "color": "#ff9e64"
+      },
+      "light": {
+        "color": "#ff9e64"
+      }
+    },
+    "base0a": {
+      "dark": {
+        "color": "#e0af68"
+      },
+      "default": {
+        "color": "#e0af68"
+      },
+      "light": {
+        "color": "#e0af68"
+      }
+    },
+    "base0b": {
+      "dark": {
+        "color": "#9ece6a"
+      },
+      "default": {
+        "color": "#9ece6a"
+      },
+      "light": {
+        "color": "#9ece6a"
+      }
+    },
+    "base0c": {
+      "dark": {
+        "color": "#7dcfff"
+      },
+      "default": {
+        "color": "#7dcfff"
+      },
+      "light": {
+        "color": "#7dcfff"
+      }
+    },
+    "base0d": {
+      "dark": {
+        "color": "#7aa2f7"
+      },
+      "default": {
+        "color": "#7aa2f7"
+      },
+      "light": {
+        "color": "#7aa2f7"
+      }
+    },
+    "base0e": {
+      "dark": {
+        "color": "#bb9af7"
+      },
+      "default": {
+        "color": "#bb9af7"
+      },
+      "light": {
+        "color": "#bb9af7"
+      }
+    },
+    "base0f": {
+      "dark": {
+        "color": "#cfc9c2"
+      },
+      "default": {
+        "color": "#cfc9c2"
+      },
+      "light": {
+        "color": "#cfc9c2"
+      }
+    }
+  }
+}

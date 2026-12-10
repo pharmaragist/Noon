@@ -13,7 +13,7 @@ Singleton {
     readonly property bool silent: states?.silent ?? false
     readonly property var list: states?.list ?? []
 
-    readonly property bool popupInhibited: (Globals?.sidebarRightOpen ?? false) || silent
+    readonly property bool popupInhibited: silent || !(Globals.main?.canNotify ?? true)
 
     readonly property var popupList: list.filter(n => n.popup)
     readonly property var groupsByAppName: groupFor(list)
@@ -40,6 +40,7 @@ Singleton {
     }
 
     function plainNotif(notification, id) {
+        const timeout = notification.expireTimeout;
         return {
             notificationId: id,
             actions: Array.from(notification.actions ?? [], a => ({
@@ -53,6 +54,7 @@ Singleton {
             summary: notification.summary ?? "",
             urgency: notification.urgency,
             time: Date.now(),
+            timeout: timeout > 0 ? Math.max(1500, timeout) : 5000,
             popup: false
         };
     }
@@ -111,13 +113,7 @@ Singleton {
             if (!root.silent)
                 NoonUtils.playSound("message-new-instant");
 
-            if (!root.popupInhibited) {
-                newNotif.popup = true;
-                NoonUtils.inlineTimer(() => {
-                    root.omitNotification(newNotif.notificationId);
-                }, Math.max(Mem.options.osd.timeout ?? 3000, notification.expireTimeout));
-            }
-
+            newNotif.popup = !root.popupInhibited;
             states.list = [...root.list, newNotif];
         }
     }

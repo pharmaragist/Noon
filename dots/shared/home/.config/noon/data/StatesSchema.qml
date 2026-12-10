@@ -119,6 +119,7 @@ JsonAdapter {
         property list<string> _pinned: []
         property var _sizes: ({})
 
+
         property var tabIndexCache: ({})
         property JO shelf: JO {
             property list<string> filePaths: []
@@ -238,25 +239,13 @@ JsonAdapter {
                 "gid": null
             },
             {
-                "appId": "zen",
-                "gid": null
-            },
-            {
-                "appId": "org.kde.dolphin",
+                "appId": "stoa",
                 "gid": "files"
-            },
-            {
-                "appId": "io.github.Qalculate.qalculate-qt",
-                "gid": "utilities"
             },
             {
                 "appId": "systemsettings",
                 "gid": "utilities"
-            },
-            {
-                "appId": "pavucontrol-qt",
-                "gid": "utilities"
-            },
+            }
         ]
         property list<string> recentApps: ["vesktop", "kitty", "spotify", "heroic", "foot", "firefox"]
         property list<string> fastLaunchApps: ["heroic", "codium", "steam"]

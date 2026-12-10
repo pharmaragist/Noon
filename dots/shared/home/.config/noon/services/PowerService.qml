@@ -1,51 +1,63 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import Quickshell.Services.UPower
 
 Singleton {
     id: root
-    readonly property string currentMode: {
-        const profile = (tlpState?.text() ?? "").trim().split(/\s+/)[0];
-        const modes = {
-            "0": "performance",
-            "1": "balanced",
-            "2": "power-saver"
-        };
-        return modes[profile] ?? "balanced";
-    }
-    readonly property Process proc: Process {}
 
-    readonly property string icon: {
-        const data = {
-            "performance": "bolt",
-            "balanced": "balance",
-            "power-saver": "eco"
-        };
-        return data[currentMode] ?? "balance";
+    readonly property bool enabled: BatteryService.available && PowerProfiles.hasPerformanceProfile
+    readonly property int currentProfile: PowerProfiles.profile
+
+    readonly property string currentMode: switch (currentProfile) {
+        case PowerProfile.Performance:
+            return "performance";
+        case PowerProfile.PowerSaver:
+            return "power-saver";
+        default:
+            return "balanced";
+    }
+
+    readonly property string icon: switch (currentProfile) {
+        case PowerProfile.Performance:
+            return "bolt";
+        case PowerProfile.PowerSaver:
+            return "eco";
+        default:
+            return "balance";
     }
 
     function switchMode() {
-        const next = {
-            "performance": "balanced",
-            "balanced": "power-saver",
-            "power-saver": "performance"
-        };
-        set(next[currentMode] ?? "performance");
+        if (!enabled)
+            return;
+        switch (currentProfile) {
+            case PowerProfile.Performance:
+                PowerProfiles.profile = PowerProfile.Balanced;
+                break;
+            case PowerProfile.Balanced:
+                PowerProfiles.profile = PowerProfile.PowerSaver;
+                break;
+            default:
+                PowerProfiles.profile = PowerProfile.Performance;
+                break;
+        }
     }
 
     function set(mode) {
-        proc.running = false;
-        proc.command = ["pkexec", "tlp", mode];
-        proc.running = true;
-    }
-
-    FileView {
-        id: tlpState
-        path: "/run/tlp/last_pwr"
-        watchChanges: true
-        blockLoading: true
-        onFileChanged: this.reload()
+        if (!enabled)
+            return;
+        switch (mode) {
+            case "performance":
+                PowerProfiles.profile = PowerProfile.Performance;
+                break;
+            case "power-saver":
+                PowerProfiles.profile = PowerProfile.PowerSaver;
+                break;
+            default:
+                PowerProfiles.profile = PowerProfile.Balanced;
+                break;
+        }
     }
 }

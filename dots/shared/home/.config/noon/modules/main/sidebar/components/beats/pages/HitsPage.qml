@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import qs.common
 import qs.common.widgets
 import qs.services
@@ -48,7 +49,7 @@ StyledRect {
         }
     }
 
-    StyledGridView {
+    GridView {
         id: grid
         z: 1
         anchors.margins: Padding.huge

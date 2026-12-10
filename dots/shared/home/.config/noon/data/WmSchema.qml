@@ -33,14 +33,14 @@ JsonAdapter {
     property real applications_opacity: 1
     property real cursor_size: 25
 
-    property bool blur: true
+    property bool blur: false
     property bool compiz: false
     property bool unblur_apps: true
     property bool xray: true
     property bool ignore_opacity: false
     property bool new_optimizations: true
     property bool allow_tearing: false
-    property bool shadows: true
+    property bool shadows: false
     property bool debug_overlay: false
     property bool vertical: true
 }

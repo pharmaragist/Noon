@@ -21,8 +21,9 @@ Scope {
 
             fill: true
             screen: modelData
-            name: "blurred_layer"
-            // _layer: Mem.options.sidebar.behavior.overlay ? "Overlay" : "Top"
+            name: "sidebar"
+            layerName: "blurred_layer"
+            _layer: "Top"
             implicitWidth: !pinned ? Screen.width : this.exclusiveZone + rounding
             aboveWindows: true
             keyboardFocus: true
@@ -34,9 +35,6 @@ Scope {
 
             dismissArea.target: bg
             dismissArea.active: root.show && !root.pinned
-
-            revealed: reveal
-            hideDelay: bg.animationDuration + 50
 
             blur: BlurRegion {
                 target: bg

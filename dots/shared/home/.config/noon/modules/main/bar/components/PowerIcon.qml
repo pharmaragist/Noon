@@ -7,20 +7,44 @@ import qs.services
 
 MaterialShapeWrappedSymbol {
     id: root
-    readonly property var svc: PowerService
-    readonly property var mode: svc?.currentMode
+
+    readonly property var mode: PowerService?.currentMode
+
     visible: BatteryService.available
     fill: 1
     implicitSize: 32
-    text: svc?.icon ?? "eco"
-    _shape: mode === "performance" ? "Clover4Leaf" : "Cookie4Sided"
-    color: mode === "performance" ? Colors.colPrimary: Colors.colLayer2
-    colSymbol: mode === "performance" ? Colors.colOnPrimary: Colors.colOnLayer2
+    text: PowerService?.icon ?? "close"
+
+    _shape: {
+        const shapes = {
+            "balanced": "Clover8Leaf",
+            "power-saver": "Cookie6Sided",
+            "performance": "PixelCircle"
+        };
+        return shapes[mode] ?? "Circle";
+    }
+
+    color: {
+        const cols = {
+            "balanced": Colors.colLayer3,
+            "power-saver": Colors.colSecondary,
+            "performance": Colors.colPrimary
+        };
+        return cols[mode] ?? Colors.colError;
+    }
+    colSymbol: {
+        const cols = {
+            "balanced": Colors.colOnLayer3,
+            "power-saver": Colors.colOnSecondary,
+            "performance": Colors.colOnPrimary
+        };
+        return cols[mode] ?? Colors.colOnError;
+    }
 
     MouseArea {
         id: mouse
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: svc?.switchMode();
+        onClicked: PowerService?.switchMode()
     }
 }

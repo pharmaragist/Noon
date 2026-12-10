@@ -54,7 +54,6 @@ Item {
         Behavior on opacity {
             Anim {
                 duration: Animations.durations.normal
-                easing.bezierCurve: Animations.curves.emphasized
             }
         }
     }
@@ -147,11 +146,12 @@ Item {
         id: bg
 
         z: 999
+        bouncy: false
         visible: height > 0
         height: root.targetHeight
         topRadius: Rounding.verylarge
         color: root.colors.colLayer2
-        children: root.contentItem
+        data: root.contentItem
         Component.onCompleted: {
             if (contentItem)
                 contentItem.anchors.fill = bg;
@@ -171,13 +171,6 @@ Item {
 
         Behavior on anchors.leftMargin {
             Anim {}
-        }
-
-        Behavior on height {
-            Anim {
-                duration: Animations.durations.normal
-                easing.bezierCurve: Animations.curves.emphasized
-            }
         }
     }
 }

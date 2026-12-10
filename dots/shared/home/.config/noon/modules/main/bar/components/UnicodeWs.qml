@@ -72,8 +72,8 @@ BarGroup {
         property int wsId: -1
         property bool isActive: false
         property bool isVertical: false
-        readonly property int inActiveSize: root.barSize / 2
-        readonly property int activeSize: root.barSize
+        readonly property int inActiveSize: (root.barSize * 0.8) / 2
+        readonly property int activeSize: (root.barSize * 0.8)
 
         implicitWidth: !isVertical && isActive ? activeSize : inActiveSize
         implicitHeight: isVertical && isActive ? activeSize : inActiveSize

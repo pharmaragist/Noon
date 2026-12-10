@@ -10,7 +10,8 @@ import "../common"
 StyledPanel {
     id: root
     implicitWidth: 500
-    name: "blurred_layer"
+    layerName: "blurred_layer"
+    name: "nobuntu_dashboard"
 
     anchors {
         top: true

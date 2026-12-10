@@ -8,9 +8,9 @@ layout {
     }
 
     shadow {
-        off
-        softness 10
-        spread 0
+        on
+        softness 35
+        spread 3
         offset x=0 y=5
     }
 }
@@ -23,25 +23,25 @@ cursor {
 }
 
 overview {
-    zoom 1
+    zoom 0.85
 
     workspace-shadow {
-        off
-        softness 10
-        spread 0
+        on
+        softness 35
+        spread 3
         offset x=0 y=10
     }
 }
 
 blur {
-    off
-    passes 2
+    on
+    passes 4
     offset 3
     noise 0
 }
 
 binds {
-    Super+T { spawn-sh r#"foot"#; }
+    Super+T { spawn-sh r#"kitty"#; }
     Super+C { spawn-sh r#"zed /home/pharmaracist/.config/noon"#; }
     Super+Return { spawn-sh r#"foot"#; }
     Super+E { spawn-sh r#"stoa"#; }
@@ -58,7 +58,7 @@ window-rule {
     geometry-corner-radius 24
     clip-to-geometry true
     background-effect {
-        blur false
+        blur true
         noise 0
         xray true
     }

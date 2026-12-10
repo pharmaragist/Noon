@@ -8,7 +8,9 @@ import "./../common"
 
 StyledPanel {
     id: root
-    name: "blurred_layer"
+    layerName: "blurred_layer"
+    layerName: "blurred_layer"
+    name: "nobuntu_notifs"
     visible: Globals.nobuntu.notifs.show
     anchors {
         top: true

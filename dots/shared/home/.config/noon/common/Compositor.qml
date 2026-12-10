@@ -32,7 +32,7 @@ Singleton {
             protocol: "Mango",
             command: "mango",
             icon: Paths.assets + "/icons/mango-symbolic.svg",
-            layouts: ["tile", "scroller", "monocle", "grid", "deck", "center_tile", "vertical_tile", "right_tile", "vertical_scroller", "vertical_grid", "vertical_deck", "dwindle", "fair", "vertical_fair"]
+            layouts: ["master", "dwindle", "scroller", "monocole"]
         },
         {
             name: "niri",
@@ -68,7 +68,8 @@ Singleton {
         source: Qt.resolvedUrl("compositors/") + root.currentInfo.protocol + ".qml"
         onLoaded: Mem.env.COMPOSITOR = root.currentInfo.command
     }
-    onCurrentKeyboardLayoutChanged: Globals.main.showKeyboardOL = true
+    onCurrentKeyboardLayoutChanged: if (!!protocol && !!currentKeyboardLayout && keyboardLayouts.length > 0)
+        Globals.main.showKeyboardOL = true
     readonly property var monitors: protocol?.monitors ?? []
     readonly property var windowList: protocol?.windowList ?? []
     readonly property var workspaces: protocol?.workspaces ?? []

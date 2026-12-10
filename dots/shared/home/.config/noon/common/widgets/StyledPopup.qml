@@ -23,6 +23,7 @@ LazyLoader {
     property bool focus: false
     component: StyledPanel {
         id: popupWindow
+        name: "popup"
 
         anchors {
             top: barPosition !== "bottom"
@@ -30,7 +31,7 @@ LazyLoader {
             left: barPosition !== "right"
             right: barPosition === "right"
         }
-        name: root.name
+        layerName: root.name
         implicitWidth: popupBackground.implicitWidth + Sizes.elevationMargin * 2 + root.popupBackgroundMargin
         implicitHeight: popupBackground.implicitHeight + Sizes.elevationMargin * 2 + root.popupBackgroundMargin
         color: "transparent"
@@ -38,11 +39,7 @@ LazyLoader {
             item: popupBackground
         }
         exclusionMode: ExclusionMode.Ignore
-        focusHandler.active: root.focus
-        focusHandler.onCleared: () => {
-            if (!active && !pinned)
-                root.active = false;
-        }
+
         margins {
             left: {
 

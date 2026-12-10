@@ -3,11 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Qt.labs.folderlistmodel
 import qs.common
+import qs.common.utils
 
 Singleton {
     id: root
+
+    property var themes: []
 
     readonly property var modes: [
         {
@@ -57,37 +59,39 @@ Singleton {
         }
     ]
 
-    property var themes: []
     readonly property var palettes: {
-        let list = [
+        const list = [
             {
                 "name": "auto",
                 "isPlugin": false,
-                "path": "auto"
+                "path": "auto",
+                "content": ""
             }
         ];
 
-        for (let i = 0; i < palettesModel.count; i++) {
+        for (const e of pluginsPalettesModel.entries) {
             list.push({
-                "name": palettesModel.get(i, "fileBaseName"),
-                "isPlugin": false,
-                "path": Qt.resolvedUrl(palettesModel.get(i, "filePath"))
+                "name": e.name.slice(0, -5),
+                "isPlugin": true,
+                "path": Qt.resolvedUrl(pluginsPalettesModel.dir + "/" + e.path),
+                "content": e.content || ""
             });
         }
 
-        for (let i = 0; i < pluginsPalettesModel.count; i++) {
+        for (const e of palettesModel.entries) {
             list.push({
-                "name": pluginsPalettesModel.get(i, "fileBaseName"),
-                "isPlugin": true,
-                "path": Qt.resolvedUrl(pluginsPalettesModel.get(i, "filePath"))
+                "name": e.name.slice(0, -5),
+                "isPlugin": false,
+                "path": Qt.resolvedUrl(palettesModel.dir + "/" + e.path),
+                "content": e.content || ""
             });
         }
 
         return list;
     }
+
     readonly property list<var> predefinedColors: [
         {
-
             dark: {
                 primary: "#a8c7fa",
                 secondary: "#a2b8d9",
@@ -100,7 +104,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#ff9388",
                 secondary: "#c39c99",
@@ -113,7 +116,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#7be89e",
                 secondary: "#9bad9f",
@@ -126,7 +128,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#ffe68c",
                 secondary: "#b3a47a",
@@ -139,7 +140,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#d0bcff",
                 secondary: "#a89bb9",
@@ -152,7 +152,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#ffb1c8",
                 secondary: "#b38a9b",
@@ -165,7 +164,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#ffb686",
                 secondary: "#a88a72",
@@ -178,7 +176,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#78d9ec",
                 secondary: "#8eb0b6",
@@ -191,7 +188,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#e3e3e3",
                 secondary: "#c6c6c6",
@@ -204,7 +200,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#7ed9c8",
                 secondary: "#8ca8a0",
@@ -217,7 +212,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#c9f28c",
                 secondary: "#a8b37f",
@@ -230,7 +224,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#b8c4ff",
                 secondary: "#9a9fc7",
@@ -243,7 +236,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#ffb4d1",
                 secondary: "#b38a9f",
@@ -256,7 +248,6 @@ Singleton {
             }
         },
         {
-
             dark: {
                 primary: "#ffcc80",
                 secondary: "#b39e7a",
@@ -270,27 +261,35 @@ Singleton {
         }
     ]
 
-    PModel {
-        id: palettesModel
-        folder: Qt.resolvedUrl(Paths.assets) + "/db/palettes"
-    }
-
-    PModel {
-        id: pluginsPalettesModel
-        folder: Qt.resolvedUrl(Paths.plugins.palettes)
-    }
-
     Process {
         id: getGowallThemes
         running: true
         command: ["gowall", "list"]
         stdout: StdioCollector {
-            onStreamFinished: root.themes = text.trim().split('\n')
+            onStreamFinished: root.themes = text.trim().split('\n').filter(Boolean)
         }
     }
 
-    component PModel: FolderListModel {
-        nameFilters: ["*.json"]
-        showDirs: false
+    Palettes {
+        id: palettesModel
+        dir: Paths.assets + "/palettes"
+    }
+
+    Palettes {
+        id: pluginsPalettesModel
+        dir: Paths.plugins.palettes
+    }
+
+    component Palettes: Dir2Json {
+        extensions: ["json"]
+        recursionLevel: 0
+        Component.onCompleted: run()
+
+        readonly property FolderListModel model: FolderListModel {
+            folder: Qt.resolvedUrl(parent.dir)
+            nameFilters: parent.extensions
+            onCountChanged: if (parent && parent.count > 0)
+                parent.run()
+        }
     }
 }

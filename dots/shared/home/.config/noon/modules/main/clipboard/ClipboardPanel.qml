@@ -6,20 +6,13 @@ import qs.services
 import qs.common.widgets
 import qs.common.utils
 
-
-
-
-
-
-
-
-
 Variants {
     model: [MonitorsInfo?.focused]
     StyledPanel {
         id: root
         required property var modelData
-        name: "blurred_layer"
+        name: "clipboard"
+        layerName: "blurred_layer"
         screen: modelData
         _layer: "Overlay"
         exclusiveZone: -1

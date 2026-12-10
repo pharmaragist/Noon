@@ -14,11 +14,11 @@ WidgetLoader {
 
         StyledPanel {
             required property var screen
-            name: "fade_layer"
+            layerName: "fade_layer"
             screen: modelData
             fill: true
             _layer: "Overlay"
-
+            name: "hint"
             mask: Region {
                 item: null
             }

@@ -16,9 +16,14 @@ Singleton {
     readonly property bool superHeld: false // superHeldShortcut.pressed
     readonly property var topLevel: ToplevelManager.activeToplevel
     readonly property var exclusions: Exclusions
+
     readonly property QtObject common: QtObject {
         readonly property QtObject toasts: QtObject {
             property var data: []
+        }
+        readonly property QtObject states: QtObject {
+            property var panelData: ({})
+            onPanelDataChanged: console.error(JSON.stringify(panelData))
         }
     }
 

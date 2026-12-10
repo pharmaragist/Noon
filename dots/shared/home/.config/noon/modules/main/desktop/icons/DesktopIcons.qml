@@ -22,7 +22,8 @@ Variants {
         id: root
         required property var modelData
         screen: modelData
-        name: "desktop_widgets_layer"
+        name: "desktop_icons"
+        layerName: "desktop_widgets_layer"
         exclusiveZone: 0
         _layer: "Bottom"
         fill: true

@@ -25,7 +25,7 @@ StyledRect {
     anchors.fill: parent
     anchors.margins: isKeyboardSelected ? Padding.massive : Padding.large
     radius: Rounding.large
-    color: "transparent"
+    color: Colors.colLayer2
     clip: true
 
     Behavior on anchors.margins {
@@ -55,12 +55,7 @@ StyledRect {
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onPressed: event => {
-            if (event.button === Qt.RightButton)
-                wallpaperMenu.popup(event.x, event.y);
-            else if (event.button === Qt.LeftButton)
-                applyAction();
-        }
+        onClicked: applyAction()
     }
 
     RoundCorner {
@@ -88,28 +83,5 @@ StyledRect {
                 right: parent.right
             }
         }
-    }
-
-    StyledMenu {
-        id: wallpaperMenu
-
-        content: [
-            {
-                "text": "Favorite",
-                "materialIcon": "favorite",
-                "action": function () {
-                    if (wallpaperItem.fileUrl)
-                        Paths.methods.moveItem(wallpaperItem.fileUrl, Paths.wallpapers.favorite);
-                }
-            },
-            {
-                "text": "delete",
-                "materialIcon": "delete",
-                "action": function () {
-                    if (wallpaperItem.fileUrl)
-                        NoonUtils.trash(wallpaperItem.fileUrl);
-                }
-            }
-        ]
     }
 }

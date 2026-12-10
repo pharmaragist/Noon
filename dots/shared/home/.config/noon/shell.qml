@@ -37,7 +37,6 @@ ShellRoot {
         "zen": "zen/Zen.qml",
         "nobuntu": "nobuntu/NoBuntu.qml"
     }
-
     Loader {
         active: !deload && Mem.ready
         source: "modules/" + root.currentShellPath

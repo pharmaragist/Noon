@@ -21,7 +21,7 @@ QtObject {
                     "key": "appearance.animations.curve"
                 },
                 {
-                    "visible": Mem.options.appearance.animations.curve === "user",
+                    "visible": Mem.options.appearance.animations.curve === "custom",
                     "icon": "animation",
                     "type": "widget",
                     "widget": "UserAnimationCurveEditor"
@@ -444,6 +444,13 @@ QtObject {
                     "values": BarData.verticalBarModes,
                     "key": "bar.vertical.layout"
                 },
+                // {
+                //     "icon": "download",
+                //     "name": "Current Preset",
+                //     "type": "combobox",
+                //     "values": BarData.currentInfo.presets.map(i => i.name),
+                //     "key": root.expandBarKey("map.name")
+                // },
                 {
                     "icon": "width",
                     "name": "Horizontal Mode Style",
@@ -636,12 +643,6 @@ QtObject {
                     "key": "sidebar.appearance.toolbarStyle",
                     "values": ["tab", "tool"],
                     "type": "combobox"
-                },
-                {
-                    "icon": "width",
-                    "name": "Overlay",
-                    "hint": "Sidebar floats over windows",
-                    "key": "sidebar.behavior.overlay"
                 },
                 {
                     "icon": "width",

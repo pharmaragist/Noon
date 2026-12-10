@@ -16,6 +16,7 @@ Scope {
             id: backgroundPanel
             required property var modelData
             screen: modelData
+            layerName: "bg"
             name: "bg"
             _layer: "Background"
             color: "transparent"

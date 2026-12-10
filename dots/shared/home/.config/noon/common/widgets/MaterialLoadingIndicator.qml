@@ -9,7 +9,6 @@ Rectangle {
     property bool loading: true
     property double pullProgress: 0
 
-
     property double implicitSize: 48
     implicitWidth: implicitSize
     implicitHeight: implicitSize

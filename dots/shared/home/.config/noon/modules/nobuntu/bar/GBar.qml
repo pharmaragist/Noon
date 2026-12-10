@@ -17,7 +17,7 @@ Scope {
             id: bar_panel
             required property var modelData
             screen: modelData
-            name: "blurred_layer"
+            layerName: "blurred_layer"
 
             anchors {
                 top: true

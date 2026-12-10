@@ -15,7 +15,9 @@ StyledPanel {
     readonly property int shadowAccount: 100
     property bool top: false
     visible: Globals.xp.showStartMenu
-    name: "startMenu"
+    layerName: "startMenu"
+    name: "xp_start"
+
     implicitHeight: XSizes.startMenu.size.height + shadowAccount
     implicitWidth: XSizes.startMenu.size.width + shadowAccount
     WlrLayershell.layer: WlrLayer.Top

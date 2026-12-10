@@ -18,8 +18,7 @@ StyledPanel {
     readonly property int barHeight: BarData.currentInfo.appearance.size
     readonly property int elevation: mode === 0 ? Sizes.barElevation : 0
     readonly property int hideMargin: autoHide && !hovered ? -(barHeight - peekSize) : 0
-
-    name: "blurred_layer"
+    layerName: "blurred_layer"
 
     implicitHeight: barHeight + 100
     exclusiveZone: autoHide ? (hovered && !useBg ? barHeight : peekSize) : barHeight

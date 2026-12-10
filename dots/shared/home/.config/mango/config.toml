@@ -29,6 +29,7 @@ exec_once = [
     "kdeconnectd",
     "foot --server",
     "kwalletd6",
+    "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP",
     "gnome-keyring-daemon --start --components=secrets",
     "nm-applet",
     "wl-paste --watch cliphist store",

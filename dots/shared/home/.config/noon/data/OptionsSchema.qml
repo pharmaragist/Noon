@@ -11,6 +11,7 @@ JsonAdapter {
         property JO animations: JO {
             property real scale: 1
             property string curve: "emphasized"
+            property var userPresets: ({})
             property list<real> userCurve: [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82, 0.25, 1, 1, 1]
             property bool bouncyPanels: false
         }
@@ -176,7 +177,6 @@ JsonAdapter {
         }
 
         property JO behavior: JO {
-            property bool overlay: false
             property bool enableResizeOverlay: true
             property bool rememberTabIndex: true
             property bool rememberExpanded: true
@@ -332,10 +332,20 @@ JsonAdapter {
     property JO bar: JO {
 
         property JO horizontal: JO {
-            property list<var> presets: []
+            property string preset: "default"
+            property list<var> presets: [
+                {
+                    "name": "default",
+                    "spacing": 5,
+                    "leftArea": ["workspaces"],
+                    "centerArea": ["media", "separator", "clock"],
+                    "rightArea": ["inlineTray", "materialStatusIcons"]
+                }
+            ]
 
             property JO map: JO {
                 property int spacing: 5
+                property string name: "default" // STUB
                 property list<string> leftArea: ["workspaces"]
                 property list<string> centerArea: ["media", "separator", "clock"]
                 property list<string> rightArea: ["inlineTray", "materialStatusIcons"]
@@ -381,8 +391,8 @@ JsonAdapter {
             ]
 
             property JO map: JO {
-                property string name: "default"
                 property int spacing: 5
+                property string name: "default" // STUB
                 property list<string> topArea: ["materialStatusIcons", "inlineTray"]
                 property list<string> centerArea: []
                 property list<string> bottomArea: ["workspaces", "separator", "clock", "separator", "keyboard"]

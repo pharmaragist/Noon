@@ -37,6 +37,11 @@ Item {
         }
         contentStack.replace(null, SidebarData.getComponentPath(category));
         previousCategory = category;
+
+        if (category in SidebarData._searches)
+            searchBar.searchText = SidebarData._searches[category];
+        else
+            searchBar.searchText = "";
     }
 
     Behavior on anchors.margins {
@@ -129,18 +134,20 @@ Item {
             root: panel
             colors: panel.colors
 
-            property string debouncedQuery: ""
-
-            onSearchTextChanged: debounceTimer.restart()
             onAccepted: if (root.contentItem && ("accepted" in root.contentItem))
                 root.contentItem.accepted()
-            Timer {
-                id: debounceTimer
-                interval: 180
-                repeat: false
-                onTriggered: searchBar.debouncedQuery = searchBar.searchText
-            }
 
+            onDebouncedQueryChanged: {
+                const query = searchBar.debouncedQuery;
+                if (!query)
+                    return;
+                SidebarData._searches[category] = query;
+
+                // Flush all after 5 mins
+                NoonUtils.inlineTimer(() => {
+                    SidebarData._searches = ({});
+                }, 300000);
+            }
             onContentFocusRequested: {
                 if (panel.contentItem && "contentFocusRequested" in panel.contentItem)
                     panel.contentItem.contentFocusRequested();

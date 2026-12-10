@@ -6,19 +6,20 @@ import qs.common.utils
 
 PanelWindow {
     id: root
-
+    property string name: ""
     property string shell: "noon"
-    property string name: "standard"
+    property string layerName: "standard"
     property int _margins: 0
     property bool fill: false
-    property bool keyboardFocus: false
+    property bool keyboardFocus: dismissAreaItem.active
     property string _layer: "Top"
+    property Region blur: null
 
     property bool autoHide: !Compositor?.isHyprland ?? false
     property bool revealed: true
     property int hideDelay: 350
     property bool _shown: true
-    property Region blur: null
+
     visible: autoHide ? _shown : true
     focusable: keyboardFocus
 
@@ -26,10 +27,10 @@ PanelWindow {
     exclusiveZone: 0
     exclusionMode: ExclusionMode.Auto
     WlrLayershell.layer: WlrLayer[_layer]
-    WlrLayershell.namespace: shell + ":" + name
-    WlrLayershell.keyboardFocus: (root.keyboardFocus === true) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    // aboveWindows: true
+    WlrLayershell.namespace: shell + ":" + layerName
+    WlrLayershell.keyboardFocus: root.keyboardFocus ? WlrKeyboardFocus.None : WlrKeyboardFocus.None
     BackgroundEffect.blurRegion: root.blur
+
     margins {
         top: _margins
         bottom: _margins
@@ -70,6 +71,7 @@ PanelWindow {
 
     DismissArea {
         id: dismissAreaItem
+        panel: root
         onDismiss: focusHandler.cleared()
     }
     property alias dismissArea: dismissAreaItem

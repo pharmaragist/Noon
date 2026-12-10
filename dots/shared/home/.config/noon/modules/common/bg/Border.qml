@@ -13,7 +13,8 @@ Variants {
         required property var modelData
 
         id: root
-        name: "noanim_blurred_layer"
+        name: "border"
+        layerName: "noanim_blurred_layer"
         color: "transparent"
         visible: true
         _layer: "Top"

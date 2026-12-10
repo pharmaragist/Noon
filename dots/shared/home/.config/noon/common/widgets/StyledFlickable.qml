@@ -23,8 +23,8 @@ Flickable {
         acceptedButtons: Qt.NoButton
         onWheel: function (wheelEvent) {
             const delta = wheelEvent.angleDelta.y / root.mouseScrollDeltaThreshold;
-            
-            
+
+
             var scrollFactor = Math.abs(wheelEvent.angleDelta.y) >= root.mouseScrollDeltaThreshold ? root.mouseScrollFactor : root.touchpadScrollFactor;
             const maxY = Math.max(0, root.contentHeight - root.height);
             const base = scrollAnim.running ? root.scrollTargetY : root.contentY;
@@ -43,7 +43,6 @@ Flickable {
 
             duration: Animations.durations.small
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveFastSpatial
         }
     }
 }

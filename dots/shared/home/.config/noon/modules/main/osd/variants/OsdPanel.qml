@@ -6,8 +6,8 @@ import Quickshell.Services.Pipewire
 
 StyledPanel {
     id: panelRoot
-    name: "blurred_fade_layer"
-
+    layerName: "blurred_fade_layer"
+    name: "osd"
     property real value
     property string icon
     property var targetScreen

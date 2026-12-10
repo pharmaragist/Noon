@@ -421,7 +421,7 @@ Singleton {
         },
         "appearance": {
             dim: false,
-            radius: Rounding.full,
+            radius: Rounding.massive,
             timeout: false,
             component: "AppearanceContentView"
         },

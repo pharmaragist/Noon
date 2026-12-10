@@ -17,6 +17,7 @@ Scope {
             required property var modelData
             screen: modelData
             exclusiveZone: -1
+            name: "dialog"
             _layer: "Overlay"
             fill: true
             keyboardFocus: true

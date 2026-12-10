@@ -35,8 +35,6 @@ Item {
     }
 
     implicitHeight: background.implicitHeight
-    onPopupChanged: if (popup &&  !expanded && !!notificationGroup)
-        NoonUtils.inlineTimer(() => root?.destroyWithAnimation(true), Mem.options.osd.timeout ?? 3000);
 
     function destroyWithAnimation(omit = root.popup) {
         omitOnDestroy = omit;
@@ -49,6 +47,22 @@ Item {
         implicitHeightAnim.enabled = expanded;
         expanded = !expanded;
     }
+
+    Timer {
+        id: popupTimer
+        repeat: false
+        interval: {
+            const timeouts = root.notifications.map(n => n.timeout ?? 5000).filter(t => t > 0);
+            return timeouts.length ? Math.max(...timeouts) : 5000;
+        }
+        running: root.popup && !root.expanded && root.notificationCount > 0
+        onTriggered: root.destroyWithAnimation(true)
+    }
+
+    onNotificationCountChanged: if (popupTimer.running)
+        popupTimer.restart()
+    onExpandedChanged: if (!expanded && popup && notificationCount > 0)
+        popupTimer.restart()
 
     SequentialAnimation {
         id: destroyAnimation

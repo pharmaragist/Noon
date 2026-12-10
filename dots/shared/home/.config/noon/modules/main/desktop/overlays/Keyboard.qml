@@ -14,7 +14,8 @@ Scope {
 
         StyledPanel {
             required property var modelData
-            name: "popup_layer"
+            name: "keyboard_overlay"
+            layerName: "popup_layer"
             screen: modelData
             visible: true
             _layer: "Overlay"
@@ -74,7 +75,7 @@ Scope {
                             anchors.centerIn: parent
                             radius: Rounding.large
                             implicitSize: list?.currentItem?.implicitSize
-                            color: Colors.colSecondaryContainer
+                            color: Colors.colPrimaryContainer
 
                             Anim on opacity {
                                 from: 0

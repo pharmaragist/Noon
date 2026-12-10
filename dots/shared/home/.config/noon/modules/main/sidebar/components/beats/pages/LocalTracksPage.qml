@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import QtQml.Models
 import qs.common
 import qs.common.widgets
@@ -98,7 +99,7 @@ StyledRect {
     color: "transparent"
     colors: MediaPlayerService ? MediaPlayerService.colors : undefined
 
-    StyledGridView {
+    GridView {
         id: grid
         clip: true
         anchors.fill: parent
@@ -111,10 +112,6 @@ StyledRect {
         cellHeight: controls.listMode ? 110 : cellWidth
         property string libPath: (Mem.beats && Mem.beats.directory ? Mem.beats.directory : "") + "/"
 
-        add: null
-        addDisplaced: null
-        remove: null
-        removeDisplaced: null
 
         delegate: TrackItem {
             listMode: controls.listMode

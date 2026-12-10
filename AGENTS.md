@@ -45,7 +45,7 @@ import qs.services
 - Corner radii via `Rounding.*` (`verytiny: 2` … `silly: 32`, `full: 999`).
 - Colors via `Colors.*`: `Colors.t(c, amt)` to transparentize, layer system `colLayer0`–`colLayer4` (with `*Hover`/`*Active`/`colOnLayer*`), M3 palette at `Colors.m3.*`.
 - Typography via `Fonts.request(name, size, props)`; default `Fonts.request("main", "small")` (16px).
-- Motion via `Animations.*` durations (`verysmall: 100` … `massive: 1500`) and curves (`standard`, `standardAccel`, `standardDecel`, `emphasized`) applied as `Easing.BezierSpline` / `easing.bezierCurve`.
+<!--- Motion via `Animations.*` durations (`verysmall: 100` … `massive: 1500`) and curves (`standard`, `standardAccel`, `standardDecel`, `emphasized`) applied as `Easing.BezierSpline` / `easing.bezierCurve`.-->
 
 ## Prefer existing components over raw QML
 

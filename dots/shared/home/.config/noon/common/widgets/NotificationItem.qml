@@ -20,10 +20,14 @@ Item {
     readonly property int dragIndexDiff: Math.abs((qmlParent?.dragIndex ?? -1) - index)
     readonly property real dragDistance: qmlParent?.dragDistance ?? 0
     readonly property real xOffset: {
-        if (dragIndexDiff === 0) return Math.max(0, dragDistance);
-        if (dragDistance > dragConfirmThreshold) return 0;
-        if (dragIndexDiff === 1) return Math.max(0, dragDistance * 0.3);
-        if (dragIndexDiff === 2) return Math.max(0, dragDistance * 0.1);
+        if (dragIndexDiff === 0)
+            return Math.max(0, dragDistance);
+        if (dragDistance > dragConfirmThreshold)
+            return 0;
+        if (dragIndexDiff === 1)
+            return Math.max(0, dragDistance * 0.3);
+        if (dragIndexDiff === 2)
+            return Math.max(0, dragDistance * 0.1);
         return 0;
     }
     readonly property string formattedBody: {
@@ -54,9 +58,7 @@ Item {
             property: "leftMargin"
             to: root.width + root.dismissOvershoot
         }
-        onFinished: root.popup
-            ? Notifications.omitNotification(notificationObject.notificationId)
-            : Notifications.dismissNotification(notificationObject.notificationId)
+        onFinished: root.popup ? Notifications.omitNotification(notificationObject.notificationId) : Notifications.dismissNotification(notificationObject.notificationId)
     }
 
     DragManager {
@@ -68,13 +70,15 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
 
         onClicked: mouse => {
-            if (mouse.button === Qt.MiddleButton) root.destroyWithAnimation();
+            if (mouse.button === Qt.MiddleButton)
+                root.destroyWithAnimation();
         }
         onDraggingChanged: {
             if (dragging && root.qmlParent)
                 root.qmlParent.dragIndex = root.index ?? root.parent.children.indexOf(root);
         }
-        onDragDiffXChanged: if (root.qmlParent) root.qmlParent.dragDistance = dragDiffX
+        onDragDiffXChanged: if (root.qmlParent)
+            root.qmlParent.dragDistance = dragDiffX
         onDragReleased: diffX => diffX > root.dragConfirmThreshold ? root.destroyWithAnimation() : resetDrag()
     }
 
@@ -89,7 +93,9 @@ Item {
         opacity: !root.onlyNotification && image !== "" && root.expanded ? 1 : 0
         visible: opacity > 0
 
-        Behavior on opacity { Anim {} }
+        Behavior on opacity {
+            Anim {}
+        }
     }
 
     Rectangle {
@@ -102,13 +108,16 @@ Item {
         color: {
             if (!root.expanded || root.onlyNotification)
                 return Colors.methods.transparentize(Colors.colSurfaceContainerHighest);
-            return notificationObject?.urgency === NotificationUrgency.Critical
-                ? Colors.methods.mix(Colors.colSecondaryContainer, Colors.colLayer2, 0.35)
-                : Colors.colSurfaceContainerHigh;
+            return notificationObject?.urgency === NotificationUrgency.Critical ? Colors.methods.mix(Colors.colSecondaryContainer, Colors.colLayer2, 0.35) : Colors.colSurfaceContainerHigh;
         }
 
-        Behavior on anchors.leftMargin { enabled: !dragManager.dragging; Anim {} }
-        Behavior on implicitHeight { Anim {} }
+        Behavior on anchors.leftMargin {
+            enabled: !dragManager.dragging
+            Anim {}
+        }
+        Behavior on implicitHeight {
+            Anim {}
+        }
 
         ColumnLayout {
             id: contentColumn
@@ -116,7 +125,9 @@ Item {
             anchors.margins: root.expanded ? root.padding : 0
             spacing: 3
 
-            Behavior on anchors.margins { Anim {} }
+            Behavior on anchors.margins {
+                Anim {}
+            }
 
             RowLayout {
                 id: summaryRow
@@ -145,7 +156,9 @@ Item {
                     textFormat: Text.StyledText
                     text: root.formattedBody
 
-                    Behavior on opacity { Anim {} }
+                    Behavior on opacity {
+                        Anim {}
+                    }
                 }
             }
 
@@ -181,17 +194,13 @@ Item {
                     RowLayout {
                         id: actionRowLayout
                         readonly property bool noActions: (notificationObject?.actions?.length ?? 0) === 0
-                        readonly property color iconColor: notificationObject?.urgency === NotificationUrgency.Critical
-                            ? Colors.m3.m3onSurfaceVariant
-                            : Colors.m3.m3onSurface
+                        readonly property color iconColor: notificationObject?.urgency === NotificationUrgency.Critical ? Colors.m3.m3onSurfaceVariant : Colors.m3.m3onSurface
 
                         NotificationActionButton {
                             Layout.fillWidth: true
                             buttonText: "Close"
                             urgency: notificationObject.urgency
-                            implicitWidth: actionRowLayout.noActions
-                                ? (actionsFlickable.width - actionRowLayout.spacing) / 2
-                                : contentItem.implicitWidth + leftPadding + rightPadding
+                            implicitWidth: actionRowLayout.noActions ? (actionsFlickable.width - actionRowLayout.spacing) / 2 : contentItem.implicitWidth + leftPadding + rightPadding
                             onClicked: root.destroyWithAnimation()
 
                             contentItem: Symbol {
@@ -215,9 +224,7 @@ Item {
                         NotificationActionButton {
                             Layout.fillWidth: true
                             urgency: notificationObject.urgency
-                            implicitWidth: actionRowLayout.noActions
-                                ? (actionsFlickable.width - actionRowLayout.spacing) / 2
-                                : contentItem.implicitWidth + leftPadding + rightPadding
+                            implicitWidth: actionRowLayout.noActions ? (actionsFlickable.width - actionRowLayout.spacing) / 2 : contentItem.implicitWidth + leftPadding + rightPadding
                             onClicked: {
                                 Quickshell.clipboardText = notificationObject.body;
                                 copyIcon.text = "inventory";

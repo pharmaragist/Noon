@@ -44,7 +44,6 @@ GridView {
         color: root.colBackground
     }
 
-
     MouseArea {
         visible: Mem.options.interactions.scrolling.fasterTouchpadScroll ?? true
         anchors.fill: parent
@@ -52,7 +51,6 @@ GridView {
         propagateComposedEvents: false
         onWheel: function (wheelEvent) {
             const delta = wheelEvent.angleDelta.y / root.mouseScrollDeltaThreshold;
-
 
             var scrollFactor = Math.abs(wheelEvent.angleDelta.y) >= root.mouseScrollDeltaThreshold ? root.mouseScrollFactor : root.touchpadScrollFactor;
             const maxY = Math.max(0, root.contentHeight - root.height);
@@ -63,8 +61,6 @@ GridView {
             wheelEvent.accepted = true;
         }
     }
-
-
 
     add: Transition {
         Anim {
