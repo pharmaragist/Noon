@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.common
+import qs.common.functions
 
 /*
 Injects Mem.wm values as plain KDL. Included last so these values win.

@@ -9,9 +9,8 @@ Region {
     property Item relativeTo: target?.Window.window?.contentItem ?? null
 
     readonly property TransformWatcher _watcher: TransformWatcher {
-        a: root.relativeTo
-        b: root.target
-        commonParent: root.relativeTo
+        a: root.enabled && root.target && root.relativeTo ? root.relativeTo : null
+        b: root.enabled && root.target && root.relativeTo ? root.target : null
     }
 
     readonly property point _origin: {

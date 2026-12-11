@@ -1,6 +1,5 @@
 
 # Generated from Mem.wm. Sourced before binds and last so these values win.
-
 [var]
 term = 'foot'
 term_alt = 'kitty'
@@ -13,6 +12,8 @@ scripts = '/home/pharmaracist/.config/noon/scripts'
 ipc = '/home/pharmaracist/.config/noon/scripts/bin/npc call'
 
 [global]
+exec_once = ['/home/pharmaracist/.config/noon/scripts/bash/start_apps.sh']
+
 gap_inner_horizontal = 2
 gap_inner_vertical = 2
 gap_outer_horizontal = 5
@@ -35,6 +36,7 @@ zoom_end_ratio = 0.85
 cursor_theme = 'GoogleDot-White'
 cursor_size = 25
 allow_tearing = 0
+smart_gaps = 1
 
 [[rule.tag_rule]]
 id = "*"

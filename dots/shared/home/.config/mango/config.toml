@@ -1,33 +1,15 @@
-# mangowm — port of ~/.config/hypr
-# Validate: mango -c ~/.config/mango/config.toml -p
-# Apply:    mmsg dispatch reload_config
-
 [global]
+
 source = [
-    "./var.toml",
-    "./variables.toml",  # generated vars for binds
-    "./env.toml",
-    "./appearance.toml",
-    "./layout.toml",
-    "./input.toml",
-    "./monitor.toml",
-    "./rule.toml",
-    "./bind.toml",
-    "./pointer.toml",
-    "./animations.toml",
-    "./colors.toml",
-    "./variables.toml",  # generated visual overrides
+    "./core/fallback.toml",
+    "./core/general.toml",
+    "./core/env.toml",
+    "./core/input.toml",
+    "./core/monitor.toml",
+    "./core/rules.toml",
+    "./core/binds.toml",
+    "./core/animations.toml",
+    "./colors.toml",          # generated colors by matugen
+    "./variables.toml",       # generated visual overrides
 ]
 
-exec_once = ["/home/pharmaracist/.config/noon/scripts/bash/start_apps.sh"]
-
-focus_on_activate = 0
-sloppy_focus = 1
-warp_cursor = 1
-focus_cross_monitor = 0
-focus_cross_tag = 0
-axis_bind_apply_timeout = 100
-enable_floating_snap = 0
-snap_distance = 30
-drag_tile_to_tile = 1
-xwayland_persistence = 0

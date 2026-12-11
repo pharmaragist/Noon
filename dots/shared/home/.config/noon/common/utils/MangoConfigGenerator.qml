@@ -18,7 +18,6 @@ QtObject {
 
     readonly property string text: `
 # Generated from Mem.wm. Sourced before binds and last so these values win.
-
 [var]
 term = '${store.terminal}'
 term_alt = '${store.terminal_alt}'
@@ -53,6 +52,7 @@ zoom_end_ratio = ${store.animation_scale}
 cursor_theme = '${store.cursor_theme}'
 cursor_size = ${store.cursor_size}
 allow_tearing = ${store.allow_tearing ? 1 : 0}
+smart_gaps = ${store.smart_gaps ? 1 : 0}
 
 [[rule.tag_rule]]
 id = "*"

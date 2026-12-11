@@ -23,6 +23,14 @@ BarGroup {
 
     readonly property var content: [
         {
+            id: "update",
+            icon: "update",
+            visible: PackagesService.pkgsToUpdate.length > 0,
+            tooltip: "Updates Available \n" + PackagesService.pkgsToUpdate.join("\n"),
+            action: () => PackagesService.updatePackages(),
+            text: PackagesService.pkgsToUpdate.length
+        },
+        {
             id: "record",
             icon: "radio_button_checked",
             visible: RecordingService.isRecording,
@@ -143,9 +151,10 @@ BarGroup {
                             modelData?.action() ?? null;
                     }
                     StyledLoader {
-                        shown: modelData.hoverItem !== null
+                        active: hoverArea.containsMouse && modelData.hoverItem !== null
                         anchors.fill: parent
-                        sourceComponent: modelData.tooltip ? tooltipComp : modelData?.hoverItem ?? null
+                        asynchronous: true
+                        sourceComponent: modelData?.hoverItem && !modelData.tooltip ? modelData?.hoverItem : tooltipComp
                         onLoaded: {
                             if ("hoverTarget" in _item) {
                                 _item.hoverTarget = Qt.binding(() => hoverArea);

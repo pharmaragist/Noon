@@ -38,9 +38,9 @@ Variants {
 
         revealed: reveal
 
-
         dismissArea.target: bg
         dismissArea.active: root.reveal && !root.pinned
+        dismissArea.dimAround: !!root.currentModeData?.dim && root.reveal
 
         blur: BlurRegion {
             BlurRegion {
@@ -80,11 +80,6 @@ Variants {
         function open(reason) {
             Globals.main.beam.reason = reason;
             Globals.main.beam.show = true;
-        }
-
-        ScrimOverlay {
-            shown: !!root.currentModeData?.dim && root.reveal
-            onHide: root.hide()
         }
 
         StyledLoader {

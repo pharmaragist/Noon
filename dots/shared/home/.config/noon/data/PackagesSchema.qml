@@ -3,6 +3,7 @@ import qs.common.utils
 
 JsonAdapter {
     id: root
+    property list<string> pkgsToCheck: ["linux", "zed"]
     property var list: [
         {
             "name": "image",

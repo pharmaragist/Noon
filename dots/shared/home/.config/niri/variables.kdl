@@ -41,9 +41,9 @@ blur {
 }
 
 binds {
-    Super+T { spawn-sh r#"kitty"#; }
+    Super+T { spawn-sh r#"foot"#; }
     Super+C { spawn-sh r#"zed /home/pharmaracist/.config/noon"#; }
-    Super+Return { spawn-sh r#"foot"#; }
+    Super+Return { spawn-sh r#"kitty"#; }
     Super+E { spawn-sh r#"stoa"#; }
     Super+B { spawn-sh r#"firefox"#; }
     Super+Shift+B { spawn-sh r#"hellium"#; }

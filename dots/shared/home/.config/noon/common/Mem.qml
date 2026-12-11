@@ -118,7 +118,7 @@ Singleton {
     readonly property ConfigFileView pkgsView: ConfigFileView {
         state: false
         parentDir: "user/"
-        fileName: "packages"
+        fileName: "pkgs"
         PackagesSchema {}
     }
 

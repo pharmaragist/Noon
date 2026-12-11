@@ -5,9 +5,11 @@ import qs.common
 import qs.common.utils
 import qs.common.functions
 
-
 Singleton {
     id: root
+    readonly property var pkgsToUpdate: Object.keys(pkgProc?.data ?? {}).filter(k => pkgProc.data[k] === true)
+    onPkgsToUpdateChanged: if (pkgsToUpdate.length > 0)
+        console.error(pkgsToUpdate)
     readonly property bool firstRun: Mem.states.desktop.firstRun
     readonly property var list: Mem.pkgs.list
     readonly property string backend: Paths.scripts.packages
@@ -97,5 +99,28 @@ Singleton {
         onStarted: console.log("Packages: " + command.join(" "))
     }
 
-    Component.onCompleted: getStatus()
+    Fetcher {
+        id: pkgProc
+        running: true
+        onStarted: console.error(command.join(" "))
+    }
+    function checkForPackagesUpdates() {
+        const pkgs = Mem.pkgs.pkgsToCheck ?? [];
+        if (pkgs.length === 0)
+            return;
+        pkgProc.running = false;
+        pkgProc.command = [Paths.scripts.checkPkgUpdate, "check", ...pkgs];
+        pkgProc.running = true;
+    }
+
+    function updatePackages(pkgs = root.pkgsToUpdate) {
+        if (!pkgs || pkgs.length === 0)
+            return;
+        NoonUtils.execDetached([Paths.scripts.checkPkgUpdate, "update", ...pkgs]);
+    }
+
+    Component.onCompleted: {
+        checkForPackagesUpdates();
+        getStatus();
+    }
 }

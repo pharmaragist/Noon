@@ -13,22 +13,9 @@ Singleton {
         doFlags();
         doXDPH();
         doPaths();
-        doEnv();
+        doEntries();
         WallpaperService.applyWallpaper(Paths.wallpapers.defaultBg);
         console.warn("All Done !");
-    }
-
-    function doEnv() {
-        const needed = ({
-                "SHELL": "/bin/fish",
-                "XCURSOR_THEME": "Adwaita",
-                "TERMINAL_OPACITY": 1,
-                "USE_POKEMON": true
-            });
-        for (const [key, value] of Object.entries(needed)) {
-            Mem?.envView?.ensure(key, value);
-        }
-        console.warn("Environment Variables Are Set");
     }
 
     function doPaths() {
@@ -62,5 +49,13 @@ Singleton {
  screencopy { custom_picker_binary = ${Paths.scripts.screenShareWatcher} }
         `);
         console.warn("Screen Sharing Hack is Set");
+    }
+
+    function doEntries() {
+        const link = (source, target) => NoonUtils.execDetached([Paths.scripts.linkEntries2Bin, source, "-o", target]);
+        const binaries = () => link(Paths.assets + "/entries", "-o", "~/.local/bin");
+        const desktop = () => link(Paths.assets + "/desktop", "-o", "~/.local/share/applications");
+        desktop()
+        binaries()
     }
 }

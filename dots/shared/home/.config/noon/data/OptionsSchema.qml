@@ -420,7 +420,7 @@ JsonAdapter {
         }
 
         property JO statusIcons: JO {
-            property list<string> enabledStatusIcons: ["network", "bluetooth", "overheat", "polkit", "silent", "battery", "record", "mute"]
+            property list<string> enabledStatusIcons: ["network", "bluetooth", "overheat", "polkit", "silent", "battery", "record", "mute", "update"]
             property bool useLegacyBatteryIcons: false
             property string batteryMode: "symbol"
             property bool showTextWhenAvailable: false

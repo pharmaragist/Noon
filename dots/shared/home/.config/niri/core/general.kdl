@@ -1,3 +1,5 @@
+spawn-sh-at-startup "~/.config/noon/scripts/bash/start_apps.sh"
+
 layout {
     gaps 5
     center-focused-column "never"

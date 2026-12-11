@@ -16,7 +16,7 @@ Singleton {
     readonly property bool isNiri: (Quickshell.env("NIRI_SOCKET") ?? "") !== ""
 
     readonly property var protocol: _loader?._item
-    readonly property var currentInfo: compositors.find(wm => (Quickshell.env(wm.signature ?? "") ?? "").length > 0)
+    readonly property var currentInfo: compositors.find(wm => (Quickshell.env(wm.signature ?? "") ?? "").length > 0) ?? {}
     readonly property var compositors: [
         {
             name: "hyprland",

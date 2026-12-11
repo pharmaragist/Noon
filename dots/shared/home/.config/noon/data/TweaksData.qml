@@ -375,6 +375,12 @@ QtObject {
                 },
                 {
                     "icon": "expand_content",
+                    "name": "Smart Gaps",
+                    "store": "wm",
+                    "key": "smart_gaps",
+                },
+                {
+                    "icon": "expand_content",
                     "name": "Gaps Out",
                     "store": "wm",
                     "key": "gaps_out",

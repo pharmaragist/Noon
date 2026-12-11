@@ -65,6 +65,7 @@ Singleton {
         // Language roots
         readonly property string bin: base + "/bin"
         readonly property string bash: base + "/bash"
+        readonly property string python: base + "/python"
 
         // Binaries
         readonly property string beats: bin + "/beats"
@@ -81,6 +82,10 @@ Singleton {
         readonly property string store: bin + "/store"
         readonly property string xdg: bin + "/xdg_apps"
         readonly property string dir2json: bin + "/dir2json"
+
+        // Python
+        readonly property string rembg: python + "/bg_remover.py"
+
         // Bash
         readonly property string deleteOpencodeSessions: bash + "/delete_opencode_sessions.sh"
         readonly property string dlp: bash + "/dlp.sh"
@@ -96,5 +101,9 @@ Singleton {
         readonly property string syncFonts: bash + "/sync_sys_fonts.sh"
         readonly property string updateDistro: bash + "/update_distro.sh"
         readonly property string killSession: bash + "/kill_session.sh"
+        readonly property string nvidiaToggle: bash + "/nv_toggle.sh"
+        readonly property string checkPkgUpdate: bash + "/check_pkg_update.sh"
+        readonly property string startApps: bash + "/start_apps.sh"
+        readonly property string linkEntries2Bin: bash + "/link_entries_bin.sh"
     }
 }

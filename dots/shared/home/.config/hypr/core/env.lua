@@ -1,7 +1,6 @@
 local envs = {
     MOZ_ENABLE_WAYLAND = 1,
     AQ_FORCE_LINEAR_BLIT = 1,
-    UV_WORKING_DIR = home .. "/.local/state/noon/",
     -- KDE
     XDG_MENU_PREFIX = "plasma-",
     PLASMA_USE_QT_SCALING = 1,
