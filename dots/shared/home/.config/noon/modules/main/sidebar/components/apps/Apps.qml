@@ -12,8 +12,8 @@ RedunduntMultiViewPanel {
             "name": "Group",
             "component": "AppsGrid",
             "preloadTable": {
-                "searchQuery": searchQuery,
-                "expanded": expanded
+                "searchQuery": root.searchQuery,
+                "expanded": root.expanded
             }
         },
         {
@@ -21,8 +21,8 @@ RedunduntMultiViewPanel {
             "name": "All",
             "component": "AppsList",
             "preloadTable": {
-                "searchQuery": searchQuery,
-                "expanded": expanded
+                "searchQuery": root.searchQuery,
+                "expanded": root.expanded
             }
         }
     ]

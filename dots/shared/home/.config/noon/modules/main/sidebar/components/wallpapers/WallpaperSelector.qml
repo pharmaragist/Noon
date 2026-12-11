@@ -13,15 +13,21 @@ RedunduntMultiViewPanel {
             "icon": "image",
             "name": "Local",
             "component": "LocalWallsContent",
-            "preload": "query",
-            "preloadData": root.searchQuery
+            "preloadTable": {
+                "searchQuery": root.searchQuery,
+                "debouncedQuery": root.debouncedQuery,
+                "expanded": root.expanded
+            }
         },
         {
             "icon": "wallpaper",
             "name": "Online",
             "component": "OnlineWallsContent",
-            "preload": "query",
-            "preloadData": root.searchQuery
+            "preloadTable": {
+                "searchQuery": root.searchQuery,
+                "debouncedQuery": root.debouncedQuery,
+                "expanded": root.expanded
+            }
         }
     ]
     WallpaperControls {}

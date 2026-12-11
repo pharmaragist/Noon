@@ -157,7 +157,13 @@ input_path = '~/.config/matugen/templates/applications/kitty.conf'
 output_path = '~/.config/kitty/themes/Noon.conf'
 post_hook = "kitty +kitten themes --reload-in=all Noon"
 
+[templates.sequences]
+input_path = '~/.config/matugen/templates/terminal/sequences.txt'
+output_path = '~/.local/state/noon/user/generated/terminal/sequences.txt'
+post_hook = '~/.config/matugen/scripts/reload_terminal.sh'
+
 [templates.foot]
+enabled = false
 input_path = '~/.config/matugen/templates/applications/foot.ini'
 output_path = '~/.config/foot/colors.ini'
 post_hook = 'pkill -SIGUSR2 foot'

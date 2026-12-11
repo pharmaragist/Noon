@@ -30,6 +30,12 @@ StyledRect {
             debouncedQuery = searchText;
         }, 250)
 
+
+
+    function flushQueries(){
+        root._searches = ({});
+    }
+
     RLayout {
         anchors.fill: parent
         anchors.leftMargin: Padding.huge
@@ -82,6 +88,7 @@ StyledRect {
             releaseAction: () => {
                 searchInput.clear();
                 searchInput.focus = true;
+                searchBar.flushQueries()
             }
         }
     }

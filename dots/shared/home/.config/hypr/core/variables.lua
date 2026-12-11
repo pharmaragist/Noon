@@ -7,8 +7,8 @@ ipc = scriptsDir .. "/bin/npc call "
 mainMod = "SUPER"
 
 -- Apps
-terminal = "kitty"
-terminal_alt = "foot"
+terminal = "foot"
+terminal_alt = "kitty"
 terminal_opacity = 1
 browser = "firefox"
 browser_alt = "hellium"
@@ -35,7 +35,7 @@ gaps_in = 2
 gaps_out = 5
 gaps_special = 40
 borders = 0
-rounding = 24
+rounding = 6
 rounding_power = 2
 layers_alpha = 0
 applications_opacity = 1
@@ -53,7 +53,7 @@ direction = vertical and "vertical" or "horizontal"
 external_monitor_mode = "1920x1080@75"
 float_apps = false
 bar_location = "left"
-bar_width = 48
+bar_width = 50
 
 -- Monitors
 active_monitor = hl.get_active_monitor()

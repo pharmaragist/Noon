@@ -1,8 +1,8 @@
 import qs.common.utils
 
 JsonAdapter {
-    property string terminal: "kitty"
-    property string terminal_alt: "foot"
+    property string terminal: "foot"
+    property string terminal_alt: "kitty"
     property string browser: "firefox"
     property string browser_alt: "hellium"
     property string editor: "zed"

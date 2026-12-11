@@ -9,6 +9,7 @@ MaterialShapeWrappedSymbol {
     id: root
 
     readonly property var mode: PowerService?.currentMode
+    readonly property var modes: ["power-saver", "balanced", "performance"]
 
     visible: BatteryService.available
     fill: 1
@@ -45,6 +46,17 @@ MaterialShapeWrappedSymbol {
         id: mouse
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: PowerService?.switchMode()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+
+        onClicked: event => {
+            if (event.button === Qt.MiddleButton) {
+                PowerService.set("balanced");
+            } else if (event.button === Qt.RightButton) {
+                const nextIndex = (root.modes.indexOf(root.mode) + 1) % root.modes.length;
+                PowerService.set(root.modes[nextIndex]);
+            } else {
+                PowerService.switchMode();
+            }
+        }
     }
 }

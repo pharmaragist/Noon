@@ -1,9 +1,5 @@
 environment {
-    __NV_PRIME_RENDER_OFFLOAD "0"
-    __GLX_VENDOR_LIBRARY_NAME "mesa"
     MOZ_ENABLE_WAYLAND "1"
-    LIBVA_DRIVER_NAME "iHD"
-    NVD_BACKEND "direct"
     AQ_FORCE_LINEAR_BLIT "1"
     UV_WORKING_DIR "/home/pharmaracist/.local/state/noon/"
 

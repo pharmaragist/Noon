@@ -1,10 +1,5 @@
 local envs = {
-    -- Nvidia/Wayland
-    __NV_PRIME_RENDER_OFFLOAD = 1,
-    __GLX_VENDOR_LIBRARY_NAME = "nvidia",
     MOZ_ENABLE_WAYLAND = 1,
-    LIBVA_DRIVER_NAME = "nvidia",
-    NVD_BACKEND = "direct",
     AQ_FORCE_LINEAR_BLIT = 1,
     UV_WORKING_DIR = home .. "/.local/state/noon/",
     -- KDE

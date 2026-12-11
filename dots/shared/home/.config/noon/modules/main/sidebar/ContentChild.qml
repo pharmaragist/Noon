@@ -38,8 +38,8 @@ Item {
         contentStack.replace(null, SidebarData.getComponentPath(category, parentRoot.immersed));
         previousCategory = category;
 
-        if (category in SidebarData._searches)
-            searchBar.searchText = SidebarData._searches[category];
+        if (category in panel.parentRoot._searches)
+            searchBar.searchText = panel.parentRoot._searches[category];
         else
             searchBar.searchText = "";
     }
@@ -141,11 +141,11 @@ Item {
                 const query = searchBar.debouncedQuery;
                 if (!query)
                     return;
-                SidebarData._searches[category] = query;
+                panel.parentRoot._searches[category] = query;
 
                 // Flush all after 5 mins
                 NoonUtils.inlineTimer(() => {
-                    SidebarData._searches = ({});
+                    searchBar.flushQueries()
                 }, 300000);
             }
             onContentFocusRequested: {

@@ -28,6 +28,12 @@ SidebarItemContainer {
     onWidthChanged: layoutDebounce.restart()
     onContentFocusRequested: gridView.forceActiveFocus()
 
+    Binding {
+        target: OnlineWallpaperService
+        property: "query"
+        value: root.debouncedQuery
+    }
+
     Timer {
         id: layoutDebounce
         interval: root.dynamic ? 80 : Animations.durations.normal + 80

@@ -25,6 +25,7 @@ import "components/wallpapers"
 import "components/widgets"
 
 import "immersive/beats"
+import "immersive/stream"
 
 Item {
     id: root

@@ -8,7 +8,7 @@ layout {
     }
 
     shadow {
-        on
+        off
         softness 35
         spread 3
         offset x=0 y=5
@@ -26,7 +26,7 @@ overview {
     zoom 0.85
 
     workspace-shadow {
-        on
+        off
         softness 35
         spread 3
         offset x=0 y=10
@@ -34,7 +34,7 @@ overview {
 }
 
 blur {
-    on
+    off
     passes 4
     offset 3
     noise 0
@@ -55,10 +55,10 @@ binds {
 
 window-rule {
     match app-id="^.*"
-    geometry-corner-radius 24
+    geometry-corner-radius 6
     clip-to-geometry true
     background-effect {
-        blur true
+        blur false
         noise 0
         xray true
     }

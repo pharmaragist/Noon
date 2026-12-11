@@ -16,7 +16,7 @@ import "clipboard"
 
 Scope {
     id: root
-    readonly property bool immersed: Globals.main.sidebar.immersed
+    readonly property bool immersed: Globals.main.sidebar.immersed ?? false
     NIPC {}
     Desktop {}
 

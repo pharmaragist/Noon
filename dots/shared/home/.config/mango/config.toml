@@ -5,7 +5,7 @@
 [global]
 source = [
     "./var.toml",
-    "./variables.toml", # generated vars for binds
+    "./variables.toml",  # generated vars for binds
     "./env.toml",
     "./appearance.toml",
     "./layout.toml",
@@ -16,24 +16,10 @@ source = [
     "./pointer.toml",
     "./animations.toml",
     "./colors.toml",
-    "./variables.toml", # generated visual overrides
+    "./variables.toml",  # generated visual overrides
 ]
 
-exec_once = [
-    "systemctl --user --no-block start graphical-session.target",
-    "noon -d -n",
-    "/home/pharmaracist/.config/noon/scripts/bin/npc call global trigger_autostart_apps",
-    "dbus-update-activation-environment --systemd --all",
-    "systemctl --user import-environment QT_QPA_PLATFORMTHEME",
-    "systemctl --user restart xdg-desktop-portal",
-    "kdeconnectd",
-    "foot --server",
-    "kwalletd6",
-    "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP",
-    "gnome-keyring-daemon --start --components=secrets",
-    "nm-applet",
-    "wl-paste --watch cliphist store",
-]
+exec_once = ["/home/pharmaracist/.config/noon/scripts/bash/start_apps.sh"]
 
 focus_on_activate = 0
 sloppy_focus = 1

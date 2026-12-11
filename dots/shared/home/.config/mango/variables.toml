@@ -2,8 +2,8 @@
 # Generated from Mem.wm. Sourced before binds and last so these values win.
 
 [var]
-term = 'kitty'
-term_alt = 'foot'
+term = 'foot'
+term_alt = 'kitty'
 editor = 'zed'
 files = 'stoa'
 browser = 'firefox'

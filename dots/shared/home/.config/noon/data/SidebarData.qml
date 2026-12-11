@@ -20,9 +20,6 @@ Singleton {
     readonly property list<string> appearanceModes: ["float", "sharp", "convex", "concave"]
     readonly property var contentOptions: Mem.options.sidebar.content
 
-    // Runtime
-    property var _searches: ({})
-
     readonly property var shellReg: {
         "Apps": {
             icon: "rocket",

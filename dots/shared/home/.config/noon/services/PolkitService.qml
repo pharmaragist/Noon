@@ -30,7 +30,7 @@ Singleton {
 
     Timer {
         id: polkitTimout
-        interval: 1200
+        interval: 600000
         onTriggered: () => {
             if (root.interactionAvailable)
                 root.flow.cancelAuthenticationRequest();

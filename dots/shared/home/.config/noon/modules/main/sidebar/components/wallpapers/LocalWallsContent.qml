@@ -52,7 +52,7 @@ SidebarItemContainer {
                     fileName: Paths.methods.getEscapedFileName(fileUrl)
                 });
             }
-            const query = root._debouncedQuery;
+            const query = root.debouncedQuery;
             if (!query)
                 return items;
             return Fuzzy.go(query, items, {

@@ -60,6 +60,7 @@ Scope {
             property bool reveal: revealCondition
             property int selectedTabIndex: 0
             property alias selectedCategory: content.selectedCategory
+            property var _searches: ({})
 
             readonly property bool isHovered: hoverArea.containsMouse
             readonly property alias content: content
@@ -141,7 +142,7 @@ Scope {
             }
 
             Timer {
-                running: MediaPlayerService._playing && Compoitor.idleMonitor.isIdle
+                running: MediaPlayerService._playing && Compositor.idleMonitor.isIdle
                 interval: 1000
                 onTriggered: {
                     root.immersed = true;
