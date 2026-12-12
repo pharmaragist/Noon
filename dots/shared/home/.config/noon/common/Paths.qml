@@ -71,7 +71,6 @@ Singleton {
         readonly property string beats: bin + "/beats"
         readonly property string weather: bin + "/weather"
         readonly property string npc: bin + "/npc"
-        readonly property string screenShareWatcher: bin + "/screen_share_watcher"
         readonly property string harness: bin + "/harness"
         readonly property string positionClock: bin + "/position_clock"
         readonly property string thumbnails: bin + "/thumbnails"
