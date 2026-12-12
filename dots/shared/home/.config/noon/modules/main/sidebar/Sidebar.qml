@@ -14,7 +14,7 @@ Scope {
     id: scope
 
     Variants {
-        model: MonitorsInfo.focused
+        model: MonitorsInfo.main
 
         StyledPanel {
             id: root

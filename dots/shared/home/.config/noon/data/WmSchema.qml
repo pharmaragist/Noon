@@ -23,17 +23,18 @@ JsonAdapter {
     property real noise: 0
     property real shadows_power: 3
     property real shadows_range: 35
-    property real gaps_in: 2
+    property real gaps_in: 5
     property real gaps_out: 5
-    property real gaps_special: 40
+    property real gaps_special: 50
     property real borders: 0
     property real rounding: 24
     property real rounding_power: 2
     property real layers_alpha: 0
     property real applications_opacity: 1
     property real cursor_size: 25
+    property real overview_scale: 0.75
 
-    property bool smart_gaps: true
+    property bool smart_gaps: false
     property bool blur: false
     property bool compiz: false
     property bool unblur_apps: true

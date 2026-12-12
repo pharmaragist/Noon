@@ -1,0 +1,186 @@
+[keybinds]
+
+# Workspaces & outputs
+"Super+Page_Up" = "workspace-previous"
+"Super+Page_Down" = "workspace-next"
+"Ctrl+Super+BracketLeft" = "workspace-previous"
+"Ctrl+Super+BracketRight" = "workspace-next"
+"Ctrl+Super+Up" = "workspace-previous"
+"Ctrl+Super+Down" = "workspace-next"
+"Ctrl+Super+Page_Up" = "workspace-previous"
+"Ctrl+Super+Page_Down" = "workspace-next"
+"Ctrl+Super+Alt+Left" = "output-focus-left"
+"Ctrl+Super+Alt+Right" = "output-focus-right"
+
+"Super+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
+"Super+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
+"Ctrl+Super+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
+"Ctrl+Super+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
+
+"Super+Alt+WheelUp" = { action = "window-move-to-workspace-previous", cooldown_ms = 150 }
+"Super+Alt+WheelDown" = { action = "window-move-to-workspace-next", cooldown_ms = 150 }
+"Super+Shift+WheelUp" = { action = "window-move-to-workspace-previous", cooldown_ms = 150 }
+"Super+Shift+WheelDown" = { action = "window-move-to-workspace-next", cooldown_ms = 150 }
+"Super+Alt+Page_Up" = "window-move-to-workspace-previous"
+"Super+Alt+Page_Down" = "window-move-to-workspace-next"
+"Super+Shift+Page_Up" = "window-move-to-workspace-previous"
+"Super+Shift+Page_Down" = "window-move-to-workspace-next"
+"Ctrl+Shift+Super+Left" = "column-move-to-workspace-previous"
+"Ctrl+Shift+Super+Right" = "column-move-to-workspace-next"
+
+# Focus & movement
+"Super+Left" = "window-focus-left"
+"Super+Right" = "window-focus-right"
+"Super+Up" = "window-focus-up"
+"Super+Down" = "window-focus-down"
+"Super+Home" = "column-focus-first"
+"Super+End" = "column-focus-last"
+"Super+Ctrl+Tab" = "window-focus-next"
+
+"Super+Shift+Left" = "column-move-left"
+"Super+Shift+Right" = "column-move-right"
+"Super+Shift+Up" = "window-move-up"
+"Super+Shift+Down" = "window-move-down"
+"Super+BracketLeft" = "column-move-left"
+"Super+BracketRight" = "column-move-right"
+
+# Window state & sizing
+"Super+Q" = { action = "window-close", repeat = false }
+"Super+S" = { action = "window-focus-switch-floating", repeat = false }
+"Super+Alt+S" = { action = "window-toggle-floating", repeat = false }
+"Super+G" = { action = "column-toggle-tabbed", repeat = false }
+"Super+D" = { action = "window-toggle-maximize", repeat = false }
+"Super+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Super+Alt+F" = { action = "window-toggle-windowed-fullscreen", repeat = false }
+"Super+Equal" = "window-modify-primary-extent +0.1"
+"Super+Minus" = "window-modify-primary-extent -0.1"
+"Super+Alt+Right" = "window-modify-primary-extent +0.1"
+"Super+Alt+Left" = "window-modify-primary-extent -0.1"
+"Super+Tab" = { action = "overview-toggle", repeat = false }
+
+# Workspaces (1-10) & sidebar slots
+"Super+1" = "workspace-switch --index 1"
+"Super+2" = "workspace-switch --index 2"
+"Super+3" = "workspace-switch --index 3"
+"Super+4" = "workspace-switch --index 4"
+"Super+5" = "workspace-switch --index 5"
+"Super+6" = "workspace-switch --index 6"
+"Super+7" = "workspace-switch --index 7"
+"Super+8" = "workspace-switch --index 8"
+"Super+9" = "workspace-switch --index 9"
+"Super+0" = "workspace-switch --index 10"
+
+"Super+Alt+1" = "window-move-to-workspace --index 1"
+"Super+Alt+2" = "window-move-to-workspace --index 2"
+"Super+Alt+3" = "window-move-to-workspace --index 3"
+"Super+Alt+4" = "window-move-to-workspace --index 4"
+"Super+Alt+5" = "window-move-to-workspace --index 5"
+"Super+Alt+6" = "window-move-to-workspace --index 6"
+"Super+Alt+7" = "window-move-to-workspace --index 7"
+"Super+Alt+8" = "window-move-to-workspace --index 8"
+"Super+Alt+9" = "window-move-to-workspace --index 9"
+"Super+Alt+0" = "window-move-to-workspace --index 10"
+
+"Super+Ctrl+1" = "spawn npc call sidebar reveal_no 1"
+"Super+Ctrl+2" = "spawn npc call sidebar reveal_no 2"
+"Super+Ctrl+3" = "spawn npc call sidebar reveal_no 3"
+"Super+Ctrl+4" = "spawn npc call sidebar reveal_no 4"
+"Super+Ctrl+5" = "spawn npc call sidebar reveal_no 5"
+"Super+Ctrl+6" = "spawn npc call sidebar reveal_no 6"
+"Super+Ctrl+7" = "spawn npc call sidebar reveal_no 7"
+"Super+Ctrl+8" = "spawn npc call sidebar reveal_no 8"
+"Super+Ctrl+9" = "spawn npc call sidebar reveal_no 9"
+"Super+Ctrl+0" = "spawn npc call sidebar reveal_no 10"
+
+# Screenshots, OCR, color picker & recording
+"Super+Shift+S" = { action = "spawn npc call global toggle_screenshot", repeat = false }
+"Super+Shift+T" = { action = "spawn grim -g \"$(slurp $SLURP_ARGS)\" tmp.png && tesseract tmp.png - | wl-copy && rm tmp.png", repeat = false }
+"Super+Shift+C" = { action = "spawn hyprpicker -a", repeat = false }
+"Print" = { action = "spawn grim - | wl-copy", repeat = false }
+"Ctrl+Print" = { action = "spawn mkdir -p $(xdg-user-dir PICTURES)/Screenshots && grim $(xdg-user-dir PICTURES)/Screenshots/Screenshot_\"$(date '+%Y-%m-%d_%H.%M.%S')\".png", repeat = false }
+
+"Super+Alt+R" = { action = "spawn ~/.config/noon/scripts/bash/record.sh", repeat = false }
+"Ctrl+Alt+R" = { action = "spawn ~/.config/noon/scripts/bash/record.sh --fullscreen", repeat = false }
+"Super+Shift+Alt+R" = { action = "spawn ~/.config/noon/scripts/bash/record.sh --fullscreen-sound", repeat = false }
+
+# Apps & system
+"Super+T" = { action = "spawn $TERMINAL_ALT", repeat = false }
+"Super+C" = { action = "spawn $EDITOR ~/.config/noon", repeat = false }
+"Super+Return" = { action = "spawn $TERMINAL", repeat = false }
+"Super+E" = { action = "spawn $FILE_MANAGER", repeat = false }
+"Super+B" = { action = "spawn $BROWSER", repeat = false }
+"Super+Shift+B" = { action = "spawn $BROWSER_ALT", repeat = false }
+"Ctrl+Super+V" = { action = "spawn pavucontrol-qt", repeat = false }
+"Ctrl+Shift+Escape" = { action = "spawn npc call sidebar reveal TaskManager", repeat = false }
+"Ctrl+Super+Shift+Escape" = { action = "spawn $TERMINAL_ALT fish -c nvtop", repeat = false }
+"Super+Shift+L" = { action = "spawn sleep 0.1 && systemctl suspend || loginctl suspend", allow_when_locked = true, repeat = false }
+"Ctrl+Shift+Alt+Super+Delete" = { action = "spawn systemctl poweroff || loginctl poweroff", repeat = false }
+
+# Noon shell & global controls
+"Super" = "spawn npc call global toggle_beam"
+"Super+Backslash" = "spawn npc call global toggle_beam"
+"Super+Ctrl+R" = { action = "spawn ~/.config/noon/scripts/bash/reload_shell.sh", repeat = false }
+"Super+Ctrl+Period" = { action = "spawn wl-paste -p | xargs -0 npc call noon translate", repeat = false }
+"Super+L" = { action = "spawn npc call global lock", allow_when_locked = true, repeat = false }
+"Super+Shift+R" = { action = "spawn npc call global pick_random_wall", allow_when_locked = true, repeat = false }
+"Super+Alt+D" = { action = "spawn npc call global toggle_dormant_state", repeat = false }
+"Super+R" = { action = "spawn npc call xp toggle_run", repeat = false }
+"Super+Comma" = { action = "spawn npc call nobuntu toggle_db", repeat = false }
+"Super+Ctrl+Shift+X" = { action = "spawn npc call noon toggle_zen", repeat = false }
+"Super+Alt+P" = { action = "spawn npc call noon toggle_beam_pin", repeat = false }
+"Super+Ctrl+X" = { action = "spawn npc call noon toggle_bar_mode", repeat = false }
+"Super+Alt+X" = { action = "spawn npc call noon swap_bar_position", repeat = false }
+
+"Super+Alt+M" = { action = "spawn npc call noon reveal_beam music", repeat = false }
+"Super+Alt+W" = { action = "spawn npc call noon reveal_beam weather", repeat = false }
+"Super+Alt+Slash" = { action = "spawn npc call noon reveal_beam hints", repeat = false }
+"Super+Ctrl+S" = { action = "spawn npc call noon reveal_beam appearance", repeat = false }
+"Super+Ctrl+G" = { action = "spawn npc call noon reveal_beam tools", repeat = false }
+
+# Noon sidebar
+"Super+Space" = { action = "spawn npc call sidebar reveal Apps", repeat = false }
+"Super+W" = { action = "spawn npc call sidebar reveal Walls", repeat = false }
+"Super+J" = { action = "spawn npc call sidebar reveal Downloads", repeat = false }
+"Super+M" = { action = "spawn npc call sidebar reveal Beats", repeat = false }
+"Super+A" = { action = "spawn npc call sidebar reveal AI", repeat = false }
+"Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
+"Super+Period" = { action = "spawn npc call sidebar reveal Emojis", repeat = false }
+"Super+Grave" = { action = "spawn npc call sidebar reveal Sounds", repeat = false }
+"Super+Alt+Tab" = { action = "spawn npc call sidebar reveal Widgets", repeat = false }
+"Super+Z" = { action = "spawn npc call sidebar reveal Shelf", repeat = false }
+"Super+I" = { action = "spawn npc call sidebar reveal Tweaks", repeat = false }
+"Super+N" = { action = "spawn npc call sidebar reveal Notifs", repeat = false }
+"Super+P" = { action = "spawn npc call sidebar reveal Plugins", repeat = false }
+"Super+Ctrl+T" = { action = "spawn npc call sidebar reveal Tasks", repeat = false }
+"Super+Ctrl+N" = { action = "spawn npc call sidebar reveal Notes", repeat = false }
+"Super+Escape" = { action = "spawn npc call sidebar reveal Session", repeat = false }
+
+"Super+Shift+Space" = { action = "spawn npc call sidebar reveal_aux Apps", repeat = false }
+"Super+Shift+W" = { action = "spawn npc call sidebar reveal_aux Walls", repeat = false }
+"Super+Shift+Ctrl+Tab" = { action = "spawn npc call sidebar reveal_aux View", repeat = false }
+"Super+Shift+J" = { action = "spawn npc call sidebar reveal_aux Downloads", repeat = false }
+"Super+Shift+M" = { action = "spawn npc call sidebar reveal_aux Beats", repeat = false }
+"Super+Shift+A" = { action = "spawn npc call sidebar reveal_aux AI", repeat = false }
+"Super+Shift+V" = { action = "spawn npc call sidebar reveal_aux History", repeat = false }
+"Super+Shift+Period" = { action = "spawn npc call sidebar reveal_aux Emojis", repeat = false }
+"Super+Shift+Grave" = { action = "spawn npc call sidebar reveal_aux Sounds", repeat = false }
+"Super+Shift+Alt+Tab" = { action = "spawn npc call sidebar reveal_aux Widgets", repeat = false }
+"Super+Shift+Z" = { action = "spawn npc call sidebar reveal_aux Shelf", repeat = false }
+"Super+Shift+I" = { action = "spawn npc call sidebar reveal_aux Tweaks", repeat = false }
+"Super+Shift+N" = { action = "spawn npc call sidebar reveal_aux Notifs", repeat = false }
+"Super+Shift+Alt+W" = { action = "spawn npc call sidebar reveal_aux Web", repeat = false }
+"Super+Shift+P" = { action = "spawn npc call sidebar reveal_aux Plugins", repeat = false }
+"Super+Shift+Ctrl+T" = { action = "spawn npc call sidebar reveal_aux Tasks", repeat = false }
+"Super+Shift+Ctrl+N" = { action = "spawn npc call sidebar reveal_aux Notes", repeat = false }
+"Super+Shift+Escape" = { action = "spawn npc call sidebar reveal_aux Session", repeat = false }
+
+# Media & brightness
+"XF86AudioPlay" = { action = "spawn npc call global toggle_playing", allow_when_locked = true, repeat = false }
+"XF86AudioPrev" = { action = "spawn npc call global previous_track || playerctl previous", allow_when_locked = true }
+"XF86AudioNext" = { action = "spawn npc call global next_track || playerctl next", allow_when_locked = true }
+"XF86AudioPause" = { action = "spawn npc call global pause_all_players", allow_when_locked = true, repeat = false }
+"XF86AudioRaiseVolume" = { action = "spawn npc call global volume_up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn npc call global volume_down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn wpctl set-mute @DEFAULT_SINK@ toggle", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn npc call global inc_brightness || brightnessctl set +5%", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn npc call global dec_brightness || brightnessctl set 5%-", allow_when_locked = true }

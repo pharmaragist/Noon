@@ -1,0 +1,143 @@
+# Window Rules
+
+[[window_rule]]
+blur = false
+
+# Hide enabled title bars only while a window is maximized to edges.
+[[window_rule]]
+match.is_maximized_to_edges = true
+title_bar = "off"
+
+[[window_rule]]
+match.app_id = "^org[.]gnome[.]Nautilus$"
+blur_client_requests = false
+
+[[window_rule]]
+match.app_id = "^firefox.*"
+windowed_fullscreen = true
+
+[[window_rule]]
+match.app_id = "^steam_app_.*$"
+confine_pointer = true
+
+[[window_rule]]
+match.app_id = "^private-app$"
+block_capture = true
+
+[[window_rule]]
+match.app_id = "^gimp"
+match.is_dialog = true
+attach_to_parent = false
+
+[[window_rule]]
+match.app_id = "^obs$"
+background_render = true
+
+[[window_rule]]
+match.app_id = "^chromium$"
+touchpad_scroll_factor = 0.5
+
+
+[[window_rule]]
+match.app_id = "^(wl-clipboard|wl-copy|wl-paste)$"
+default_floating = true
+default_focused = false
+
+[[window_rule]]
+match.app_id = "^org\\.telegram\\.desktop$"
+default_floating = true
+default_floating_size_px = { width = 380 }
+default_floating_size = { height = 0.98 }
+default_position = { x = 100, y = 0, anchor = "right" }
+
+[[window_rule]]
+match.app_id = "^localsend$"
+default_floating = true
+default_floating_size_px = { width = 380 }
+default_floating_size = { height = 0.98 }
+default_position = { x = 100, y = 0, anchor = "right" }
+
+[[window_rule]]
+match.app_id = "^org\\.quickshell.*"
+default_floating = true
+default_floating_size = { width = 0.5, height = 0.55 }
+
+[[window_rule]]
+match.app_id = "^org\\.kde\\.kclock.*"
+default_floating = true
+default_floating_size = { width = 0.5, height = 0.55 }
+
+[[window_rule]]
+match.app_id = "^hyprland-share-picker.*"
+default_floating = true
+default_floating_size = { width = 0.25, height = 0.4 }
+
+[[window_rule]]
+match.app_id = "^pavucontrol-qt$"
+default_floating = true
+default_floating_size = { width = 0.6, height = 0.65 }
+
+[[window_rule]]
+match.app_id = "^nm-connection-editor$"
+default_floating = true
+default_floating_size = { width = 0.45, height = 0.37 }
+
+[[window_rule]]
+match.title = "^satty"
+default_floating = true
+default_floating_size = { width = 0.65, height = 0.65 }
+
+[[window_rule]]
+match.app_id = [
+    "^kcm_.*",
+    ".*plasmawindowed.*",
+    ".*org\\.kde\\.kdeconnect\\.daemon.*",
+    "^org\\.kde\\.polkit-kde-authentication-agent-1$",
+    "^org\\.kde\\.ark$",
+    "^blueberry\\.py$",
+    "^blueman-manager$",
+    "^nm-applet$",
+    "^nwg-look$",
+    "^qt[56]ct$",
+    "^guifetch$",
+    "^vlc$",
+]
+default_floating = true
+
+[[window_rule]]
+match.app_id = ["^plasma-changeicons$", "^klook$"]
+default_floating = true
+default_focused = false
+
+[[window_rule]]
+match.title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture).*"
+default_floating = true
+default_floating_size = { width = 0.25, height = 0.25 }
+default_position = { x = 100, y = 100, anchor = "top_left" }
+
+[[window_rule]]
+match.title = ".*\\.exe.*"
+windowed_fullscreen = true
+
+# Layer Rules
+
+[[layer_rule]]
+match.namespace = "^selection$"
+blur = false
+
+[[layer_rule]]
+match.namespace = "^noon:"
+blur = false
+
+[[layer_rule]]
+match.namespace = "^noon:(blurred_layer|noanim_blurred_layer|blurred_fade_layer|popup_layer)$"
+blur = true
+blur_ignore_alpha = 0.6
+
+[[layer_rule]]
+match.namespace = "^noon:fade_layer$"
+blur = false
+
+[[layer_rule]]
+match.namespace = "^noon:private$"
+block_capture = true

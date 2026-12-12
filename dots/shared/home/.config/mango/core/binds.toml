@@ -171,4 +171,4 @@
 "XF86MonBrightnessDown" = "spawn_shell,npc call global dec_brightness || brightnessctl set 5%-"
 
 [bind.default.release]
-"SUPER+Super_L" = "spawn,npc call noon toggle_beam"
+"SUPER+Super_L" = "spawn,npc noon beam_toggle"

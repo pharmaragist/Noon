@@ -1,17 +1,17 @@
 [global]
 # Core & border colors
-root_color = 0x181115ff
-border_color = 0x504349ff
+root_color = 0x19120cff
+border_color = 0x50453aff
 drop_color = 0x00000000
-split_color = 0xfbb0d7ff
-focus_color = 0x6c3454ff
+split_color = 0xfcb974ff
+focus_color = 0x693c00ff
 urgent_color = 0xffb4abff
 
 # State-specific colors
-maximized_screen_color = 0xdfbeccff
-scratchpad_color = 0xf3ba9cff
-global_color = 0x58404cff
-overlay_color = 0x643d26ff
+maximized_screen_color = 0xe1c1a3ff
+scratchpad_color = 0xbfcc9bff
+global_color = 0x59422cff
+overlay_color = 0x404b25ff
 
 # Effects (shadows & dim overlay)
 shadows_color = 0x00000055
@@ -19,30 +19,30 @@ dim_focused_color = 0x00000000
 dim_unfocused_color = 0x00000055
 
 # Overview jump mode colors
-jump_label_decorate_fg_color = 0xeddfe3ff
-jump_label_decorate_bg_color = 0x181115ff
-jump_label_decorate_focus_fg_color = 0x511d3dff
-jump_label_decorate_focus_bg_color = 0xfbb0d7ff
-jump_label_decorate_border_color = 0x9c8d93ff
+jump_label_decorate_fg_color = 0xeee0d5ff
+jump_label_decorate_bg_color = 0x19120cff
+jump_label_decorate_focus_fg_color = 0x492900ff
+jump_label_decorate_focus_bg_color = 0xfcb974ff
+jump_label_decorate_border_color = 0x9d8e81ff
 
 # Group bar colors
 group_bar_button_color = 0xffb4abff
-group_bar_decorate_fg_color = 0xeddfe3ff
-group_bar_decorate_bg_color = 0x181115ff
-group_bar_decorate_focus_fg_color = 0x511d3dff
-group_bar_decorate_focus_bg_color = 0xfbb0d7ff
-group_bar_decorate_border_color = 0x9c8d93ff
+group_bar_decorate_fg_color = 0xeee0d5ff
+group_bar_decorate_bg_color = 0x19120cff
+group_bar_decorate_focus_fg_color = 0x492900ff
+group_bar_decorate_focus_bg_color = 0xfcb974ff
+group_bar_decorate_border_color = 0x9d8e81ff
 
 # Auto tab bar colors
-tab_bar_decorate_fg_color = 0xeddfe3ff
-tab_bar_decorate_bg_color = 0x181115ff
-tab_bar_decorate_focus_fg_color = 0x511d3dff
-tab_bar_decorate_focus_bg_color = 0xfbb0d7ff
-tab_bar_decorate_border_color = 0x9c8d93ff
+tab_bar_decorate_fg_color = 0xeee0d5ff
+tab_bar_decorate_bg_color = 0x19120cff
+tab_bar_decorate_focus_fg_color = 0x492900ff
+tab_bar_decorate_focus_bg_color = 0xfcb974ff
+tab_bar_decorate_border_color = 0x9d8e81ff
 
 # Title message bar colors
-title_message_bar_decorate_fg_color = 0xeddfe3ff
-title_message_bar_decorate_bg_color = 0x181115ff
-title_message_bar_decorate_focus_fg_color = 0x511d3dff
-title_message_bar_decorate_focus_bg_color = 0xfbb0d7ff
-title_message_bar_decorate_border_color = 0x9c8d93ff
+title_message_bar_decorate_fg_color = 0xeee0d5ff
+title_message_bar_decorate_bg_color = 0x19120cff
+title_message_bar_decorate_focus_fg_color = 0x492900ff
+title_message_bar_decorate_focus_bg_color = 0xfcb974ff
+title_message_bar_decorate_border_color = 0x9d8e81ff

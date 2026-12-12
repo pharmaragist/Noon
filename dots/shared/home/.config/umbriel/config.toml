@@ -1,0 +1,16 @@
+[include]
+files = [
+    "core/binds.toml",
+    "core/env.toml",
+    "core/monitor.toml",
+    "core/input.toml",
+    "core/rules.toml",
+    "core/general.toml",
+    "core/hacks.toml",
+    "variables.toml"
+]
+
+[include.optional]
+files = [
+    "colors.toml",
+]

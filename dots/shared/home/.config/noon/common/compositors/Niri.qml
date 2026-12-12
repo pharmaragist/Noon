@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.common.utils
 import qs.common
+import "bridges" as Bridges
 
 AbstractCompositor {
     id: root
@@ -571,7 +572,7 @@ AbstractCompositor {
         }
     }
 
-    NiriConfigGenerator {
+    Bridges.Niri {
         id: mirror
     }
 

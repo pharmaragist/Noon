@@ -1,21 +1,21 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
 import qs.common
 import qs.common.functions
+import qs.common.utils
 
 /*
 Injects Mem.wm values as plain KDL. Included last so these values win.
 */
 
-QtObject {
+CompositorConfigGenerator {
     id: root
 
-    readonly property string filePath: Paths.standard.config + "/niri/variables.kdl"
     readonly property var store: Mem.wm
-    property string lastWritten: ""
 
-    readonly property string text: `
+    tag: "NiriConfigGenerator"
+    filePath: Paths.standard.config + "/niri/variables.kdl"
+
+    text: `
 layout {
     gaps ${store.gaps_out}
 
@@ -82,36 +82,4 @@ window-rule {
 }
 include "core/animations/${TextUtils.shellSingleQuoteEscape(store.animation_style)}.kdl"
 `
-
-    function write() {
-        if (!mirrorFile || !mirrorFile.path || root.lastWritten === root.text)
-            return;
-        root.lastWritten = root.text;
-        mirrorFile.setText(root.text);
-    }
-
-    Component.onCompleted: mirrorFile.reload()
-    onTextChanged: root.write()
-    onStoreChanged: root.write()
-
-    readonly property FileView mirrorFile: FileView {
-        path: root.filePath
-        watchChanges: false
-        printErrors: true
-
-        onLoaded: {
-            root.lastWritten = mirrorFile.text();
-            root.write();
-        }
-
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
-                root.write();
-        }
-
-        onSaveFailed: error => {
-            root.lastWritten = "";
-            console.warn("NiriConfigGenerator: failed to write", root.filePath, error);
-        }
-    }
 }

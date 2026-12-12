@@ -1,0 +1,56 @@
+[input]
+x11_input_allow = false
+tiled_edge_resize = false
+
+[input.focus]
+follows_mouse = "sloppy"
+
+[input.cursor]
+follows_focus = true
+
+[input.keyboard]
+layout = "us,eg"
+options = "grp:caps_toggle"
+repeat_rate = 35
+repeat_delay = 250
+numlock_toggle = true
+
+[input.mouse]
+accel_profile = "adaptive"
+sensitivity = 0.105
+
+[input.touchpad]
+tap = true
+tap_and_drag = true
+drag_lock = "off"
+natural_scroll = true
+disable_while_typing = true
+click_method = "clickfinger"
+scroll_factor = 0.5
+
+[input.touchpad.gestures.three_finger]
+up = "workspaces"
+down = "workspaces"
+left = "workspaces"
+right = "workspaces"
+
+[input.touchpad.gestures.four_finger]
+up = "overview"
+down = "overview_spread"
+left = "none"
+right = "none"
+
+[[input.device]]
+name = "epic-mouse-v1"
+sensitivity = 0.0
+
+[keybinds]
+# Wheel binds (merge into your existing [keybinds] table)
+"Super+WheelUp" = { action = "workspace-next", cooldown_ms = 150 }
+"Super+WheelDown" = { action = "workspace-previous", cooldown_ms = 150 }
+"Super+Shift+WheelUp" = { action = "window-move-to-workspace-next", cooldown_ms = 150 }
+"Super+Shift+WheelDown" = { action = "window-move-to-workspace-previous", cooldown_ms = 150 }
+"Alt+WheelUp" = { action = "window-move-to-workspace-next", cooldown_ms = 150 }
+"Alt+WheelDown" = { action = "window-move-to-workspace-previous", cooldown_ms = 150 }
+"Ctrl+Super+WheelUp" = { action = "workspace-next", cooldown_ms = 150 }
+"Ctrl+Super+WheelDown" = { action = "workspace-previous", cooldown_ms = 150 }

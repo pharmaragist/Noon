@@ -855,7 +855,7 @@ QtObject {
                     "name": "Compositor",
                     "type": "combobox",
                     "store": "env",
-                    "values": Compositor.compositors.map(i => i.command),
+                    "values": Compositor?.compositors.map(i => i.command),
                     "key": "COMPOSITOR"
                 },
                 {

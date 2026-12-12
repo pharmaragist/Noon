@@ -1,0 +1,76 @@
+[animation]
+enabled = true
+curve = "std_move"
+
+[animation.springs]
+std_open = { damping = 1.0, stiffness = 900 }
+std_close = { damping = 1.0, stiffness = 1400 }
+std_move = { damping = 1.0, stiffness = 800 }
+std_resize = { damping = 1.0, stiffness = 900 }
+std_ws = { damping = 1.0, stiffness = 800 }
+std_ui = { damping = 1.0, stiffness = 1000 }
+
+[animation.windows_in]
+enabled = true
+style = "popin"
+scale = 0.50
+curve = "std_open"
+
+[animation.windows_out]
+enabled = true
+style = "popin"
+scale = 0.80
+curve = "std_close"
+
+[animation.windows_minimize]
+enabled = true
+scale = 0.50
+curve = "std_close"
+
+[animation.windows_move]
+enabled = true
+curve = "std_move"
+
+[animation.windows_resize]
+enabled = true
+curve = "std_resize"
+
+[animation.windows_opacity]
+enabled = true
+curve = "std_ui"
+
+[animation.workspaces]
+enabled = true
+style = "slide"
+curve = "std_ws"
+
+[animation.overview]
+enabled = true
+curve = "std_ws"
+workspace_curve = "std_ui"
+
+[animation.scratchpad]
+enabled = true
+curve = "std_ws"
+dim = 0.80
+blur = false
+
+[animation.dialogs]
+enabled = true
+curve = "std_ui"
+dim = 0.30
+
+[animation.border]
+enabled = true
+curve = "std_ui"
+
+[animation.dim_unfocused]
+enabled = true
+curve = "std_ui"
+dim = 0.0
+
+[animation.layers]
+enabled = false
+
+[animation.windows_drag]
+physics = false

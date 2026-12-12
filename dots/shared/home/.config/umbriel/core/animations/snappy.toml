@@ -1,0 +1,82 @@
+[animation]
+enabled = true
+curve = "snap_move"
+
+[animation.springs]
+snap_open = { damping = 1.0, stiffness = 2400 }
+snap_close = { damping = 1.0, stiffness = 2600 }
+snap_move = { damping = 1.0, stiffness = 1900 }
+snap_resize = { damping = 1.0, stiffness = 2100 }
+snap_ws = { damping = 1.0, stiffness = 1800 }
+snap_ui = { damping = 1.0, stiffness = 2200 }
+
+[animation.windows_in]
+enabled = true
+style = "popin"
+scale = 0.90
+curve = "snap_open"
+
+[animation.windows_out]
+enabled = true
+style = "fade"
+scale = 0.95
+curve = "snap_close"
+
+[animation.windows_minimize]
+enabled = true
+scale = 0.85
+curve = "snap_close"
+
+[animation.windows_move]
+enabled = true
+curve = "snap_move"
+
+[animation.windows_resize]
+enabled = true
+curve = "snap_resize"
+
+[animation.windows_opacity]
+enabled = true
+curve = "snap_ui"
+
+[animation.workspaces]
+enabled = true
+style = "slide"
+curve = "snap_ws"
+
+[animation.overview]
+enabled = true
+curve = "snap_ws"
+workspace_curve = "snap_ui"
+
+[animation.scratchpad]
+enabled = true
+curve = "snap_ws"
+dim = 0.80
+blur = false
+
+[animation.dialogs]
+enabled = true
+curve = "snap_ui"
+dim = 0.25
+
+[animation.border]
+enabled = true
+curve = "snap_ui"
+
+[animation.dim_unfocused]
+enabled = true
+curve = "snap_ui"
+dim = 0.0
+
+[animation.layers]
+enabled = false
+
+[animation.windows_drag]
+physics = true
+stiffness = 120.0
+damping = 16.0
+coupling = 350.0
+pointer_response = 0.6
+max_displacement_px = 40.0
+settle_after_pause_s = 0.12

@@ -16,6 +16,7 @@ import Quickshell.Io
 import qs.data
 import qs.common
 import qs.common.utils
+import "bridges" as Bridges
 
 AbstractCompositor {
     id: root

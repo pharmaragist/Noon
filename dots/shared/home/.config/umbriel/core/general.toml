@@ -1,0 +1,46 @@
+[general]
+autostart = ["~/.config/noon/scripts/bash/start_apps.sh"]
+focus_on_activate = false
+xwayland = false
+xwayland_native_resolution = true
+xwayland_xsettings = false
+
+nvidia_sync_workaround = true
+attach_modal_dialogs = false
+
+[screencast]
+disable_dynamic_confirmation = true
+
+[appearance.blur]
+radius = 4
+client_requests = false
+
+[layout]
+mode = "master"
+extent_presets = [0.33, 0.5, 0.66, 1.0]
+client_maximize = "column"
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_focused = "never"
+center_underfull_strip = false
+center_on_overview_select = false
+
+[layout.master]
+default_width_fraction = 0.6
+new_becomes_master = false
+
+[layout.dwindle]
+preserve_split = true
+new_toward_cursor = false
+
+[hot_corners.top_left]
+enabled = false
+
+[overview]
+titles = true # Window title along the bottom of each card.
+close_buttons = true # Close button on each card.
+
+[overview.spread]
+all_workspaces = true
+all_outputs = true

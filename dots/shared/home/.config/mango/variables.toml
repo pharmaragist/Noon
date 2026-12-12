@@ -17,7 +17,7 @@ gap_inner_vertical = 2
 gap_outer_horizontal = 5
 gap_outer_vertical = 5
 border_px = 0
-border_radius = 12
+border_radius = 6
 focused_opacity = 1
 unfocused_opacity = 1
 shadows = 0
@@ -34,7 +34,7 @@ zoom_end_ratio = 0.85
 cursor_theme = 'GoogleDot-White'
 cursor_size = 25
 allow_tearing = 0
-smart_gaps = 1
+smart_gaps = 0
 source = ['./core/animations/standard.toml']
 
 [[rule.tag_rule]]

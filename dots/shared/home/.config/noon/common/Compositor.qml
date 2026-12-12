@@ -11,18 +11,17 @@ import "compositors"
 Singleton {
     id: root
 
-    readonly property bool isHyprland: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? "") !== ""
-    readonly property bool isMango: (Quickshell.env("MANGO_INSTANCE_SIGNATURE") ?? "") !== ""
-    readonly property bool isNiri: (Quickshell.env("NIRI_SOCKET") ?? "") !== ""
+    readonly property string desktopEnv: (
+        (Quickshell.env("XDG_CURRENT_DESKTOP") ?? "") + ":" +
+        (Quickshell.env("XDG_SESSION_DESKTOP") ?? "")
+    ).toLowerCase()
 
-    readonly property var protocol: _loader?._item
-    readonly property var currentInfo: compositors.find(wm => (Quickshell.env(wm.signature ?? "") ?? "").length > 0) ?? {}
-    readonly property var compositors: [
+    readonly property var allCompositors: [
         {
             name: "hyprland",
             signature: "HYPRLAND_INSTANCE_SIGNATURE",
             protocol: "Hyprland",
-            command: "start-hyprland",
+            command: "Hyprland",
             icon: Paths.assets + "/icons/hyprland-symbolic.svg",
             layouts: ["master", "dwindle", "scrolling", "monocole"]
         },
@@ -35,6 +34,14 @@ Singleton {
             layouts: ["master", "dwindle", "scroller", "monocole"]
         },
         {
+            name: "umbriel",
+            signature: "UMBRIEL_SOCKET",
+            protocol: "Umbriel",
+            command: "umbriel",
+            icon: Paths.assets + "/icons/umbriel-symbolic.svg",
+            layouts: ["scrolling", "dwindle", "master", "stacking"]
+        },
+        {
             name: "niri",
             signature: "NIRI_SOCKET",
             protocol: "Niri",
@@ -42,12 +49,28 @@ Singleton {
             icon: Paths.assets + "/icons/niri-symbolic.svg",
             layouts: null
         }
-    ].filter(i => {
+    ]
+
+    function isSessionActive(wm) {
+        if ((Quickshell.env(wm.signature ?? "") ?? "") !== "")
+            return true;
+        return root.desktopEnv.split(":").includes(wm.name);
+    }
+
+    readonly property var currentInfo: allCompositors.find(wm => root.isSessionActive(wm)) ?? ({})
+    readonly property var compositors: allCompositors.filter(i => {
         return Mem.store.misc.systemCommands.indexOf(i.command) !== -1;
     })
+
+    readonly property bool isHyprland: currentInfo.name === "hyprland"
+    readonly property bool isMango: currentInfo.name === "mango"
+    readonly property bool isNiri: currentInfo.name === "niri"
+    readonly property bool isUmbriel: currentInfo.name === "umbriel"
+
+    readonly property var protocol: _loader?._item ?? null
     readonly property string currentEnv: Mem.env.COMPOSITOR
 
-    onCurrentEnvChanged: if (currentEnv && currentEnv !== currentInfo.command) {
+    onCurrentEnvChanged: if (currentEnv && currentInfo.command && currentEnv !== currentInfo.command) {
         NoonUtils.requestDialog("assure", {
             title: "Switch Session to " + currentEnv,
             description: "For changes to take Effect",
@@ -64,12 +87,14 @@ Singleton {
 
     StyledLoader {
         id: _loader
-        active: true
-        source: Qt.resolvedUrl("compositors/") + root.currentInfo.protocol + ".qml"
+        active: !!root.currentInfo.protocol
+        source: root.currentInfo.protocol ? (Qt.resolvedUrl("compositors/") + root.currentInfo.protocol + ".qml") : ""
         onLoaded: Mem.env.COMPOSITOR = root.currentInfo.command
     }
+
     onCurrentKeyboardLayoutChanged: if (!!protocol && !!currentKeyboardLayout && keyboardLayouts.length > 0)
         Globals.main.showKeyboardOL = true
+
     readonly property var monitors: protocol?.monitors ?? []
     readonly property var windowList: protocol?.windowList ?? []
     readonly property var workspaces: protocol?.workspaces ?? []
@@ -91,6 +116,7 @@ Singleton {
                 Globals.main.locked = true;
         }
     }
+
     BatchBinding {
         target: Mem.wm
         data: ({
@@ -99,14 +125,15 @@ Singleton {
     }
 
     function switchKeyboardLayout() {
-        protocol.switchKeyboardLayout();
+        protocol?.switchKeyboardLayout();
     }
+
     function setKeyboardLayoutByIndex(idx) {
-        protocol.setKeyboardLayout(idx);
+        protocol?.setKeyboardLayout(idx);
     }
 
     function focusWs(ws) {
-        protocol.focusWs(ws);
+        protocol?.focusWs(ws);
     }
 
     function monitorFor(screen) {
@@ -114,7 +141,7 @@ Singleton {
     }
 
     function dispatch(cmd) {
-        protocol.dispatch(cmd);
+        protocol?.dispatch(cmd);
     }
 
     function windowForToplevel(t) {
@@ -122,14 +149,14 @@ Singleton {
     }
 
     function focusWindow(address) {
-        protocol.focusWindow(address);
+        protocol?.focusWindow(address);
     }
 
     function moveWindowToTag(address, tag) {
-        protocol.moveWindowToTag(address, tag);
+        protocol?.moveWindowToTag(address, tag);
     }
 
     function closeWindow(address) {
-        protocol.closeWindow(address);
+        protocol?.closeWindow(address);
     }
 }

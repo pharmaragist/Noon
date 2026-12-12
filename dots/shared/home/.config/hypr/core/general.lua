@@ -152,6 +152,7 @@ hl.config({
 		allow_session_lock_restore = true,
 		initial_workspace_tracking = false,
 		focus_on_activate = false,
+		disable_watchdog_warning = true,
 	},
 
 	binds = {
@@ -188,5 +189,5 @@ hl.gesture({
 })
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd(shell_path .. "/scripts/bash/start_apps.sh")
+	hl.exec_cmd(shell_path .. "/scripts/bash/start_apps.sh")
 end)

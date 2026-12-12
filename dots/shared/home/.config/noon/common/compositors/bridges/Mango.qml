@@ -1,22 +1,22 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
 import qs.common
+import qs.common.functions
 
 /*
 Injects Mem.wm values as plain TOML. Sourced before binds and last so both
 variables and visual overrides win.
 */
 
-QtObject {
+CompositorConfigGenerator {
     id: root
 
-    readonly property string filePath: Paths.standard.config + "/mango/variables.toml"
     readonly property var store: Mem.wm
     readonly property string ipc: store.ipc || Paths.shellDir + "/scripts/bin/npc call"
-    property string lastWritten: ""
 
-    readonly property string text: `
+    tag: "MangoConfigGenerator"
+    filePath: Paths.standard.config + "/mango/variables.toml"
+
+    text: `
 # Generated from Mem.wm. Sourced before binds and last so these values win.
 [var]
 term = '${store.terminal}'
@@ -59,36 +59,4 @@ source = ['./core/animations/${store.animation_style}.toml']
 id = "*"
 layout_name = '${store.layout}'
 `
-
-    function write() {
-        if (!mirrorFile || !mirrorFile.path || root.lastWritten === root.text)
-            return;
-        root.lastWritten = root.text;
-        mirrorFile.setText(root.text);
-    }
-
-    Component.onCompleted: mirrorFile.reload()
-    onTextChanged: root.write()
-    onStoreChanged: root.write()
-
-    readonly property FileView mirrorFile: FileView {
-        path: root.filePath
-        watchChanges: false
-        printErrors: true
-
-        onLoaded: {
-            root.lastWritten = mirrorFile.text();
-            root.write();
-        }
-
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
-                root.write();
-        }
-
-        onSaveFailed: error => {
-            root.lastWritten = "";
-            console.warn("MangoConfigGenerator: failed to write", root.filePath, error);
-        }
-    }
 }
