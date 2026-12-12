@@ -1,0 +1,27 @@
+[global]
+animations = 1
+layer_animations = 1
+animation_type_open = "slide"
+animation_type_close = "fade"
+layer_animation_type_open = "fade"
+layer_animation_type_close = "fade"
+animation_fade_in = 1
+animation_fade_out = 1
+tag_animation_direction = 0
+
+fade_in_begin_opacity = 0.0
+fade_out_begin_opacity = 0.0
+
+animation_duration_move = 620
+animation_duration_open = 600
+animation_duration_tag = 540
+animation_duration_close = 680
+animation_duration_focus = 450
+
+animation_curve_open = "0.08,0.96,0.18,1.0"
+animation_curve_move = "0.08,0.96,0.18,1.0"
+animation_curve_tag = "0.08,0.96,0.18,1.0"
+animation_curve_close = "0.12,0.9,0.2,1.0"
+animation_curve_focus = "0.25,0.1,0.25,1.0"
+animation_curve_opacity_fade_in = "0.12,0.92,0.2,1.0"
+animation_curve_opacity_fade_out = "0.25,0.1,0.25,1.0"

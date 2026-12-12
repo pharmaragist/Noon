@@ -128,8 +128,8 @@ binds {
     XF86MonBrightnessUp allow-when-locked=true { spawn-sh "npc call global inc_brightness || brightnessctl set +5%"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn-sh "npc call global dec_brightness || brightnessctl set 5%-"; }
 
+    // Super+Super_L repeat=false { spawn "npc" "call" "global" "toggle_beam"; }
     Super+Tab repeat=false { toggle-overview; }
-    Super+Super_L { spawn "npc" "call" "global" "toggle_beam"; }
     Super+Backslash { spawn "npc" "call" "global" "toggle_beam"; }
     Super+R { spawn "npc" "call" "xp" "toggle_run"; }
     Super+Comma { spawn "npc" "call" "nobuntu" "toggle_db"; }

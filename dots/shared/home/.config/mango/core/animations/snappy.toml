@@ -1,0 +1,20 @@
+[global]
+animations = 1
+layer_animations = 0
+animation_type_open = "slide"
+animation_type_close = "slide"
+animation_fade_in = 0
+animation_fade_out = 0
+tag_animation_direction = 0
+
+animation_duration_move = 130
+animation_duration_open = 110
+animation_duration_tag = 120
+animation_duration_close = 95
+animation_duration_focus = 0
+
+animation_curve_open = "0.16,1.0,0.3,1.0"
+animation_curve_move = "0.16,1.0,0.3,1.0"
+animation_curve_tag = "0.16,1.0,0.3,1.0"
+animation_curve_close = "0.7,0.0,0.84,0.0"
+animation_curve_focus = "0.16,1.0,0.3,1.0"

@@ -3,7 +3,6 @@ include "./core/env.kdl"
 include "./core/input.kdl"
 include "./core/outputs.kdl"
 include "./core/general.kdl"
-include "./core/animations.kdl"
 include "./core/rules.kdl"
 include "./core/binds.kdl"
 

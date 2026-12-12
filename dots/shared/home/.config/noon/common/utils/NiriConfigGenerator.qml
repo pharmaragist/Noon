@@ -80,6 +80,7 @@ window-rule {
         xray ${store.xray}
     }
 }
+include "core/animations/${TextUtils.shellSingleQuoteEscape(store.animation_style)}.kdl"
 `
 
     function write() {

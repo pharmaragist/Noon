@@ -82,9 +82,9 @@
 
 "SUPER+SHIFT+c" = "spawn,hyprpicker -a"
 "SUPER+SHIFT+t" = "spawn_shell,grim -g \"$(slurp $SLURP_ARGS)\" tmp.png && tesseract tmp.png - | wl-copy && rm tmp.png"
-"SUPER+ALT+r" = "spawn,record.sh"
-"CTRL+ALT+r" = "spawn,record.sh --fullscreen"
-"SUPER+SHIFT+ALT+r" = "spawn,record.sh --fullscreen-sound"
+"SUPER+ALT+r" = "spawn,$scripts/bash/record.sh"
+"CTRL+ALT+r" = "spawn,$scripts/bash/record.sh --fullscreen"
+"SUPER+SHIFT+ALT+r" = "spawn,$scripts/bash/record.sh --fullscreen-sound"
 
 "SUPER+t" = "spawn,$term"
 "SUPER+c" = "spawn,$editor $shell_dir"
@@ -96,7 +96,7 @@
 "CTRL+SHIFT+Escape" = "spawn,npc call sidebar reveal TaskManager"
 "CTRL+SUPER+SHIFT+Escape" = "spawn,$term fish -c nvtop"
 
-"SUPER+CTRL+r" = "spawn,reload_shell.sh"
+"SUPER+CTRL+r" = "spawn,$scripts/bash/reload_shell.sh"
 "SUPER+CTRL+period" = "spawn_shell,wl-paste -p | xargs -0 npc call noon translate"
 "SUPER+ALT+d" = "spawn,npc call global toggle_dormant_state"
 "SUPER+r" = "spawn,npc call xp toggle_run"

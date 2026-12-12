@@ -8,8 +8,6 @@ source = [
     "./core/monitor.toml",
     "./core/rules.toml",
     "./core/binds.toml",
-    "./core/animations.toml",
     "./colors.toml",          # generated colors by matugen
     "./variables.toml",       # generated visual overrides
 ]
-

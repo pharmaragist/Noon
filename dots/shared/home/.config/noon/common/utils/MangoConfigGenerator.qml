@@ -53,6 +53,7 @@ cursor_theme = '${store.cursor_theme}'
 cursor_size = ${store.cursor_size}
 allow_tearing = ${store.allow_tearing ? 1 : 0}
 smart_gaps = ${store.smart_gaps ? 1 : 0}
+source = ['./core/animations/${store.animation_style}.toml']
 
 [[rule.tag_rule]]
 id = "*"

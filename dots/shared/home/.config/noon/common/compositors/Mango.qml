@@ -55,6 +55,12 @@ AbstractCompositor {
     currentKeyboardLayout: data.currentKeyboardLayout
     keyboardLayouts: data.keyboardLayouts
     keyboardLayoutShortName: (data.currentKeyboardLayout || "").substring(0, 2).toUpperCase()
+    availableAnimations: root.availableAnimationsModel.getArray("fileBaseName")
+
+    readonly property FolderListModel availableAnimationsModel: FolderListModel {
+        folder: Paths.standard.config + "/mango/core/animations/"
+        nameFilters: ["*.toml"]
+    }
 
     function makeWs(id) {
         return {

@@ -55,7 +55,7 @@ binds {
 
 window-rule {
     match app-id="^.*"
-    geometry-corner-radius 6
+    geometry-corner-radius 12
     clip-to-geometry true
     background-effect {
         blur false
@@ -63,3 +63,4 @@ window-rule {
         xray true
     }
 }
+include "core/animations/standard.kdl"
