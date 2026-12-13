@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Noon
+Description=Minimal Noon boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/noon
+ScriptFile=/usr/share/plymouth/themes/noon/noon.script

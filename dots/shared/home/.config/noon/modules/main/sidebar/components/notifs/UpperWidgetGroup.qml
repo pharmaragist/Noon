@@ -39,7 +39,7 @@ Item {
                     materialIcon: "settings"
                     materialIconFill: 1
                     altAction: () => {
-                        NoonUtils.execDetached([Mem.hypr.editor, Paths.shellConfigs + "/options.json"]);
+                        NoonUtils.execDetached([Mem.wm.editor, Paths.shellConfigs + "/options.json"]);
                         Ipc.call(["sidebar", "hide"]);
                     }
                     releaseAction: () => {

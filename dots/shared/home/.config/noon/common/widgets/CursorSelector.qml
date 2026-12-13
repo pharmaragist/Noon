@@ -39,7 +39,7 @@ Item {
 
                 function syncIndex() {
                     if (carousel.model)
-                        carousel.currentIndex = carousel.model.findIndex(i => i === Mem.hypr.cursor_theme);
+                        carousel.currentIndex = carousel.model.findIndex(i => i === Mem.wm.cursor_theme);
                 }
 
                 path: Path {
@@ -56,7 +56,7 @@ Item {
                     required property var modelData
                     required property int index
 
-                    readonly property bool isCurrent: modelData === Mem.hypr.cursor_theme
+                    readonly property bool isCurrent: modelData === Mem.wm.cursor_theme
 
                     width: carousel.width / 3
                     height: carousel?.height
@@ -66,17 +66,17 @@ Item {
                         spacing: 4
 
                         Item {
-                            width: Math.max(50, Mem.hypr.cursor_size * 1.5)
-                            height: Math.max(50, Mem.hypr.cursor_size * 1.5)
+                            width: Math.max(50, Mem.wm.cursor_size * 1.5)
+                            height: Math.max(50, Mem.wm.cursor_size * 1.5)
                             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
 
                             CursorImage {
                                 anchors.centerIn: parent
-                                implicitWidth: Mem.hypr.cursor_size
-                                implicitHeight: Mem.hypr.cursor_size
+                                implicitWidth: Mem.wm.cursor_size
+                                implicitHeight: Mem.wm.cursor_size
                                 theme: modelData
                                 cursor: "left_ptr"
-                                size: Mem.hypr.cursor_size
+                                size: Mem.wm.cursor_size
                                 scale: mouseArea.containsPress ? 0.85 : (mouseArea.containsMouse || delegateItem.isCurrent ? 1.2 : 1.0)
                                 transformOrigin: Item.Bottom
 
@@ -210,7 +210,7 @@ Item {
             StyledSpinBox {
                 from: 15
                 to: 50
-                value: Mem.hypr.cursor_size
+                value: Mem.wm.cursor_size
                 onValueChanged: Mem.wm.cursor_size = value
             }
         }

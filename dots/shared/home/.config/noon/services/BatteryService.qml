@@ -125,11 +125,11 @@ Singleton {
     //         prop: "enabled"
     //     },
     //     {
-    //         target: Mem.hypr,
+    //         target: Mem.wm,
     //         prop: "blur"
     //     },
     //     {
-    //         target: Mem.hypr,
+    //         target: Mem.wm,
     //         prop: "unblur_apps",
     //         off: true_conservativeSnapshot
     //     }

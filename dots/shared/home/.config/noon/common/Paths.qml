@@ -81,6 +81,8 @@ Singleton {
         readonly property string store: bin + "/store"
         readonly property string xdg: bin + "/xdg_apps"
         readonly property string dir2json: bin + "/dir2json"
+        readonly property string resources: bin + "/resources"
+        readonly property string taskManager: bin + "/taskmgr"
 
         // Python
         readonly property string rembg: python + "/bg_remover.py"

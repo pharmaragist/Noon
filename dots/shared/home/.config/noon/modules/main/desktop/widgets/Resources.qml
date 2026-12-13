@@ -11,6 +11,7 @@ WidgetContainer {
     readonly property int columns: root.isLarge || root.isXLarge ? 4 : 2
     readonly property int rows: root.isLarge || root.isXLarge ? 2 : 1
     readonly property var icons: ["memory", "swap_horiz", "settings_slow_motion", "thermometer"]
+
     function percentage(i) {
         var s = ResourcesService.stats;
         if (i === 0)

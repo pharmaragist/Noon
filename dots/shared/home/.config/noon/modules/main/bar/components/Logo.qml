@@ -11,7 +11,7 @@ BarGroup {
 
     MaterialShape {
         implicitSize: root.implicitSize * 0.9
-        shape: Object.keys(this.dict)[Compositor.compositors.findIndex(i => i.name === Compositor.currentInfo.name) + 1]
+        shape: Object.keys(this.dict)[Compositor.allCompositors.findIndex(i => i.name === Compositor.currentInfo.name) + 1]
         anchors.centerIn: parent
         color: Colors.colPrimaryContainer
 

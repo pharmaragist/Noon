@@ -1313,6 +1313,7 @@ dependencies = [
  "ffmpeg-the-third",
  "flate2",
  "image",
+ "libc",
  "md5",
  "palette",
  "png",

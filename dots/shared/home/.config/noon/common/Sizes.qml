@@ -49,6 +49,6 @@ Singleton {
     }
 
     readonly property QtObject hyprland: QtObject {
-        property real gapsOut: Mem.hypr.gaps_out ?? 0
+        property real gapsOut: Mem.wm.gaps_out ?? 0
     }
 }

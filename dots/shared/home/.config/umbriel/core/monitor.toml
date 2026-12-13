@@ -6,8 +6,9 @@ lid_open = "umbriel msg output-enable eDP-1"
 mode = "1920x1080@60"
 position = [0, 0]
 scale = 1
-vrr = "fullscreen"
-hdr = "auto"
+direct_scanout = true
+hdr = "off"
+vrr = "disabled"
 
 [output.DP-4]
 mode = "1920x1080@75"

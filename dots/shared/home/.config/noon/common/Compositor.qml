@@ -3,6 +3,10 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+
+import qs.data
+import qs.services
+
 import qs.common
 import qs.common.widgets
 import qs.common.utils
@@ -11,10 +15,7 @@ import "compositors"
 Singleton {
     id: root
 
-    readonly property string desktopEnv: (
-        (Quickshell.env("XDG_CURRENT_DESKTOP") ?? "") + ":" +
-        (Quickshell.env("XDG_SESSION_DESKTOP") ?? "")
-    ).toLowerCase()
+    readonly property string desktopEnv: ((Quickshell.env("XDG_CURRENT_DESKTOP") ?? "") + ":" + (Quickshell.env("XDG_SESSION_DESKTOP") ?? "")).toLowerCase()
 
     readonly property var allCompositors: [
         {
@@ -120,6 +121,9 @@ Singleton {
     BatchBinding {
         target: Mem.wm
         data: ({
+                bar_location: () => BarData.position,
+                bar_width: () => BarData.currentBarExclusiveSize,
+                terminal_opacity: () => Mem.env.TERMINAL_OPACITY,
                 rounding: () => Rounding.huge
             })
     }

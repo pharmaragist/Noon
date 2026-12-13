@@ -1,5 +1,5 @@
 require("core.fallback")
-require("core.variables")
+require("variables")
 require("colors")
 require("core.hacks")
 require("core.monitors")

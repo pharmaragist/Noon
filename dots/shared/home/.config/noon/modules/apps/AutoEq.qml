@@ -18,7 +18,7 @@ FloatingWindow {
     minimumSize: Qt.size(760, 580)
     maximumSize: Qt.size(760, 580)
     color: Colors.m3.m3surface
-    readonly property int mainRounding: Mem.hypr.rounding
+    readonly property int mainRounding: Mem.wm.rounding
 
     // Built once from /entries: [{name, prepared}] so typing only runs the
     // fuzzy pass, not a re-prepare of 6k strings.

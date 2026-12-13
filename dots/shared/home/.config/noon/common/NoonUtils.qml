@@ -237,10 +237,10 @@ Singleton {
 
     Process {
         id: commandLoader
-        running: Mem.ready && Mem.store.misc.systemCommands.length === 0
+        running: Mem.ready && Mem.store.misc.systemCommands.length < 2
         command: ["bash", "-c", "compgen -c | sort -u "]
         stdout: StdioCollector {
-            onStreamFinished: {
+            onStreamFinished: if (!!text && text.length > 0) {
                 const out = text.trim();
                 const all = out.split("\n");
                 Mem.store.misc.systemCommands = all;

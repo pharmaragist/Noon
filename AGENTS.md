@@ -67,7 +67,7 @@ Use `qs.common.widgets` (in `common/widgets/`) before reaching for raw QtQuick:
 
 ## Read-only state
 
-- `Mem.*` is read-only: `Mem.options`, `Mem.states`, `Mem.looks` (`mode`, `isBright`), `Mem.hypr`, `Mem.ready`. Never write to it; use `PluginFileView` for persistent data.
+- `Mem.*` is read-only: `Mem.options`, `Mem.states`, `Mem.looks` (`mode`, `isBright`), `Mem.wm`, `Mem.ready`. Never write to it; use `PluginFileView` for persistent data.
 
 ## Known rules of thumb
 

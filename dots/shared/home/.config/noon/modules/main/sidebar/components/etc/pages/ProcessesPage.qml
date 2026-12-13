@@ -2,14 +2,16 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
+import qs.common.utils
 import qs.services
-import Noon.Utils
 
 SidebarItemContainer {
     id: root
 
-    readonly property TaskManager manager: TaskManager {}
     readonly property var procs: manager.processes
+    TaskManager {
+        id:manager
+    }
 
     property string searchQuery: ""
     property bool expanded: false

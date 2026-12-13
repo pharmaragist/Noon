@@ -2,12 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
+import qs.common.utils
 import qs.services
 
 SidebarItemContainer {
     id: root
 
-    readonly property var res: ResourcesService.watcher.stats
+    readonly property var res: ResourcesService.stats
 
     ListModel {
         id: sectionsModel
@@ -17,7 +18,8 @@ SidebarItemContainer {
     Component.onCompleted: syncSections()
 
     function gb(bytes) {
-        return (bytes / 1073741824).toFixed(1);
+        if (bytes)
+            return (bytes / 1073741824).toFixed(1);
     }
 
     function item(label, value, text, subtitle = "") {

@@ -8,6 +8,7 @@ JsonAdapter {
     property string editor: "zed"
     property string file_manager: "stoa"
 
+    property string bar_location: "left"
     property string cursor_theme: "GoogleDot-White"
     property string font_main: "Gabarito"
     property string layout: "master"

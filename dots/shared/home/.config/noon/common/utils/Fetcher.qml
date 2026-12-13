@@ -18,7 +18,7 @@ Process {
         root.data = null;
         root.running = true;
     }
-
+    stdinEnabled: true
     stdout: StdioCollector {
         onStreamFinished: {
             const out = text.trim();

@@ -1,6 +1,8 @@
+
+-- Generated from Mem.wm
 -- Global Settings & Paths
 home = os.getenv("HOME")
-shell_path = home .. "/.config/noon"
+shell_path = "/home/pharmaracist/.config/noon"
 scriptsDir = shell_path .. "/scripts"
 shell_cmd = "qs -c " .. shell_path
 ipc = scriptsDir .. "/bin/npc call "
@@ -35,7 +37,7 @@ gaps_in = 5
 gaps_out = 5
 gaps_special = 50
 borders = 0
-rounding = 6
+rounding = 24
 rounding_power = 2
 layers_alpha = 0
 applications_opacity = 1
@@ -53,7 +55,7 @@ direction = vertical and "vertical" or "horizontal"
 external_monitor_mode = "1920x1080@75"
 float_apps = false
 bar_location = "left"
-bar_width = 50
+bar_width = 55
 smart_gaps = false
 
 -- Monitors

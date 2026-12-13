@@ -18,35 +18,15 @@ Singleton {
     readonly property var ai: aiView.data
     readonly property var todo: todoView.data
     readonly property var timers: timersView.data
-    readonly property var games: gamesView.data
     readonly property var colors: colorsView.data
     readonly property var beats: beatsView.data
     readonly property var pkgs: pkgsView.data
     readonly property var wm: wmView.data
-
-    readonly property var hypr: hyprView.variables
     readonly property var env: envView.data
 
-    function wmBindings(wmObj) {
-        const bindings = {};
-        if (!wmObj) return bindings;
-        for (const key of Object.keys(ObjectUtils.toPlainObject(wmObj)))
-            bindings[key] = () => root.wm?.[key];
-        return bindings;
-    }
 
     readonly property EnvManager envView: EnvManager {
         path: Paths.standard.home + "/.env"
-    }
-
-    readonly property HyprParser hyprView: HyprParser {
-        id: hyprParser
-        path: Paths.methods.trim(Paths.standard.config + "/hypr/core/variables.lua")
-
-        readonly property BatchBinding binds: BatchBinding {
-            target: hyprParser.variables
-            data: root.wmBindings(root.wm)
-        }
     }
 
     readonly property ConfigFileView optionsView: ConfigFileView {
@@ -64,13 +44,6 @@ Singleton {
         watchChanges: false
         fileName: "store"
         StoreSchema {}
-    }
-
-    readonly property ConfigFileView gamesView: ConfigFileView {
-        state: false
-        parentDir: "user/"
-        fileName: "games"
-        GamesSchema {}
     }
 
     readonly property ConfigFileView aiView: ConfigFileView {

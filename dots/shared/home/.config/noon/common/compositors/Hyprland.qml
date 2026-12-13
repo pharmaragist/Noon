@@ -50,45 +50,41 @@ AbstractCompositor {
 
     function mapMonitors() {
         return (Hyprland.monitors?.values ?? []).map(m => {
-                const o = Object.assign({}, m.lastIpcObject ?? {});
-                o.name = m.name ?? o.name ?? "";
-                o.focused = m.focused ?? o.focused ?? false;
-                o.active = o.focused;
-                o.activeWorkspace = root.makeWs(m.activeWorkspace ?? o.activeWorkspace);
-                return o;
-            });
+            const o = Object.assign({}, m.lastIpcObject ?? {});
+            o.name = m.name ?? o.name ?? "";
+            o.focused = m.focused ?? o.focused ?? false;
+            o.active = o.focused;
+            o.activeWorkspace = root.makeWs(m.activeWorkspace ?? o.activeWorkspace);
+            return o;
+        });
     }
 
     function mapWorkspaces() {
         const focusedId = Hyprland.focusedWorkspace?.id ?? -1;
-        const activeIds = new Set(
-            (Hyprland.monitors?.values ?? [])
-                .map(m => m.activeWorkspace?.id)
-                .filter(id => id !== undefined && id !== null)
-        );
+        const activeIds = new Set((Hyprland.monitors?.values ?? []).map(m => m.activeWorkspace?.id).filter(id => id !== undefined && id !== null));
 
         return (Hyprland.workspaces?.values ?? []).map(w => {
-                const o = Object.assign({}, w.lastIpcObject ?? {});
-                o.id = w.id ?? o.id;
-                o.name = w.name ?? o.name ?? String(o.id ?? "");
-                o.monitor = w.monitor?.name ?? o.monitor ?? "";
-                o.focused = w.focused ?? (o.id === focusedId);
-                o.active = w.active ?? activeIds.has(o.id);
-                return o;
-            });
+            const o = Object.assign({}, w.lastIpcObject ?? {});
+            o.id = w.id ?? o.id;
+            o.name = w.name ?? o.name ?? String(o.id ?? "");
+            o.monitor = w.monitor?.name ?? o.monitor ?? "";
+            o.focused = w.focused ?? (o.id === focusedId);
+            o.active = w.active ?? activeIds.has(o.id);
+            return o;
+        });
     }
 
     function mapWindows() {
         return (Hyprland.toplevels?.values ?? []).map(t => {
-                const o = Object.assign({}, t.lastIpcObject ?? {});
-                const address = String(o.address ?? "");
-                o.address = address.startsWith("0x") ? address : `0x${address}`;
-                o.class = o.class ?? t.wayland?.appId ?? "";
-                o.title = o.title ?? t.title ?? "";
-                o.focused = t.activated ?? o.focused ?? false;
-                o.urgent = t.urgent ?? o.urgent ?? false;
-                return o;
-            });
+            const o = Object.assign({}, t.lastIpcObject ?? {});
+            const address = String(o.address ?? "");
+            o.address = address.startsWith("0x") ? address : `0x${address}`;
+            o.class = o.class ?? t.wayland?.appId ?? "";
+            o.title = o.title ?? t.title ?? "";
+            o.focused = t.activated ?? o.focused ?? false;
+            o.urgent = t.urgent ?? o.urgent ?? false;
+            return o;
+        });
     }
 
     function mapByAddress(windows) {
@@ -128,14 +124,7 @@ AbstractCompositor {
             const name = event?.name ?? "";
             if (name === "activelayout" || name === "configreloaded") {
                 root.refreshKeyboardLayout();
-            } else if (
-                name === "workspace" ||
-                name === "workspacev2" ||
-                name === "focusedmon" ||
-                name === "focusedmonv2" ||
-                name === "activespecial" ||
-                name === "activespecialv2"
-            ) {
+            } else if (name === "workspace" || name === "workspacev2" || name === "focusedmon" || name === "focusedmonv2" || name === "activespecial" || name === "activespecialv2") {
                 Hyprland.refreshWorkspaces();
                 Hyprland.refreshMonitors();
             }
@@ -163,9 +152,7 @@ AbstractCompositor {
     function windowForToplevel(t) {
         if (!t?.HyprlandToplevel)
             return null;
-        return windowByAddress[`0x${t.HyprlandToplevel.address}`]
-            ?? root.windowList.find(w => w.class === t.appId && w.title === t.title)
-            ?? null;
+        return windowByAddress[`0x${t.HyprlandToplevel.address}`] ?? root.windowList.find(w => w.class === t.appId && w.title === t.title) ?? null;
     }
 
     function focusWindow(address) {
@@ -175,9 +162,7 @@ AbstractCompositor {
 
     function moveWindowToTag(address, tag) {
         if (address) {
-            Hyprland.dispatch(
-                `hl.dsp.window.move({ workspace = ${tag}, window = "address:${address}", silent = true })`
-            );
+            Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${tag}, window = "address:${address}", silent = true })`);
         }
     }
 
@@ -203,21 +188,11 @@ AbstractCompositor {
                 if (!keyboard)
                     return;
                 root.keyboardLayout = keyboard.active_keymap ?? "";
-                root.keyboardLayoutNames = String(keyboard.layout ?? "")
-                    .split(",")
-                    .map(name => name.trim())
-                    .filter(name => name.length > 0);
+                root.keyboardLayoutNames = String(keyboard.layout ?? "").split(",").map(name => name.trim()).filter(name => name.length > 0);
             }
         }
     }
-
-    BatchBinding {
-        target: Mem.hypr
-        data: ({
-                bar_location: () => BarData.position,
-                bar_width: () => BarData.currentBarExclusiveSize,
-                terminal_opacity: () => Mem.env.TERMINAL_OPACITY,
-                rounding: () => Rounding.huge
-            })
+    Bridges.Hyprland {
+        id: configGenerator
     }
 }

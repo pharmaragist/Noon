@@ -71,7 +71,7 @@ Item {
     }
     readonly property real bgParallaxX: {
         const mouseDelta = mouseOffset(mouseFactorX, effectiveMovableXSpace, mouseShare);
-        if (Mem.hypr?.vertical) {
+        if (Mem.wm?.vertical) {
             return calculateWidgetMargin() + mouseDelta;
         }
         const wsDelta = panOffset(parallaxFactor, effectiveMovableXSpace, wsShare);
@@ -79,7 +79,7 @@ Item {
     }
     readonly property real bgParallaxY: {
         const mouseDelta = mouseOffset(mouseFactorY, effectiveMovableYSpace, mouseShare);
-        if (Mem.hypr?.vertical) {
+        if (Mem.wm?.vertical) {
             const wsDelta = panOffset(parallaxFactor, effectiveMovableYSpace, wsShare);
             return wsDelta + mouseDelta;
         }

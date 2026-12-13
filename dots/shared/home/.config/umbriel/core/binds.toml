@@ -46,8 +46,7 @@
 
 # Window state & sizing
 "Super+Q" = { action = "window-close", repeat = false }
-"Super+S" = { action = "window-focus-switch-floating", repeat = false }
-"Super+Alt+S" = { action = "window-toggle-floating", repeat = false }
+"Super+Alt+Space" = { action = "window-toggle-floating", repeat = false }
 "Super+G" = { action = "column-toggle-tabbed", repeat = false }
 "Super+D" = { action = "window-toggle-maximize", repeat = false }
 "Super+F" = { action = "window-toggle-fullscreen", repeat = false }
@@ -184,3 +183,7 @@
 "XF86AudioMute" = { action = "spawn wpctl set-mute @DEFAULT_SINK@ toggle", allow_when_locked = true, repeat = false }
 "XF86MonBrightnessUp" = { action = "spawn npc call global inc_brightness || brightnessctl set +5%", allow_when_locked = true }
 "XF86MonBrightnessDown" = { action = "spawn npc call global dec_brightness || brightnessctl set 5%-", allow_when_locked = true }
+
+# Special
+"Super+Alt+S" = { action =  "window-move-to-scratchpad special" }
+"Super+S" = { action =  "scratchpad-toggle special" }

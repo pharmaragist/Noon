@@ -1,6 +1,33 @@
 [config]
 
 #IGNORE
+[templates.hyprland]
+input_path = '~/.config/matugen/templates/wm/hyprland.lua'
+output_path = '~/.config/hypr/colors.lua'
+
+#IGNORE
+[templates.niri]
+input_path = '~/.config/matugen/templates/wm/niri.kdl'
+output_path = '~/.config/niri/colors.kdl'
+post_hook = 'niri msg action load-config-file'
+
+#IGNORE
+[templates.umbriel]
+input_path = '~/.config/matugen/templates/wm/umbriel.toml'
+output_path = '~/.config/umbriel/colors.toml'
+
+#IGNORE
+[templates.mango]
+input_path = '~/.config/matugen/templates/wm/mango.toml'
+output_path = '~/.config/mango/colors.toml'
+post_hook = 'mmsg -d reload_config'
+
+#IGNORE
+[templates.hyprtoolkit]
+input_path = '~/.config/matugen/templates/wm/hyprtoolkit.conf'
+output_path = '~/.config/hypr/hyprtoolkit.conf'
+
+#IGNORE
 [templates.noon]
 input_path = '~/.config/matugen/templates/colors.json'
 output_path = '~/.noon/user/colors.json'
@@ -47,28 +74,6 @@ enabled = true
 input_path = '~/.config/matugen/templates/applications/nvim.lua'
 output_path = '~/.config/nvim/lua/noon/colors.lua'
 post_hook = 'pkill -SIGUSR1 nvim'
-
-[templates.hyprland]
-input_path = '~/.config/matugen/templates/hyprland/colors.lua'
-output_path = '~/.config/hypr/colors.lua'
-
-[templates.niri]
-input_path = '~/.config/matugen/templates/niri/colors.kdl'
-output_path = '~/.config/niri/colors.kdl'
-post_hook = 'niri msg action load-config-file'
-
-[templates.umbriel]
-input_path = '~/.config/matugen/templates/umbriel/colors.toml'
-output_path = '~/.config/umbriel/colors.toml'
-
-[templates.mango]
-input_path = '~/.config/matugen/templates/mango/colors.toml'
-output_path = '~/.config/mango/colors.toml'
-post_hook = 'mmsg -d reload_config'
-
-[templates.hyprtoolkit]
-input_path = '~/.config/matugen/templates/hyprland/hyprtoolkit.conf'
-output_path = '~/.config/hypr/hyprtoolkit.conf'
 
 [templates.gtk3]
 enabled = true
@@ -166,7 +171,6 @@ output_path = '~/.local/state/noon/user/generated/terminal/sequences.txt'
 post_hook = '~/.config/matugen/scripts/reload_terminal.sh'
 
 [templates.foot]
-enabled = false
 input_path = '~/.config/matugen/templates/applications/foot.ini'
 output_path = '~/.config/foot/colors.ini'
 post_hook = 'pkill -SIGUSR2 foot'

@@ -1,0 +1,31 @@
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 20);
+
+bar_width = 220;
+bar_height = 6;
+bar_x = Window.GetWidth() / 2 - bar_width / 2;
+bar_y = Window.GetHeight() * 0.78;
+
+track_img = Image.Blank(bar_width, bar_height);
+track_img.Fill(0.22, 0.22, 0.22, 1.0);
+track_sprite = Sprite(track_img);
+track_sprite.SetPosition(bar_x, bar_y, 1);
+
+fill_img = Image.Blank(bar_width, bar_height);
+fill_img.Fill(0.95, 0.95, 0.95, 1.0);
+fill_sprite = Sprite();
+fill_sprite.SetPosition(bar_x, bar_y, 2);
+
+fun progress_callback(duration, progress) {
+    w = Math.Int(bar_width * progress);
+    if (w < 1) w = 1;
+    scaled = fill_img.Scale(w, bar_height);
+    fill_sprite.SetImage(scaled);
+}
+
+Plymouth.SetBootProgressFunction(progress_callback);

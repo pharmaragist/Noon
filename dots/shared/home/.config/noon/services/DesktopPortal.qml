@@ -28,7 +28,7 @@ Singleton {
     function setCursor(name, size) {
         if (!name || !Mem.ready)
             return;
-        const value = String(size || Mem.hypr.cursor_size || 24);
+        const value = String(size || Mem.wm.cursor_size || 24);
         Mem.env.XCURSOR_THEME = name;
         NoonUtils.execDetached([...baseCmd, "cursor", name, value]);
         NoonUtils.execDetached(["hyprctl", "setcursor", name, value]);
@@ -42,15 +42,15 @@ Singleton {
     }
 
     Connections {
-        target: Mem.hypr
+        target: Mem.wm
         ignoreUnknownSignals: true
 
         function onCursor_themeChanged() {
-            root.setCursor(Mem.hypr.cursor_theme, Mem.hypr.cursor_size);
+            root.setCursor(Mem.wm.cursor_theme, Mem.wm.cursor_size);
         }
 
         function onCursor_sizeChanged() {
-            root.setCursor(Mem.hypr.cursor_theme, Mem.hypr.cursor_size);
+            root.setCursor(Mem.wm.cursor_theme, Mem.wm.cursor_size);
         }
     }
 

@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Noon.Utils
 
 import qs.common
 import qs.common.utils

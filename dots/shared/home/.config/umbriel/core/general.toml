@@ -38,9 +38,11 @@ new_toward_cursor = false
 enabled = false
 
 [overview]
-titles = true # Window title along the bottom of each card.
-close_buttons = true # Close button on each card.
+titles = true
+close_buttons = true
+background_blur = true
 
 [overview.spread]
 all_workspaces = true
 all_outputs = true
+# background_blur = true

@@ -69,7 +69,7 @@ FloatingWindow {
                 Layout.margins: Padding.normal
 
                 topRadius: Rounding.huge
-                bottomRadius: Mem.hypr.rounding - Padding.normal
+                bottomRadius: Mem.wm.rounding - Padding.normal
                 onCurveValuesChanged: Mem.options.appearance.animations.userCurve = this.curveValues
             }
         }

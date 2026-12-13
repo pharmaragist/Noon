@@ -15,7 +15,7 @@ background_blur = false
 
 [appearance]
 border_width = 0
-corner_radius = 6
+corner_radius = 12
 
 [appearance.blur]
 enabled = false

@@ -15,7 +15,7 @@ FloatingWindow {
     minimumSize: Qt.size(365, 425)
     maximumSize: Qt.size(365, 425)
     color: Colors.m3.m3surface
-    readonly property int mainRounding: Mem.hypr.rounding
+    readonly property int mainRounding: Mem.wm.rounding
     function dismiss() {
         root.destroy();
     }
