@@ -117,7 +117,7 @@ Singleton {
     }
 
     function playSound(sound, opts = {}) {
-        if (Mem.ready && Mem.options.desktop.behavior.sounds.enabled && !Mem.states.services.notifications.silent) {
+        if (Mem.ready && Mem.options.desktop.behavior.sounds.enabled && !Mem.options.desktop.behavior.sounds.enabled) {
             const name = (typeof sound === "function") ? sound() : sound;
             startPlayer(Object.assign({}, {
                 name: name,

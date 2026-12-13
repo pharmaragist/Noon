@@ -63,5 +63,9 @@ match = { app_id = ".*" }
 opacity = ${store.applications_opacity}
 blur = ${store.blur}
 tearing = ${store.allow_tearing}
+
+[include.optional]
+files = ["core/animations/${store.animation_style}.toml"]
+
 `
 }

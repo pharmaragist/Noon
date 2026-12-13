@@ -1,0 +1,49 @@
+desktop-color: "#000000"
+title-text: ""
+terminal-font: "NoonMono Regular 28"
+
++ image {
+    left = 6%
+    top = 100%-640
+    width = 520
+    height = 285
+    file = "logo.png"
+}
+
++ boot_menu {
+    left = 6%
+    top = 100%-310
+    width = 50%
+    height = 210
+    item_font = "NoonMono Regular 28"
+    item_color = "#555555"
+    selected_item_font = "NoonMono Regular 28"
+    selected_item_color = "#ffffff"
+    item_height = 48
+    item_padding = 8
+    item_spacing = 10
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+}
+
++ label {
+    left = 6%
+    top = 100%-70
+    width = 25%
+    align = "left"
+    id = "__timeout__"
+    text = "booting in %ds"
+    font = "NoonMono Regular 22"
+    color = "#444444"
+}
+
++ label {
+    left = 40%
+    top = 100%-70
+    width = 54%
+    align = "right"
+    text = "up/down: select  |  enter: boot  |  e: edit  |  c: console"
+    font = "NoonMono Regular 22"
+    color = "#444444"
+}

@@ -6,7 +6,7 @@ accent_primary = "{{colors.primary.default.hex}}"
 accent_secondary = "{{colors.secondary.default.hex}}"
 warning = "{{colors.tertiary.default.hex}}"
 error = "{{colors.error.default.hex}}"
-insert_hint = "{{colors.secondary_container.default.hex}}"
+insert_hint = "#{{colors.secondary_container.default.hex_stripped}}00" # transparent
 backdrop = "{{colors.scrim.default.hex}}"
 shadow = "#{{colors.shadow.default.hex_stripped}}70"
 

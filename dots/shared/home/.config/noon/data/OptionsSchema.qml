@@ -321,6 +321,7 @@ JsonAdapter {
 
         property JO behavior: JO {
             property bool watchChanges: false
+
             property JO sounds: JO {
                 property bool enabled: true
                 property real level: 0.85

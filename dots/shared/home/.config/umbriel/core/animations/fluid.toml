@@ -1,85 +1,31 @@
-[animation]
-enabled = true
-curve = "fluid_move"
-
 [animation.springs]
-fluid_open = { damping = 0.76, stiffness = 520 }
-fluid_close = { damping = 0.88, stiffness = 820 }
-fluid_move = { damping = 0.80, stiffness = 460 }
-fluid_resize = { damping = 0.82, stiffness = 540 }
-fluid_ws = { damping = 0.84, stiffness = 500 }
-fluid_ui = { damping = 0.86, stiffness = 620 }
+fluid = { damping = 0.85, stiffness = 500 }
+pop = { damping = 0.7, stiffness = 450 }
+soft = { damping = 0.9, stiffness = 450 }
+settle = { damping = 1, stiffness = 900 }
+
+[animation]
+curve = "fluid"
 
 [animation.windows_in]
-enabled = true
-style = "popin"
-scale = 0.72
-curve = "fluid_open"
+curve = "pop"
+scale = 0.6
 
 [animation.windows_out]
-enabled = true
-style = "popin"
-scale = 0.82
-curve = "fluid_close"
-
-[animation.windows_minimize]
-enabled = true
-scale = 0.35
-curve = "fluid_close"
-
-[animation.windows_move]
-enabled = true
-curve = "fluid_move"
-# effect = "squash"
+curve = "settle"
 
 [animation.windows_resize]
-enabled = true
-curve = "fluid_resize"
-
-[animation.windows_opacity]
-enabled = true
-curve = "fluid_ui"
+curve = "soft"
 
 [animation.workspaces]
-enabled = true
-style = "slide"
-# style = "reveal"
-# effect = "workspace_wipe"
-curve = "fluid_ws"
+curve = "soft"
 
 [animation.overview]
-enabled = true
-curve = "fluid_ws"
-workspace_curve = "fluid_ui"
-
-[animation.scratchpad]
-enabled = true
-curve = "fluid_ws"
-dim = 0.65
-blur = true
-
-[animation.dialogs]
-enabled = true
-curve = "fluid_ui"
-dim = 0.35
-
-[animation.border]
-enabled = true
-curve = "fluid_ui"
-
-[animation.dim_unfocused]
-enabled = true
-curve = "fluid_ui"
-dim = 0.08
-
-[animation.layers]
-enabled = false
+curve = "soft"
+workspace_curve = "fluid"
 
 [animation.windows_drag]
 physics = true
-stiffness = 38.0
-damping = 6.8
-coupling = 110.0
-pointer_response = 1.8
-max_displacement_px = 160.0
-settle_after_pause_s = 0.25
+stiffness = 30.0
+damping = 5.0
+coupling = 60.0
