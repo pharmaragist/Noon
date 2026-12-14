@@ -1,0 +1,40 @@
+/*
+   $ZED_FILE                - absolute path of active file
+   $ZED_FILENAME            - filename with extension
+   $ZED_STEM                - filename without extension
+   $ZED_DIRNAME             - parent directory of active file
+   $ZED_RELATIVE_FILE       - file path relative to worktree root
+   $ZED_RELATIVE_DIR        - directory relative to worktree root
+   $ZED_WORKTREE_ROOT       - absolute path to worktree root
+   $ZED_MAIN_GIT_WORKTREE   - main git worktree root
+   $ZED_ROW                 - cursor line
+   $ZED_COLUMN              - cursor column
+   $ZED_SELECTED_TEXT       - selected text
+   $ZED_SYMBOL              - breadcrumb symbol at cursor
+   $ZED_LANGUAGE            - active buffer language
+   $ZED_CUSTOM_RUST_PACKAGE - parent Rust crate name
+   $ZED_GIT_SHA             - full commit SHA
+   $ZED_GIT_SHA_SHORT       - short commit SHA
+   $ZED_GIT_REPOSITORY_NAME - selected repo name
+   $ZED_GIT_REPOSITORY_PATH - selected repo path
+   $ZED_GIT_REF             - clicked branch, tag, or ref
+ */
+
+[
+  {
+    "label": "htop",
+    "command": "htop",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success"
+  },
+  {
+    "label": "Debug Noon",
+    "command": "$HOME/.config/noon/scripts/bash/reload_shell.sh",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success"
+  }
+]

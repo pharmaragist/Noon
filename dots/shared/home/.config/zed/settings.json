@@ -1,4 +1,17 @@
 {
+  "tasks": {
+    "prefer_lsp": false
+  },
+  "default_dock_anchor": "expanded",
+  "markdown_preview": {
+    "font_family": "Google Sans Flex"
+  },
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+    "anthropic_retention": false
+  },
+  "default_open_behavior": "new_window",
   "edit_predictions": {
     "provider": "none"
   },
@@ -52,10 +65,18 @@
     "folds": false
   },
   "indent_guides": {
-      "enabled": false
+    "enabled": false
   },
   "inlay_hints": {
-    "enabled": false
+    "enabled": true
+  },
+  "hover_popover_enabled": true,
+  "show_completion_documentation": true,
+  "auto_signature_help": true,
+  "diagnostics": {
+    "inline": {
+      "enabled": true
+    }
   },
   "git": {
     "inline_blame": {
@@ -66,5 +87,61 @@
     "left_padding": 0.2,
     "right_padding": 0.2
   },
-  "hide_mouse": "on_typing_and_action"
+  "hide_mouse": "on_typing_and_action",
+  "lsp": {
+    "qml": {
+      "binary": {
+        "path": "/usr/lib64/qt6/bin/qmlls",
+        "arguments": ["-E"]
+      }
+    },
+    "clangd": {
+      "binary": {
+        "arguments": ["--background-index", "--clang-tidy"]
+      }
+    },
+    "json-language-server": {
+      "settings": {
+        "json": {
+          "validate": {
+            "enable": true
+          }
+        }
+      }
+    },
+    "vtsls": {
+      "settings": {
+        "typescript": {
+          "tsserver": {
+            "maxTsServerMemory": 8192
+          }
+        },
+        "javascript": {
+          "tsserver": {
+            "maxTsServerMemory": 8192
+          }
+        }
+      }
+    }
+  },
+  "languages": {
+    "QML": {
+      "language_servers": ["qml"]
+    },
+    "C++": {
+      "language_servers": ["clangd"]
+    },
+    "JSON": {
+      "language_servers": ["json-language-server"]
+    },
+    "JavaScript": {
+      "language_servers": ["vtsls", "..."]
+    },
+    "TypeScript": {
+      "language_servers": ["vtsls", "..."]
+    },
+    "TSX": {
+      "language_servers": ["vtsls", "..."]
+    }
+  }
 }
