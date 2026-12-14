@@ -1,0 +1,40 @@
+[
+  {
+      "context": "Workspace",
+      "bindings": {
+        "ctrl-`": "workspace::NewCenterTerminal",
+        "alt-z": "workspace::ToggleCenteredLayout",
+        "alt-f": "workspace::ToggleZoom"
+      }
+    },
+  {
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-`": "pane::CloseActiveItem",
+      "ctrl-n": null,
+      "ctrl-t": null
+    }
+  },
+  {
+    "bindings": {
+      "ctrl-shift-t": "editor::ToggleTabBar"
+    }
+  },
+  {
+    "bindings": {
+      "ctrl-?": "editor::ToggleIndentGuides"
+    }
+  },
+  {
+    "context": "Editor",
+    "bindings": {
+      "ctrl->": "editor::ToggleLineNumbers"
+    }
+  },
+  {
+    "context": "Editor",
+    "unbind": {
+      "ctrl-;": "editor::ToggleLineNumbers"
+    }
+  }
+]

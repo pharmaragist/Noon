@@ -1,32 +1,70 @@
-// Zed settings
-//
-// For information on how to configure Zed, see the Zed
-// documentation: https://zed.dev/docs/configuring-zed
-//
-// To see all of Zed's default settings without changing your
-// custom settings, run `zed: open default settings` from the
-// command palette (cmd-shift-p / ctrl-shift-p)
 {
-  "project_panel": {
-    "default_width": 243.0,
-    "dock": "left"
+  "edit_predictions": {
+    "provider": "none"
   },
-  "ui_font_family": ".SystemUIFont",
+  "disable_ai": true,
+  "cli_default_open_behavior": "existing_window",
+  "project_panel": {
+    "default_width": 400.0,
+    "dock": "right"
+  },
+  "ui_font_family": "ZedMono Nerd Font Mono",
   "icon_theme": {
     "mode": "system",
     "light": "Zed (Default)",
     "dark": "Zed (Default)"
   },
   "buffer_line_height": "standard",
-  "agent_buffer_font_size": 17.0,
-  "ui_font_weight": 500.0,
+  "ui_font_weight": 400.0,
   "buffer_font_weight": 400.0,
-  "buffer_font_family": "Iosevka",
-  "ui_font_size": 20.0,
-  "buffer_font_size": 26.0,
+  "buffer_font_family": "ZedMono Nerd Font Mono",
+  "ui_font_size": 24.0,
+  "buffer_font_size": 30.0,
   "theme": {
     "mode": "dark",
-    "light": "One Light",
-    "dark": "Noon"
-  }
+    "light": "Noon (High Contrast)",
+    "dark": "Noon (High Contrast)"
+  },
+  "status_bar": {
+    "experimental.show": false
+  },
+  "title_bar": {
+    "show": "never",
+    "button_layout": "platform_default"
+  },
+  "toolbar": {
+    "breadcrumbs": false,
+    "quick_actions": false
+  },
+  "tab_bar": {
+    "show": false
+  },
+  "scrollbar": {
+    "show": "never",
+    "cursors": false,
+    "git_diff": false,
+    "search_results": false
+  },
+  "gutter": {
+    "line_numbers": true,
+    "runnables": false,
+    "breakpoints": false,
+    "folds": false
+  },
+  "indent_guides": {
+      "enabled": false
+  },
+  "inlay_hints": {
+    "enabled": false
+  },
+  "git": {
+    "inline_blame": {
+      "enabled": false
+    }
+  },
+  "centered_layout": {
+    "left_padding": 0.2,
+    "right_padding": 0.2
+  },
+  "hide_mouse": "on_typing_and_action"
 }

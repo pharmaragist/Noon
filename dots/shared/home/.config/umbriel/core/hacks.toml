@@ -1,9 +1,0 @@
-[[scratchpad]]
-name = "special"
-modal = true
-sticky = true
-layout.mode = "master"
-
-# proportional_size = true
-# hide_when_empty =s true
-# capture_launches = false

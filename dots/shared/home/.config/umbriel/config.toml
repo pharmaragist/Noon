@@ -6,7 +6,7 @@ files = [
     "core/input.toml",
     "core/rules.toml",
     "core/general.toml",
-    "core/hacks.toml",
     "colors.toml",
+    "user.toml",
     "variables.toml"
 ]

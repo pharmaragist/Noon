@@ -1,0 +1,12 @@
+# MY Layout Preferences
+[[workspace]]
+index = 1
+layout.mode = "scrolling"
+
+[[workspace]]
+index = 2
+layout.mode = "master"
+
+[[scratchpad]]
+name = "special"
+layout.mode = "master"

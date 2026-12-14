@@ -12,10 +12,11 @@ size = 25
 [overview]
 zoom = 0.75
 background_blur = false
+shortcuts = false
 
 [appearance]
 border_width = 0
-corner_radius = 12
+corner_radius = 6
 
 [appearance.blur]
 enabled = false

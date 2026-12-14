@@ -28,6 +28,7 @@ size = ${store.cursor_size}
 [overview]
 zoom = ${store.overview_scale}
 background_blur = ${store.blur}
+shortcuts = false
 
 [appearance]
 border_width = ${store.borders}
