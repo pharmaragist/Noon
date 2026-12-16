@@ -1,0 +1,18 @@
+[
+  {
+    "label": "Debug Noon",
+    "command": "$HOME/.config/noon/scripts/bash/reload_shell.sh",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success"
+  },
+  {
+    "label": "Rust Ship",
+    "command": "cd $HOME/.config/noon/scripts/rust && cargo ship",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success"
+  }
+]

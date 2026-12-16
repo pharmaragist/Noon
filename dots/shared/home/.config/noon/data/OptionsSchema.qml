@@ -7,6 +7,7 @@ import Quickshell
 JsonAdapter {
     property JO appearance: JO {
         property real paddingScale: 1
+        property string preset: "Hugged"
 
         property JO animations: JO {
             property real scale: 1
@@ -214,6 +215,7 @@ JsonAdapter {
     property JO desktop: JO {
         property string screenCorners: "Top"
         property bool timerOverlayMode: true
+        property list<var> userPresets: []
         property list<string> customResolutions: []
         property bool enableFrame: false
 
@@ -360,6 +362,7 @@ JsonAdapter {
                 property bool barGroup: false
                 property bool outline: true
                 property int size: 50
+                property string maxModuleSize: "normal"
             }
         }
 
@@ -400,6 +403,7 @@ JsonAdapter {
             }
 
             property JO appearance: JO {
+                property string maxModuleSize: "normal"
                 property string style: "concave"
                 property string separatorsMode: "thin"
                 property bool useBg: true

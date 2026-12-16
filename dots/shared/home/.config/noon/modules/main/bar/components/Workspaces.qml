@@ -38,6 +38,8 @@ BarGroup {
     vertical: false
     implicitWidth: buttonsRow.implicitWidth + 2 * bgVPadding
     implicitHeight: buttonsRow.implicitHeight
+    color: active ? Colors.colLayer3 : Colors.colLayer2
+    radius: height / 2
 
     function xAt(i) {
         if (i <= 0)

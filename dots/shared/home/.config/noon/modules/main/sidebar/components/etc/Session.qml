@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
+import qs.services
 
 SidebarItemContainer {
     id: root
@@ -10,7 +11,7 @@ SidebarItemContainer {
         {
             "icon": "lock",
             "tooltip": qsTr("Lock"),
-            "command": "",
+            "action": () => SessionService.lock(),
             "c": Colors.colSecondary,
             "hc": Colors.colSecondaryHover,
             "i": Colors.colOnSecondary,
@@ -19,7 +20,7 @@ SidebarItemContainer {
         {
             "icon": "arrow_warm_up",
             "tooltip": qsTr("Reboot to UEFI"),
-            "command": "systemctl reboot --firmware-setup",
+            "action": () => SessionService.rebootToFirmware(),
             "c": Colors.colPrimary,
             "hc": Colors.colPrimaryHover,
             "i": Colors.colOnPrimary,
@@ -28,7 +29,7 @@ SidebarItemContainer {
         {
             "icon": "logout",
             "tooltip": qsTr("Logout"),
-            "command": "loginctl terminate-user ''",
+            "action": () => SessionService.logout(),
             "c": Colors.colPrimaryContainer,
             "hc": Colors.colPrimaryContainerHover,
             "i": Colors.colOnPrimaryContainer,
@@ -37,7 +38,7 @@ SidebarItemContainer {
         {
             "icon": "restart_alt",
             "tooltip": qsTr("Restart"),
-            "command": "reboot || loginctl reboot",
+            "action": () => SessionService.reboot(),
             "c": Colors.colSuccess,
             "hc": Colors.colSuccessHover,
             "i": Colors.colOnSuccess,
@@ -46,7 +47,7 @@ SidebarItemContainer {
         {
             "icon": "dark_mode",
             "tooltip": qsTr("Sleep"),
-            "command": "systemctl suspend || loginctl suspend",
+            "action": () => SessionService.suspend(),
             "c": Colors.colTertiary,
             "hc": Colors.colTertiaryHover,
             "i": Colors.colOnTertiary,
@@ -55,7 +56,7 @@ SidebarItemContainer {
         {
             "icon": "power_settings_new",
             "tooltip": qsTr("Shutdown"),
-            "command": "systemctl poweroff || loginctl poweroff",
+            "action": () => SessionService.powerOff(),
             "c": Colors.colError,
             "hc": Colors.colErrorHover,
             "i": Colors.colOnError,
@@ -87,7 +88,7 @@ SidebarItemContainer {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: modelData?.command === "" ? Ipc.call(["global", "lock"]) : NoonUtils.execDetached(modelData.command)
+                    onClicked: modelData.action()
                 }
             }
         }

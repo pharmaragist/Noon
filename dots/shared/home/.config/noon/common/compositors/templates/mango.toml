@@ -1,0 +1,40 @@
+[var]
+term = '${Mem.wm.terminal}'
+term_alt = '${Mem.wm.terminal_alt}'
+editor = '${Mem.wm.editor}'
+files = '${Mem.wm.file_manager}'
+browser = '${Mem.wm.browser}'
+browser_alt = '${Mem.wm.browser_alt}'
+shell_dir = '${Paths.shellDir}'
+scripts = '${Paths.shellDir}/scripts'
+ipc = '${ipc}'
+
+[global]
+gap_inner_horizontal = ${Mem.wm.gaps_in}
+gap_inner_vertical = ${Mem.wm.gaps_in}
+gap_outer_horizontal = ${Mem.wm.gaps_out}
+gap_outer_vertical = ${Mem.wm.gaps_out}
+border_px = ${Mem.wm.borders}
+border_radius = ${Mem.wm.rounding}
+focused_opacity = ${Mem.wm.applications_opacity}
+unfocused_opacity = ${Mem.wm.applications_opacity}
+shadows = ${Mem.wm.shadows ? 1 : 0}
+shadows_size = ${Mem.wm.shadows_range}
+shadows_blur = ${Mem.wm.shadows_power}
+blur = ${Mem.wm.blur ? 1 : 0}
+blur_layer = ${Mem.wm.blur ? 1 : 0}
+blur_optimized = ${Mem.wm.new_optimizations ? 1 : 0}
+blur_params_num_passes = ${Mem.wm.blur_passes}
+blur_params_radius = ${Mem.wm.blur_size}
+blur_params_noise = ${Mem.wm.noise / 100}
+zoom_initial_ratio = ${Mem.wm.animation_scale}
+zoom_end_ratio = ${Mem.wm.animation_scale}
+cursor_theme = '${Mem.wm.cursor_theme}'
+cursor_size = ${Mem.wm.cursor_size}
+allow_tearing = ${Mem.wm.allow_tearing ? 1 : 0}
+smart_gaps = ${Mem.wm.smart_gaps ? 1 : 0}
+source = ['./core/animations/${Mem.wm.animation_style}.toml']
+
+[[rule.tag_rule]]
+id = "*"
+layout_name = '${Mem.wm.layout}'

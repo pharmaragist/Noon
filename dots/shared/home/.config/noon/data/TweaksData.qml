@@ -14,6 +14,13 @@ QtObject {
             "shell": "Global",
             "items": [
                 {
+                    "icon": "palette",
+                    "name": "Preset",
+                    "type": "combobox",
+                    "values": root.appearancePresets.map(i => i.name),
+                    "key": "appearance.preset"
+                },
+                {
                     "icon": "animation",
                     "name": "Animation Curve",
                     "type": "combobox",
@@ -377,7 +384,7 @@ QtObject {
                     "icon": "expand_content",
                     "name": "Smart Gaps",
                     "store": "wm",
-                    "key": "smart_gaps",
+                    "key": "smart_gaps"
                 },
                 {
                     "icon": "expand_content",
@@ -992,7 +999,115 @@ QtObject {
             ]
         }
     ]
+    readonly property string currentPreset: Mem.options.appearance.preset
 
+    onCurrentPresetChanged: {
+        if (!currentPreset || currentPreset === null || !Mem.ready)
+            return;
+        const currentInfo = root.appearancePresets.find(i => i.name === currentPreset);
+
+        if (!currentInfo)
+            return;
+
+        for (const [keyString, value] of Object.entries(currentInfo.values)) {
+            const parts = keyString.split(".");
+            const prop = parts.pop();
+            const target = parts.reduce((obj, part) => obj[part], this);
+            if (target && prop in target) {
+                target[prop] = value;
+            }
+        }
+    }
+
+    readonly property var appearancePresets: [
+        {
+            name: "Zen",
+            values: {
+                "Mem.options.desktop.screenCorners": "Disabled",
+                "Mem.options.desktop.enableFrame": false,
+                "Mem.options.appearance.rounding.preset": "sharp",
+                "BarData.currentInfo.appearance.style": "sharp",
+                "BarData.currentInfo.appearance.outline": true,
+                "Mem.options.sidebar.appearance.style": "sharp",
+                "Mem.options.sidebar.navRail.style": "sharp",
+                "Mem.options.dock.appearance.style": "sharp",
+                "Mem.options.appearance.transparency.enabled": false,
+
+                // WM
+                "Mem.wm.borders": 0,
+                "Mem.wm.gaps_out": 2,
+                "Mem.wm.gaps_in": 2,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.animation_style": "snappy"
+            }
+        },
+        {
+            name: "Hugged",
+            values: {
+                "Mem.options.desktop.screenCorners": "Overlay",
+                "Mem.options.desktop.enableFrame": true,
+                "Mem.options.appearance.rounding.preset": "large",
+                "BarData.currentInfo.appearance.style": "concave",
+                "Mem.options.sidebar.appearance.style": "float",
+                "Mem.options.sidebar.navRail.style": "concave",
+                "Mem.options.dock.appearance.style": "concave",
+
+                // WM
+                "Mem.wm.borders": 1,
+                "Mem.wm.gaps_out": 12,
+                "Mem.wm.gaps_in": 6,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.animation_style": "bouncy"
+            }
+        },
+        {
+            name: "Float",
+            values: {
+                "Mem.options.desktop.screenCorners": "Overlay",
+                "Mem.options.desktop.enableFrame": false,
+                "Mem.options.appearance.rounding.preset": "normal",
+                "BarData.currentInfo.appearance.style": "float",
+                "Mem.options.sidebar.appearance.style": "float",
+                "Mem.options.sidebar.navRail.style": "float",
+                "Mem.options.dock.appearance.style": "float",
+
+                // WM
+                "Mem.wm.borders": 1,
+                "Mem.wm.gaps_out": 10,
+                "Mem.wm.gaps_in": 5,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.animation_style": "bouncy"
+            }
+        },
+        {
+            name: "Gaming",
+            values: {
+                "Mem.options.desktop.screenCorners": "Disabled",
+                "Mem.options.desktop.enableFrame": false,
+                "Mem.options.appearance.rounding.preset": "sharp",
+                "BarData.currentInfo.appearance.style": "sharp",
+                "BarData.currentInfo.appearance.outline": true,
+                "Mem.options.sidebar.appearance.style": "sharp",
+                "Mem.options.sidebar.navRail.style": "sharp",
+                "Mem.options.dock.appearance.style": "sharp",
+                "Mem.options.appearance.transparency.enabled": false,
+                "Mem.options.appearance.transparency.blur": false,
+
+                // WM
+                "Mem.wm.allow_tearing": true,
+                "Mem.wm.borders": 0,
+                "Mem.wm.gaps_out": 0,
+                "Mem.wm.gaps_in": 0,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.animation_style": "snappy"
+            }
+        },
+
+        ...Mem.options.desktop.userPresets]
     function expandBarKey(key) {
         return (BarData.isVertical ? "bar.vertical" : "bar.horizontal") + "." + key;
     }

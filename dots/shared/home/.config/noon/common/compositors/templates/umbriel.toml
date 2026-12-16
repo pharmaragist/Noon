@@ -1,0 +1,52 @@
+# Generated from Mem.wm
+
+[layout]
+mode = '${Mem.wm.layout}'
+gap = ${Mem.wm.gaps_out}
+
+[input.cursor]
+theme = '${Mem.wm.cursor_theme}'
+size = ${Mem.wm.cursor_size}
+
+[overview]
+zoom = ${Mem.wm.overview_scale}
+background_blur = ${Mem.wm.blur}
+shortcuts = false
+
+[appearance]
+border_width = ${Mem.wm.borders}
+corner_radius = ${Mem.wm.rounding}
+
+[appearance.blur]
+enabled = ${Mem.wm.blur}
+passes = ${Mem.wm.blur_passes}
+radius = ${Mem.wm.blur_size}
+noise = ${Mem.wm.noise / 100}
+optimized = ${Mem.wm.new_optimizations}
+
+[appearance.shadow]
+enabled = ${Mem.wm.shadows}
+softness = ${Mem.wm.shadows_range}
+
+[animation.windows_in]
+scale = ${Mem.wm.animation_scale}
+
+[animation.windows_out]
+scale = ${Mem.wm.animation_scale}
+
+[keybinds]
+"Super+T" = "spawn ${Mem.wm.terminal}"
+"Super+Return" = "spawn ${Mem.wm.terminal_alt}"
+"Super+C" = "spawn ${Mem.wm.editor} ${Paths.shellDir}"
+"Super+E" = "spawn ${Mem.wm.file_manager}"
+"Super+B" = "spawn ${Mem.wm.browser}"
+"Super+Shift+B" = "spawn ${Mem.wm.browser_alt}"
+
+[[window_rule]]
+match = { app_id = ".*" }
+opacity = ${Mem.wm.applications_opacity}
+blur = ${Mem.wm.blur}
+tearing = ${Mem.wm.allow_tearing}
+
+[include.optional]
+files = ["core/animations/${Mem.wm.animation_style}.toml"]

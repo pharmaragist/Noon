@@ -22,19 +22,19 @@
 
 [
   {
-    "label": "htop",
+    "label": "Metrics",
     "command": "htop",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always",
-    "hide": "on_success"
+    "hide": "on_success",
   },
   {
-    "label": "Debug Noon",
-    "command": "$HOME/.config/noon/scripts/bash/reload_shell.sh",
+    "label": "OpenCode",
+    "command": "opencode '$ZED_WORKTREE_ROOT'",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "always",
-    "hide": "on_success"
-  }
+    "hide": "on_success",
+  },
 ]

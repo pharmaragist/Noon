@@ -24,7 +24,11 @@ Singleton {
             protocol: "Hyprland",
             command: "Hyprland",
             icon: Paths.assets + "/icons/hyprland-symbolic.svg",
-            layouts: ["master", "dwindle", "scrolling", "monocole"]
+            layouts: ["master", "dwindle", "scrolling", "monocole"],
+            config: ({
+                    "source": "compositors/templates/hyprland.lua",
+                    "target": Paths.standard.config + "/hypr/variables.lua"
+                })
         },
         {
             name: "mango",
@@ -32,7 +36,11 @@ Singleton {
             protocol: "Mango",
             command: "mango",
             icon: Paths.assets + "/icons/mango-symbolic.svg",
-            layouts: ["master", "dwindle", "scroller", "monocole"]
+            layouts: ["master", "dwindle", "scroller", "monocole"],
+            config: ({
+                    "source": "compositors/templates/mango.toml",
+                    "target": Paths.standard.config + "/mango/variables.toml"
+                })
         },
         {
             name: "umbriel",
@@ -40,7 +48,11 @@ Singleton {
             protocol: "Umbriel",
             command: "umbriel",
             icon: Paths.assets + "/icons/umbriel-symbolic.svg",
-            layouts: ["scrolling", "dwindle", "master", "stacking"]
+            layouts: ["scrolling", "dwindle", "master", "stacking"],
+            config: ({
+                    "source": "compositors/templates/umbriel.toml",
+                    "target": Paths.standard.config + "/umbriel/variables.toml"
+                })
         },
         {
             name: "niri",
@@ -48,7 +60,11 @@ Singleton {
             protocol: "Niri",
             command: "niri",
             icon: Paths.assets + "/icons/niri-symbolic.svg",
-            layouts: null
+            layouts: null,
+            config: ({
+                    "source": "compositors/templates/niri.kdl",
+                    "target": Paths.standard.config + "/niri/variables.kdl"
+                })
         }
     ]
 
@@ -117,7 +133,11 @@ Singleton {
                 Globals.main.locked = true;
         }
     }
-
+    LiveConfigManager {
+        enabled: !!root.protocol && Mem.ready
+        source: root.currentInfo.config?.source ? Paths.methods.trim(Qt.resolvedUrl(root.currentInfo.config.source)) : ""
+        target: root.currentInfo.config?.target ?? ""
+    }
     BatchBinding {
         target: Mem.wm
         data: ({

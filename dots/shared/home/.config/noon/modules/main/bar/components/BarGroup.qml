@@ -13,10 +13,19 @@ StyledRect {
     property bool active: BarData.currentInfo.appearance.barGroup
     property color colBackground: Colors.colSurfaceContainer
     property string position: "top"
+    readonly property int defaultVerbositySize: _sizes[BarData.currentInfo.appearance.maxModuleSize]
     readonly property real padding: Padding.small
+    readonly property var _sizes: ({
+            "small": 100,
+            "normal": 150,
+            "large": 200,
+            "verylarge": 250,
+            "huge": 300
+        })
     color: active ? colBackground : "transparent"
     radius: Rounding.large
     clip: true
+    bouncy: false
     Layout.fillHeight: !vertical
     Layout.fillWidth: vertical
     Layout.topMargin: if (!vertical)
@@ -27,4 +36,8 @@ StyledRect {
         padding
     Layout.leftMargin: if (vertical)
         padding
+
+    function cap(size, max = this.defaultVerbositySize) {
+        return Math.min(size, max);
+    }
 }

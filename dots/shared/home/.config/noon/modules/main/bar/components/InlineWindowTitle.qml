@@ -1,36 +1,22 @@
-import qs.services
-import qs.common
-import qs.common.widgets
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Wayland
+import qs.common
+import qs.common.widgets
 
-StyledText {
-    id: title
-    property var bar
-    readonly property var monitor: Compositor.monitorFor(bar?.screen)
-    readonly property Toplevel activeWindow: ToplevelManager.activeToplevel
-
-    MouseArea {
-        id: mouse
+BarGroup {
+    id: root
+    readonly property var activeWindow: MonitorsInfo?.topLevel ?? null
+    implicitWidth: root.cap(title.implicitWidth, _sizes.large)
+    clip: false
+    enableAnimations: false
+    StyledText {
+        id: title
         anchors.fill: parent
-        hoverEnabled: true
-        onClicked: {
-            if (title.opacity > 0) {
-                title.opacity = 0;
-            } else {
-                title.opacity = 1;
-            }
-        }
+        truncate: true
+        leftPadding: Padding.large
+        rightPadding: Padding.large
+        font: Fonts.request("mono", "normal")
+        color: Colors.m3.m3onSurfaceVariant
+        text: root.activeWindow?.activated ? activeWindow?.title : ""
     }
-    Behavior on opacity {
-        Anim {}
-    }
-
-    opacity: 1
-    font: Fonts.request("spacedMono", "normal")
-    color: Colors.m3.m3onSurfaceVariant
-    text: activeWindow?.activated ? activeWindow?.appId : qsTr("Noon")
-    elide: Text.ElideLeft
-    Layout.alignment: Qt.AlignVCenter
 }

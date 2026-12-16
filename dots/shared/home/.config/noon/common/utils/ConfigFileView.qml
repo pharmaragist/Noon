@@ -32,6 +32,8 @@ FileView {
     }
 
     onAdapterUpdated: {
+        if (!root.loaded)
+            return;
         root.writeAdapter();
         contentChanged();
     }

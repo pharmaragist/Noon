@@ -6,7 +6,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.common.utils
 import qs.common
-import "bridges" as Bridges
 
 AbstractCompositor {
     id: root
@@ -572,9 +571,6 @@ AbstractCompositor {
         }
     }
 
-    Bridges.Niri {
-        id: mirror
-    }
 
     Timer {
         interval: 2000

@@ -1,9 +1,8 @@
-
 # Generated from Mem.wm
 
 [layout]
-mode = 'master'
-gap = 5
+mode = 'dwindle'
+gap = 12
 
 [input.cursor]
 theme = 'GoogleDot-White'
@@ -15,8 +14,8 @@ background_blur = false
 shortcuts = false
 
 [appearance]
-border_width = 0
-corner_radius = 6
+border_width = 1
+corner_radius = 36
 
 [appearance.blur]
 enabled = false
@@ -39,7 +38,7 @@ scale = 0.85
 "Super+T" = "spawn foot"
 "Super+Return" = "spawn kitty"
 "Super+C" = "spawn zed /home/pharmaracist/.config/noon"
-"Super+E" = "spawn stoa"
+"Super+E" = "spawn dolphin"
 "Super+B" = "spawn firefox"
 "Super+Shift+B" = "spawn hellium"
 
@@ -50,5 +49,4 @@ blur = false
 tearing = false
 
 [include.optional]
-files = ["core/animations/standard.toml"]
-
+files = ["core/animations/bouncy.toml"]

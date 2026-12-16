@@ -49,9 +49,9 @@ BarGroup {
         }
     }
 
-    // MediaPopup {
-    //     hoverTarget: listMouse
-    // }
+    MediaPopup {
+        hoverTarget: listMouse
+    }
 
     MouseArea {
         id: listMouse

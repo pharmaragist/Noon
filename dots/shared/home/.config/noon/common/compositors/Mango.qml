@@ -13,7 +13,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.common
 import qs.common.utils
-import "bridges" as Bridges
 
 AbstractCompositor {
     id: root
@@ -285,9 +284,6 @@ AbstractCompositor {
         }
     }
 
-    Bridges.Mango {
-        id: configGenerator
-    }
 
     Timer {
         interval: 2000

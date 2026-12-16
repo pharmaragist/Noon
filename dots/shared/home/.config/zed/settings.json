@@ -1,31 +1,31 @@
 {
+  "restore_on_startup": "launchpad",
   "tasks": {
-    "prefer_lsp": false
+    "prefer_lsp": false,
   },
-  "default_dock_anchor": "expanded",
   "markdown_preview": {
-    "font_family": "Google Sans Flex"
+    "font_family": "Google Sans Flex",
   },
   "telemetry": {
     "diagnostics": false,
     "metrics": false,
-    "anthropic_retention": false
+    "anthropic_retention": false,
   },
   "default_open_behavior": "new_window",
   "edit_predictions": {
-    "provider": "none"
+    "provider": "none",
   },
   "disable_ai": true,
   "cli_default_open_behavior": "existing_window",
   "project_panel": {
     "default_width": 400.0,
-    "dock": "right"
+    "dock": "right",
   },
   "ui_font_family": "ZedMono Nerd Font Mono",
   "icon_theme": {
     "mode": "system",
     "light": "Zed (Default)",
-    "dark": "Zed (Default)"
+    "dark": "Zed (Default)",
   },
   "buffer_line_height": "standard",
   "ui_font_weight": 400.0,
@@ -36,112 +36,120 @@
   "theme": {
     "mode": "dark",
     "light": "Noon (High Contrast)",
-    "dark": "Noon (High Contrast)"
+    "dark": "Noon",
   },
   "status_bar": {
-    "experimental.show": false
+    "experimental.show": false,
   },
   "title_bar": {
     "show": "never",
-    "button_layout": "platform_default"
+    "button_layout": "platform_default",
   },
   "toolbar": {
     "breadcrumbs": false,
-    "quick_actions": false
+    "quick_actions": false,
   },
   "tab_bar": {
-    "show": false
+    "show": true,
   },
   "scrollbar": {
     "show": "never",
     "cursors": false,
     "git_diff": false,
-    "search_results": false
+    "search_results": false,
   },
   "gutter": {
     "line_numbers": true,
     "runnables": false,
     "breakpoints": false,
-    "folds": false
+    "folds": false,
   },
   "indent_guides": {
-    "enabled": false
+    "enabled": false,
   },
   "inlay_hints": {
-    "enabled": true
+    "enabled": true,
   },
   "hover_popover_enabled": true,
   "show_completion_documentation": true,
   "auto_signature_help": true,
   "diagnostics": {
     "inline": {
-      "enabled": true
-    }
+      "enabled": true,
+    },
   },
   "git": {
     "inline_blame": {
-      "enabled": false
-    }
+      "enabled": false,
+    },
   },
   "centered_layout": {
     "left_padding": 0.2,
-    "right_padding": 0.2
+    "right_padding": 0.2,
   },
   "hide_mouse": "on_typing_and_action",
   "lsp": {
     "qml": {
       "binary": {
         "path": "/usr/lib64/qt6/bin/qmlls",
-        "arguments": ["-E"]
-      }
+        "arguments": ["-E"],
+      },
     },
     "clangd": {
       "binary": {
-        "arguments": ["--background-index", "--clang-tidy"]
-      }
+        "arguments": ["--background-index", "--clang-tidy"],
+      },
     },
     "json-language-server": {
       "settings": {
         "json": {
           "validate": {
-            "enable": true
-          }
-        }
-      }
+            "enable": true,
+          },
+        },
+      },
     },
     "vtsls": {
       "settings": {
         "typescript": {
           "tsserver": {
-            "maxTsServerMemory": 8192
-          }
+            "maxTsServerMemory": 8192,
+          },
         },
         "javascript": {
           "tsserver": {
-            "maxTsServerMemory": 8192
-          }
-        }
-      }
-    }
+            "maxTsServerMemory": 8192,
+          },
+        },
+      },
+    },
   },
   "languages": {
+    "Markdown": {
+      "soft_wrap": "preferred_line_length",
+      "preferred_line_length": 88,
+      "tab_size": 2,
+      "remove_trailing_whitespace_on_save": false,
+      "format_on_save": "off",
+      "language_servers": ["marksman", "..."],
+    },
     "QML": {
-      "language_servers": ["qml"]
+      "language_servers": ["qml"],
+      "formatter": {
+        "external": {
+          "command": "/usr/lib64/qt6/bin/qmlformat",
+          "arguments": ["{buffer_path}"],
+        },
+      },
     },
     "C++": {
-      "language_servers": ["clangd"]
+      "language_servers": ["clangd", "..."],
     },
     "JSON": {
-      "language_servers": ["json-language-server"]
+      "language_servers": ["json-language-server", "..."],
     },
-    "JavaScript": {
-      "language_servers": ["vtsls", "..."]
+    "JSONC": {
+      "language_servers": ["json-language-server", "..."],
     },
-    "TypeScript": {
-      "language_servers": ["vtsls", "..."]
-    },
-    "TSX": {
-      "language_servers": ["vtsls", "..."]
-    }
-  }
+  },
 }

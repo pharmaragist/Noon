@@ -10,12 +10,12 @@ BarGroup {
     id: root
 
     property bool expanded: true
-    implicitWidth: rowLayout.implicitWidth + Padding.huge
+    implicitWidth: cap(rowLayout.implicitWidth)
 
     RowLayout {
         id: rowLayout
         spacing: Padding.small
-        anchors.centerIn: parent
+        anchors.fill: parent
 
         Item {
             width: 24
@@ -45,7 +45,6 @@ BarGroup {
             truncate: true
             color: Colors.colOnLayer1
             Layout.fillWidth: true
-            Layout.maximumWidth: 200
             horizontalAlignment: Text.AlignHCenter
             text: MediaPlayerService.title
         }

@@ -14,7 +14,7 @@ Singleton {
     readonly property bool ignoreVariableSpecs: Mem.options.appearance.font.ignoreSpecs
 
     readonly property QtObject family: QtObject {
-        property string main: "Google Sans Flex"
+        property string main: Mem.wm.font_main ?? "Google Sans Flex"
         property string monospace: "Iosevka"
         property string display: "Climate Crisis"
         property string emoji: "Noto Color Emoji"

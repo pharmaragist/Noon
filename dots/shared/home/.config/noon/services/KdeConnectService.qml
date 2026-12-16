@@ -1,8 +1,9 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
 import Qt.labs.platform
+import Quickshell
+import Noon.DBus
 
 import qs.common
 import qs.common.utils
@@ -12,18 +13,15 @@ import qs.common.functions
 Singleton {
     id: root
 
-    readonly property int selectedDeviceIndex: Mem.states.services.kdeconnect.selectedDeviceIndex ?? 0
-    readonly property var devices: store.connectedDevices
     readonly property var store: Mem.states.services.kdeconnect
-    readonly property var selectedDeviceName: store.connectedDevices[selectedDeviceIndex]?.name ?? ""
-    readonly property int selectedDeviceId: store.connectedDevices[selectedDeviceIndex]?.id ?? -1
-    readonly property list<string> baseCmd: ["kdeconnect-cli", "--device"]
+    readonly property int selectedDeviceIndex: store.selectedDeviceIndex ?? 0
+    readonly property var devices: store.connectedDevices
+    readonly property string selectedDeviceName: store.connectedDevices[selectedDeviceIndex]?.name ?? ""
+    readonly property var selectedDeviceId: store.connectedDevices[selectedDeviceIndex]?.id ?? -1
+    readonly property bool available: daemon.available
+    property var batteries: ({})
 
-    function _cmdD(id, ...args) {
-        const cmd = [...baseCmd, id, ...args];
-        NoonUtils.execDetached(cmd);
-        console.log(cmd);
-    }
+    readonly property string basePath: "/modules/kdeconnect"
 
     function spitErr(msg, stat = "error") {
         NoonUtils.toast({
@@ -35,22 +33,38 @@ Singleton {
         });
     }
 
-    function _cmd(id, ...args) {
-        mainProc.running = false;
-        mainProc.command = [...baseCmd, id, ...args];
-        mainProc.running = true;
+    function _pluginCall(id, plugin, method, args = [], onSuccess = undefined) {
+        if (!id || id === -1)
+            return;
+        daemon.callAt(
+            `${basePath}/devices/${id}/${plugin}`,
+            `org.kde.kdeconnect.device.${plugin}`,
+            method,
+            args,
+            onSuccess,
+            (_, err) => root.spitErr(err)
+        );
+    }
+
+    function getDevices() {
+        if (!daemon.available)
+            return;
+        daemon.call("deviceNames", [true, true], names => {
+            root.store.connectedDevices = Object.entries(names).map(([id, name]) => ({ id, name }));
+        });
     }
 
     function sendFiles(id, files) {
-        if (!files)
+        if (!files || !id || id === -1)
             return;
 
         const rawList = Array.from(files);
         const deviceName = root.devices.find(d => d.id === id)?.name ?? "";
 
         for (const file of rawList) {
-            const cleanPath = Paths.methods.trim(file);
-            _cmdD(id, "--share", cleanPath);
+            const raw = file.toString();
+            const url = raw.startsWith("file://") ? raw : "file://" + Paths.methods.trim(raw);
+            _pluginCall(id, "share", "shareUrl", [url]);
         }
 
         NoonUtils.toast({
@@ -61,41 +75,49 @@ Singleton {
         });
     }
 
-    function getDevices() {
-        if (!devicesFetcher.running)
-            devicesFetcher.running = true;
+    function toggle() {
+        if (!available)
+            return;
+        if (devices.length > 1)
+            store.selectedDeviceIndex = (selectedDeviceIndex + 1) % devices.length;
+        else
+            getDevices();
     }
 
     function shareFiles(id) {
-        if (!id)
+        if (!id || id === -1)
             return;
         filePickerDialog.device = id;
         filePickerDialog.open();
     }
 
     function ringDevice(id) {
-        if (id)
-            _cmdD(id, ["--ring"]);
+        _pluginCall(id, "findmyphone", "ring");
     }
 
     function sendClipboard(id) {
-        if (id)
-            _cmdD(id, ["--send-clipboard"]);
+        _pluginCall(id, "clipboard", "sendClipboard");
     }
 
-    Process {
-        id: devicesFetcher
-        command: ["kdeconnect-cli", "--list-devices", "--id-name-only"]
-        stdout: SplitParser {
-            onRead: line => {
-                var devices = [];
-                const parts = line.trim().split(' ');
-                devices.push({
-                    id: parts[0],
-                    name: parts[1]
-                });
-                root.store.connectedDevices = devices;
-            }
+    DBusProxy {
+        id: daemon
+        service: "org.kde.kdeconnect"
+        path: root.basePath
+        iface: "org.kde.kdeconnect.daemon"
+        onSignalReceived: root.getDevices()
+        onAvailableChanged: available ? root.getDevices() : root.store.connectedDevices = []
+    }
+
+    Instantiator {
+        model: root.devices
+        delegate: DBusProxy {
+            required property var modelData
+            service: daemon.service
+            path: `${root.basePath}/devices/${modelData.id}/battery`
+            iface: "org.kde.kdeconnect.device.battery"
+            watchProperties: true
+            onSignalReceived: refreshProperties()
+            onPropsChanged: root.batteries = Object.assign({}, root.batteries, { [modelData.id]: props })
         }
     }
 
@@ -112,6 +134,5 @@ Singleton {
             }
             root.sendFiles(device, filePickerDialog.files);
         }
-        onRejected: console.log("File selection canceled")
     }
 }

@@ -18,6 +18,7 @@ Singleton {
     readonly property int full: 999
 
     readonly property var presets: {
+        "sharp": 0,
         "tiny": 0.25,
         "small": 0.5,
         "normal": 1.0,

@@ -14,6 +14,8 @@ Singleton {
     property bool deload: false
     property real clockAspect: 0
     readonly property bool superHeld: false // superHeldShortcut.pressed
+
+    readonly property var dbus: DBusService
     readonly property var topLevel: ToplevelManager.activeToplevel
     readonly property var exclusions: Exclusions
 

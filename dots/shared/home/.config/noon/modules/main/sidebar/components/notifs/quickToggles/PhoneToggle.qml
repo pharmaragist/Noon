@@ -8,6 +8,7 @@ QuickToggleButton {
     buttonName: KdeConnectService?.selectedDeviceName || "Offline"
     dialogName: "Phone"
     buttonSubtext: KdeConnectService?.selectedDeviceStatus || "No Reachable Devices"
-    toggled: KdeConnectService?.selectedDeviceName.length > 0
+    toggled: (KdeConnectService?.selectedDeviceName.length ?? 0) > 0
+    enabled: KdeConnectService?.available ?? false
     buttonIcon: toggled ? "phonelink" : "phonelink_off"
 }

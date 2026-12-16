@@ -31,6 +31,7 @@ Singleton {
 
     readonly property ConfigFileView optionsView: ConfigFileView {
         state: false
+        parentDir: "user/"
         fileName: "options"
         OptionsSchema {}
     }

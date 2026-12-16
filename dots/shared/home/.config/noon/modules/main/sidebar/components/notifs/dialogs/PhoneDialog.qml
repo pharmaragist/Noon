@@ -34,6 +34,7 @@ BottomDialog {
 
             DialogButton {
                 buttonText: qsTr("Refresh")
+                enabled: KdeConnectService.available
                 onClicked: KdeConnectService.getDevices()
             }
 
@@ -43,6 +44,7 @@ BottomDialog {
             }
         }
     }
+
     component DeviceItem: StyledRect {
         id: root
         required property var modelData
@@ -50,6 +52,9 @@ BottomDialog {
 
         property var list
         readonly property var device: modelData
+        readonly property var battery: KdeConnectService.batteries[device.id] ?? null
+        readonly property bool hasBattery: (battery?.charge ?? -1) >= 0
+
         topRadius: index === 0 ? Rounding.huge : Rounding.tiny
         bottomRadius: index === list.count - 1 ? Rounding.huge : Rounding.tiny
 
@@ -58,6 +63,7 @@ BottomDialog {
 
         implicitHeight: 140
         color: Colors.colLayer3
+
         Symbol {
             z: 999
             anchors.top: parent.top
@@ -67,11 +73,13 @@ BottomDialog {
             iconSize: 24
             visible: Mem.states.services.kdeconnect.selectedDeviceIndex === root.index
         }
+
         MouseArea {
             anchors.fill: parent
             propagateComposedEvents: true
             onClicked: Mem.states.services.kdeconnect.selectedDeviceIndex = root.index
         }
+
         ButtonGroup {
             anchors.bottom: parent.bottom
             anchors.right: parent.right
@@ -121,7 +129,7 @@ BottomDialog {
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignLeft
-                spacing: 0
+                spacing: Padding.tiny
 
                 StyledText {
                     text: device.name
@@ -129,6 +137,25 @@ BottomDialog {
                     color: Colors.colOnLayer2
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignLeft
+                }
+
+                RowLayout {
+                    spacing: Padding.tiny
+                    visible: root.hasBattery
+
+                    Symbol {
+                        icon: root.battery?.isCharging ? "battery_charging_full" : "battery_std"
+                        iconSize: 16
+                        color: Colors.colSubtext
+                    }
+
+                    StyledText {
+                        text: root.battery?.isCharging
+                            ? `${root.battery.charge}% · Charging`
+                            : `${root.battery?.charge ?? 0}%`
+                        font: Fonts.request("main", Fonts.sizes.small)
+                        color: Colors.colSubtext
+                    }
                 }
             }
         }

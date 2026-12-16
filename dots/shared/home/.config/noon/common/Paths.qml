@@ -83,6 +83,7 @@ Singleton {
         readonly property string dir2json: bin + "/dir2json"
         readonly property string resources: bin + "/resources"
         readonly property string taskManager: bin + "/taskmgr"
+        readonly property string globalMenuBridge: bin + "/global_menu_bridge"
 
         // Python
         readonly property string rembg: python + "/bg_remover.py"

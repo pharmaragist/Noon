@@ -1,0 +1,65 @@
+layout {
+    gaps ${Mem.wm.gaps_out}
+
+    border {
+        ${Mem.wm.borders > 0 ? "on" : "off"}
+        width ${Mem.wm.borders}
+    }
+
+    shadow {
+        ${Mem.wm.shadows ? "on" : "off"}
+        softness ${Mem.wm.shadows_range}
+        spread ${Mem.wm.shadows_power}
+        offset x=0 y=5
+    }
+}
+
+cursor {
+    xcursor-theme "${Mem.wm.cursor_theme}"
+    xcursor-size ${Mem.wm.cursor_size}
+    hide-when-typing
+    hide-after-inactive-ms 3000
+}
+
+overview {
+    zoom ${Mem.wm.animation_scale}
+
+    workspace-shadow {
+        ${Mem.wm.shadows ? "on" : "off"}
+        softness ${Mem.wm.shadows_range}
+        spread ${Mem.wm.shadows_power}
+        offset x=0 y=10
+    }
+}
+
+blur {
+    ${Mem.wm.blur ? "on" : "off"}
+    passes ${Mem.wm.blur_passes}
+    offset ${Mem.wm.blur_size}
+    noise ${Mem.wm.noise / 100}
+}
+
+binds {
+    Super+T { spawn-sh r#"${Mem.wm.terminal}"#; }
+    Super+C { spawn-sh r#"${Mem.wm.editor} ${Paths.shellDir}"#; }
+    Super+Return { spawn-sh r#"${Mem.wm.terminal_alt}"#; }
+    Super+E { spawn-sh r#"${Mem.wm.file_manager}"#; }
+    Super+B { spawn-sh r#"${Mem.wm.browser}"#; }
+    Super+Shift+B { spawn-sh r#"${Mem.wm.browser_alt}"#; }
+    Ctrl+Shift+Escape {
+        spawn-sh r#"${Paths.shellDir}/scripts/bin/npc call ${Mem.wm.task_manager}"#;
+    }
+    Ctrl+Super+Shift+Escape { spawn-sh r#"${Mem.wm.task_manager_alt}"#; }
+}
+
+window-rule {
+    match app-id="^.*"
+    geometry-corner-radius ${Mem.wm.rounding}
+    clip-to-geometry true
+    background-effect {
+        blur ${Mem.wm.blur}
+        noise ${Mem.wm.noise / 100}
+        xray ${Mem.wm.xray}
+    }
+}
+include "core/animations/${TextUtils.shellSingleQuoteEscape(Mem.wm.animation_style)}.kdl"

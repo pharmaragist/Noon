@@ -16,7 +16,6 @@ import Quickshell.Io
 import qs.data
 import qs.common
 import qs.common.utils
-import "bridges" as Bridges
 
 AbstractCompositor {
     id: root
@@ -191,8 +190,5 @@ AbstractCompositor {
                 root.keyboardLayoutNames = String(keyboard.layout ?? "").split(",").map(name => name.trim()).filter(name => name.length > 0);
             }
         }
-    }
-    Bridges.Hyprland {
-        id: configGenerator
     }
 }
