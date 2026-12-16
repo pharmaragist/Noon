@@ -2,7 +2,7 @@
 
 [layout]
 mode = 'dwindle'
-gap = 12
+gap = 0
 
 [input.cursor]
 theme = 'GoogleDot-White'
@@ -14,8 +14,8 @@ background_blur = false
 shortcuts = false
 
 [appearance]
-border_width = 1
-corner_radius = 36
+border_width = 0
+corner_radius = 0
 
 [appearance.blur]
 enabled = false
@@ -46,7 +46,7 @@ scale = 0.85
 match = { app_id = ".*" }
 opacity = 1
 blur = false
-tearing = false
+tearing = true
 
 [include.optional]
-files = ["core/animations/bouncy.toml"]
+files = ["core/animations/snappy.toml"]

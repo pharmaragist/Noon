@@ -999,22 +999,33 @@ QtObject {
             ]
         }
     ]
-    readonly property string currentPreset: Mem.options.appearance.preset
 
-    onCurrentPresetChanged: {
-        if (!currentPreset || currentPreset === null || !Mem.ready)
-            return;
-        const currentInfo = root.appearancePresets.find(i => i.name === currentPreset);
+    readonly property Connections presetBinder: Connections {
+        enabled: Mem.ready
+        target: Mem.options.appearance
 
-        if (!currentInfo)
-            return;
+        function onPresetChanged() {
+            const current = Mem.options.appearance.preset;
+            if (!current)
+                return;
 
-        for (const [keyString, value] of Object.entries(currentInfo.values)) {
-            const parts = keyString.split(".");
-            const prop = parts.pop();
-            const target = parts.reduce((obj, part) => obj[part], this);
-            if (target && prop in target) {
-                target[prop] = value;
+            const all = root.appearancePresets;
+            const baseInfo = all.find(i => i.name === current);
+            if (!baseInfo)
+                return;
+
+            const parentInfo = baseInfo.extend ? all.find(i => i.name === baseInfo.extend) : null;
+            const values = Object.assign({}, parentInfo?.values, baseInfo.values);
+
+            for (const [keyString, value] of Object.entries(values)) {
+                const lastDot = keyString.lastIndexOf(".");
+                if (lastDot === -1)
+                    continue;
+                const target = eval(keyString.slice(0, lastDot));
+                const prop = keyString.slice(lastDot + 1);
+                if (target !== undefined && target !== null) {
+                    target[prop] = value;
+                }
             }
         }
     }
@@ -1084,18 +1095,8 @@ QtObject {
         },
         {
             name: "Gaming",
+            extend: "Zen",
             values: {
-                "Mem.options.desktop.screenCorners": "Disabled",
-                "Mem.options.desktop.enableFrame": false,
-                "Mem.options.appearance.rounding.preset": "sharp",
-                "BarData.currentInfo.appearance.style": "sharp",
-                "BarData.currentInfo.appearance.outline": true,
-                "Mem.options.sidebar.appearance.style": "sharp",
-                "Mem.options.sidebar.navRail.style": "sharp",
-                "Mem.options.dock.appearance.style": "sharp",
-                "Mem.options.appearance.transparency.enabled": false,
-                "Mem.options.appearance.transparency.blur": false,
-
                 // WM
                 "Mem.wm.allow_tearing": true,
                 "Mem.wm.borders": 0,
@@ -1106,7 +1107,6 @@ QtObject {
                 "Mem.wm.animation_style": "snappy"
             }
         },
-
         ...Mem.options.desktop.userPresets]
     function expandBarKey(key) {
         return (BarData.isVertical ? "bar.vertical" : "bar.horizontal") + "." + key;
