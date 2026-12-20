@@ -221,7 +221,6 @@ JsonAdapter {
         property string screenCorners: "Top"
         property bool timerOverlayMode: true
         property list<string> customResolutions: []
-        property bool enableFrame: false
 
         property JO branding: JO {
             property string logo: "symbol"
@@ -337,9 +336,7 @@ JsonAdapter {
             name: "Zen",
             description: "Sharp corners, opaque surfaces, minimal gaps, snappy motion",
             values: {
-                "Mem.options.beam.appearance.animationDuration": 0,
                 "Mem.options.desktop.screenCorners": "Disabled",
-                "Mem.options.desktop.enableFrame": false,
                 "Mem.options.appearance.rounding.preset": "sharp",
                 "BarData.currentInfo.appearance.style": "sharp",
                 "BarData.currentInfo.appearance.outline": true,
@@ -361,15 +358,14 @@ JsonAdapter {
         },
         {
             name: "Hugged",
-            description: "Framed screen, concave bar, large rounding, generous gaps, bouncy motion",
+            description: "Framed screen, bulge bar, large rounding, generous gaps, bouncy motion",
             values: {
                 "Mem.options.desktop.screenCorners": "Overlay",
-                "Mem.options.desktop.enableFrame": true,
                 "Mem.options.appearance.rounding.preset": "large",
-                "BarData.currentInfo.appearance.style": "concave",
+                "BarData.currentInfo.appearance.style": "bulge",
                 "Mem.options.sidebar.appearance.style": "float",
-                "Mem.options.sidebar.navRail.style": "concave",
-                "Mem.options.beam.appearance.style": "concave",
+                "Mem.options.sidebar.navRail.style": "bulge",
+                "Mem.options.beam.appearance.style": "bulge",
                 "Mem.wm.borders": 1,
                 "Mem.wm.gaps_out": 12,
                 "Mem.wm.gaps_in": 6,
@@ -385,7 +381,6 @@ JsonAdapter {
             description: "Floating bar and rail, balanced rounding, medium gaps, bouncy motion",
             values: {
                 "Mem.options.desktop.screenCorners": "Overlay",
-                "Mem.options.desktop.enableFrame": false,
                 "Mem.options.appearance.rounding.preset": "normal",
                 "BarData.currentInfo.appearance.style": "float",
                 "Mem.options.sidebar.appearance.style": "float",
@@ -442,12 +437,9 @@ JsonAdapter {
             }
 
             property JO appearance: JO {
-                property string style: "concave"
                 property string separatorsMode: "thin"
                 property bool enableSeparators: true
-                property bool useBg: true
                 property bool barGroup: false
-                property bool outline: true
                 property int size: 50
                 property string maxModuleSize: "normal"
             }
@@ -491,17 +483,13 @@ JsonAdapter {
 
             property JO appearance: JO {
                 property string maxModuleSize: "normal"
-                property string style: "concave"
                 property string separatorsMode: "thin"
-                property bool useBg: true
                 property bool barGroup: false
-                property bool outline: true
                 property int size: 50
             }
         }
 
         property JO behavior: JO {
-            property bool autoHide: false
             property bool showOnAll: true
             property bool enableVisualizer: false
         }

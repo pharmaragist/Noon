@@ -10,6 +10,7 @@ QtObject {
     property bool active: false
     property int closeDelay: 0
     property string side: "right"
+    property string morphGroup: ""
     property real pos: NaN
     property real length: 200
     property real depth: 100
@@ -29,8 +30,8 @@ QtObject {
     property var blobHover: null
     default property Item content: loader.item
     readonly property bool horiz: side === "top" || side === "bottom"
-    readonly property bool isOpen: blob?.open ?? false
-    readonly property bool shown: blob ? (blob.open || blob.e > 0) : false
+    readonly property bool isOpen: (blob?.open ?? false) && (!morphGroup || ownsSlot())
+    readonly property bool shown: blob ? ((blob.open || blob.e > 0) && (!morphGroup || ownsSlot())) : false
     readonly property var panel: {
         const b = Exclusions.borders;
         if (b?.addBlob)
@@ -44,38 +45,109 @@ QtObject {
     signal hidden
     signal dismissed
 
-    function open() {
-        if (!panel || !content)
-            return;
-        if (!blob) {
-            blob = panel.addBlob({
+    function slotKey() {
+        const scr = panel?.screen?.name ?? "default";
+        return scr + ":" + side + ":" + morphGroup;
+    }
+
+    function getSlot() {
+        if (!panel || !morphGroup)
+            return null;
+        return Exclusions._sharedBlobs[slotKey()] ?? null;
+    }
+
+    function ensureSlot() {
+        if (!panel || !morphGroup)
+            return null;
+        const key = slotKey();
+        if (!Exclusions._sharedBlobs[key]) {
+            const b = panel.addBlob({
                 side: side,
                 toggleOnStrip: toggleOnStrip
             });
-            blob.length = Qt.binding(() => Math.round(root.length));
-            blob.depth = Qt.binding(() => Math.round(root.depth));
-            blob.dismissOnOutside = Qt.binding(() => root.dismissOnOutside);
-            blob.style = Qt.binding(() => root.style);
-            blob.dimAround = Qt.binding(() => root.dimAround);
-            blob.gap = Qt.binding(() => root.gap);
-            blob.snap = Qt.binding(() => root.snap);
-            blob.pos = Qt.binding(() => {
-                if (!root.panel)
-                    return 0;
-                const span = root.horiz ? root.panel.width : root.panel.height;
-                return Math.round(isNaN(root.pos) ? (span - blob.length) / 2 : root.pos);
-            });
+            const h = hoverComp.createObject(b.hit);
+            Exclusions._sharedBlobs[key] = {
+                blob: b,
+                hover: h,
+                owner: null
+            };
+        }
+        return Exclusions._sharedBlobs[key];
+    }
+
+    function ownsSlot() {
+        const slot = getSlot();
+        return !!slot && slot.owner === root;
+    }
+
+    function bindBlobToRoot(b) {
+        b.length = Qt.binding(() => Math.round(root.length));
+        b.depth = Qt.binding(() => Math.round(root.depth));
+        b.dismissOnOutside = Qt.binding(() => root.dismissOnOutside);
+        b.style = Qt.binding(() => root.style);
+        b.dimAround = Qt.binding(() => root.dimAround);
+        b.gap = Qt.binding(() => root.gap);
+        b.snap = Qt.binding(() => root.snap);
+        b.pos = Qt.binding(() => {
+            if (!root.panel)
+                return 0;
+            const span = root.horiz ? root.panel.width : root.panel.height;
+            return Math.round(isNaN(root.pos) ? (span - b.length) / 2 : root.pos);
+        });
+    }
+
+    function open() {
+        if (!panel || !content)
+            return;
+
+        if (morphGroup) {
+            const slot = ensureSlot();
+            if (!slot)
+                return;
+            if (slot.owner && slot.owner !== root) {
+                const prev = slot.owner;
+                prev.closeTimer.stop();
+                prev.hovered = false;
+                prev.releaseContent();
+                prev.blob = null;
+                prev.blobHover = null;
+            }
+            slot.owner = root;
+            blob = slot.blob;
+            blobHover = slot.hover;
+            slot.hover.targetOwner = root;
+            hovered = slot.hover.hovered;
+            bindBlobToRoot(blob);
             content.parent = blob.area;
             if (fill)
                 content.anchors.fill = blob.area;
             else
                 content.anchors.centerIn = blob.area;
-            blobHover = hoverComp.createObject(blob.hit);
+            blob.open = true;
+            return;
+        }
+
+        if (!blob) {
+            blob = panel.addBlob({
+                side: side,
+                toggleOnStrip: toggleOnStrip
+            });
+            bindBlobToRoot(blob);
+            content.parent = blob.area;
+            if (fill)
+                content.anchors.fill = blob.area;
+            else
+                content.anchors.centerIn = blob.area;
+            blobHover = hoverComp.createObject(blob.hit, {
+                targetOwner: root
+            });
         }
         blob.open = true;
     }
 
     function close() {
+        if (morphGroup && !ownsSlot())
+            return;
         if (blob)
             blob.open = false;
     }
@@ -94,8 +166,20 @@ QtObject {
 
     function teardown() {
         closeTimer.stop();
-        blobHover?.destroy();
         hovered = false;
+        if (morphGroup) {
+            if (!ownsSlot())
+                return;
+            const slot = getSlot();
+            releaseContent();
+            if (slot.hover)
+                slot.hover.targetOwner = null;
+            slot.owner = null;
+            blob = null;
+            blobHover = null;
+            return;
+        }
+        blobHover?.destroy();
         if (!contentComponent)
             releaseContent();
         blob?.destroy();
@@ -127,7 +211,7 @@ QtObject {
             if (blob && !blob.open && blob.e === 0)
                 teardown();
         })
-    onContentChanged: if (active && !blob)
+    onContentChanged: if (active && (!blob || (morphGroup && !ownsSlot())))
         open()
     onPanelChanged: if (active && !blob)
         open()
@@ -136,6 +220,16 @@ QtObject {
     Component.onCompleted: if (active)
         open()
     Component.onDestruction: {
+        if (morphGroup) {
+            if (!ownsSlot())
+                return;
+            const slot = getSlot();
+            releaseContent();
+            slot.hover.targetOwner = null;
+            slot.owner = null;
+            slot.blob.open = false;
+            return;
+        }
         blobHover?.destroy();
         blobHover = null;
         if (!blob)
@@ -149,7 +243,11 @@ QtObject {
     }
 
     readonly property Component hoverComp: HoverHandler {
-        onHoveredChanged: root.hovered = hovered
+        property var targetOwner: null
+        onHoveredChanged: {
+            if (targetOwner)
+                targetOwner.hovered = hovered;
+        }
     }
 
     property LazyLoader loader: LazyLoader {

@@ -9,10 +9,10 @@ Singleton {
     id: root
     readonly property bool available: UPower.displayDevice.isLaptopBattery
     readonly property var chargeState: UPower.displayDevice.state
-    readonly property bool conservativeMode:!(!available || isPluggedIn || !Mem.options.battery.autoConservativeMode)
+    readonly property bool conservativeMode: !(!available || isPluggedIn || !Mem.options.battery.autoConservativeMode)
     readonly property bool isCharging: chargeState === UPowerDeviceState.Charging
     readonly property bool isPluggedIn: isCharging || chargeState == UPowerDeviceState.PendingCharge
-    readonly property real percentage: UPower.displayDevice?.percentage ?? 1
+    readonly property real percentage: Math.round((UPower.displayDevice?.percentage ?? 1) * 100) / 100
     readonly property bool allowAutomaticSuspend: Mem.options.battery.automaticSuspend
     readonly property bool isLow: available && (percentage <= Mem.options.battery.low / 100)
     readonly property bool isCritical: available && (percentage <= Mem.options.battery.critical / 100)
@@ -26,8 +26,8 @@ Singleton {
     readonly property real energy: UPower.displayDevice.energy
     readonly property real energyCapacity: UPower.displayDevice.energyCapacity
     readonly property string model: UPower.displayDevice.model
-    readonly property real timeToEmpty: UPower.displayDevice.timeToEmpty
-    readonly property real timeToFull: UPower.displayDevice.timeToFull
+    readonly property real timeToEmpty: Math.floor(UPower.displayDevice.timeToEmpty / 60) * 60
+    readonly property real timeToFull: Math.floor(UPower.displayDevice.timeToFull / 60) * 60
     readonly property bool useLegacyBatteryIcons: Mem.options.bar.statusIcons?.useLegacyBatteryIcons ?? false
     readonly property string materialIcon: {
         if (!root.available || root.isPluggedIn)
@@ -35,25 +35,14 @@ Singleton {
 
         const p = root.percentage * 100;
         const prefix = useLegacyBatteryIcons ? "battery_" : "battery_android_";
-        const suffix = useLegacyBatteryIcons ? "_bar" : "";
-
         if (p <= 2)
             return `${prefix}alert`;
-
-        let level = 0;
-        if (p > 5)   level = 1;
-        if (p > 14)  level = 2;
-        if (p > 28)  level = 3;
-        if (p > 42)  level = 4;
-        if (p > 56)  level = 5;
-        if (p > 70)  level = 6;
-
         if (p > 95)
-            return useLegacyBatteryIcons ? (root.isPluggedIn ? "battery_charging_full" : "battery_full") : "battery_android_full";
+            return `${prefix}full`;
 
-        return `${prefix}${level}${suffix}`;
+        const level = [5, 14, 28, 42, 56, 70].filter(t => p > t).length;
+        return `${prefix}${level}${useLegacyBatteryIcons ? "_bar" : ""}`;
     }
-
     Connections {
         target: PowerProfiles
         function onDegradationReasonChanged() {
@@ -118,29 +107,4 @@ Singleton {
             NoonUtils.execDetached(`systemctl suspend`);
         }
     }
-    // property var _conservativeSnapshot
-    // readonly property var conservativeOptions: [
-    //     {
-    //         target: Mem.options.appearance.transparency,
-    //         prop: "enabled"
-    //     },
-    //     {
-    //         target: Mem.wm,
-    //         prop: "blur"
-    //     },
-    //     {
-    //         target: Mem.wm,
-    //         prop: "unblur_apps",
-    //         off: true_conservativeSnapshot
-    //     }
-    // ]
-    // onConservativeModeChanged: {
-    //     if (root.conservativeMode) {
-    //         root._conservativeSnapshot = root.conservativeOptions.map(o => o.target[o.prop]);
-    //         root.conservativeOptions.forEach(o => o.target[o.prop] = o.off || false);
-    //     } else if (root._conservativeSnapshot) {
-    //         root.conservativeOptions.forEach((o, i) => o.target[o.prop] = root._conservativeSnapshot[i]);
-    //         root._conservativeSnapshot = null;
-    //     }
-    // }
 }

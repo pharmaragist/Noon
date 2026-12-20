@@ -7,7 +7,6 @@ Rectangle {
     property var target
     property bool active: false
     property bool dimAround: false
-    property bool haze: false
     readonly property var _G: Globals.common.states
     signal dismiss
 
@@ -17,7 +16,9 @@ Rectangle {
     color: dimAround ? Colors.methods.transparentize(Colors.colScrim, 0.5) : "transparent"
     z: target ? target.z - 1 : -1
 
-    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+    Behavior on opacity {
+        Anim {}
+    }
 
     onActiveChanged: {
         const name = panel.name;
@@ -50,10 +51,5 @@ Rectangle {
         anchors.fill: parent
         enabled: root.active
         onPressed: root.dismiss()
-    }
-
-    BottomHaze {
-        active: root.haze
-        height: Screen.height * 0.75
     }
 }

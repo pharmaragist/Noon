@@ -34,25 +34,19 @@ Item {
     readonly property bool hovered: rail?.hovered ?? false
     readonly property alias rail: rail
     readonly property var colors: SidebarData.getColors(selectedCategory)
+    readonly property bool overlayAllowed: Mem.options.sidebar.behavior.enableResizeOverlay && SidebarData.isLazy(selectedCategory)
+    readonly property bool isResizing: overlayAllowed && ((panelWindow?.resizing ?? false) || settling)
+    readonly property int targetWidth: panelWindow?.sidebarWidth ?? panelWindow?.baseWidth
+    readonly property var focusItem: mainContentLoader._item?.mainLoader?.item
+    readonly property bool rtl: !!(panelWindow.rightMode ^ Mem.options.sidebar.navRail.reverse)
+    readonly property real railSpacing: SidebarData.getPadding(selectedCategory) ?? Padding.normal
     property bool auxVisible: false
+    property bool settling: false
     property string selectedCategory: ""
     property string auxCategory: ""
     property string auxSearchText: ""
     property int selectedTabIndex: 0
-    property bool isResizing: false
     property int resizeDuration: parent?.animationDuration ?? 300
-    readonly property int targetWidth: panelWindow?.sidebarWidth ?? panelWindow?.baseWidth
-    readonly property var focusItem: mainContentLoader._item?.mainLoader?.item
-
-    onWidthChanged: {
-        if (!(Mem.options.sidebar.behavior.enableResizeOverlay && SidebarData.isLazy(root.selectedCategory)))
-            return;
-        root.isResizing = true;
-        NoonUtils.inlineTimer(() => {
-            if (root.width === root.targetWidth && !root.panelWindow?.resizing)
-                root.isResizing = false;
-        }, root.resizeDuration);
-    }
 
     function dismiss() {
         panelWindow.hide();
@@ -61,30 +55,26 @@ Item {
     function changeContent(newCategoryKey) {
         if (!newCategoryKey || !SidebarData.enabledCategories.includes(newCategoryKey) && !SidebarData.isStealth(newCategoryKey))
             return;
-
         if (selectedCategory === newCategoryKey) {
             panelWindow.hide();
             return;
         }
         if (!panelWindow.show)
             panelWindow.hoverMode = false;
-
         selectedCategory = newCategoryKey;
     }
+
     function focusMainSearchInput() {
         focusItem?.forceActiveFocus();
     }
 
     function toggleAux(categoryKey) {
-        const enabled = SidebarData.enabledCategories.includes(categoryKey);
-        if (!categoryKey || !enabled || categoryKey === "")
+        if (!SidebarData.enabledCategories.includes(categoryKey))
             return;
-
-        if (auxVisible && auxCategory === categoryKey) {
+        if (auxVisible && auxCategory === categoryKey)
             closeAux();
-            return;
-        }
-        openAux(categoryKey);
+        else
+            openAux(categoryKey);
     }
 
     function openAux(cat) {
@@ -102,7 +92,10 @@ Item {
     anchors.fill: parent
     clip: true
     focus: true
-    onAuxCategoryChanged: toggleAux()
+    onTargetWidthChanged: if (overlayAllowed) {
+        settling = true;
+        settleTimer.restart();
+    }
 
     Keys.onPressed: event => {
         const {
@@ -111,44 +104,39 @@ Item {
         } = event;
         const isCtrl = mods === Qt.ControlModifier;
         const isShift = mods === Qt.ShiftModifier || mods === (Qt.ControlModifier | Qt.ShiftModifier);
-
-        if (key === Qt.Key_Slash)
-            return focusMainSearchInput(), event.accepted = true;
-        if (key === Qt.Key_Escape)
-            return dismiss(), event.accepted = true;
-        if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
-            const target = SidebarData[isShift ? "getPreviousEnabledCategory" : "getNextEnabledCategory"](selectedCategory);
-            return target && changeContent(target), event.accepted = true;
-        }
-
         const ctrlMap = {
             [Qt.Key_O]: () => SidebarData.isExpandable(selectedCategory) && !auxVisible && (panelWindow.expanded = !panelWindow.expanded),
             [Qt.Key_P]: () => panelWindow.pinned = !panelWindow.pinned,
             [Qt.Key_Q]: () => Qt.callLater(closeAux),
             [Qt.Key_R]: () => selectedCategory === "History" && ClipboardService.wipe(),
             [Qt.Key_I]: () => {
-                if (SidebarData.isImmersive(root.selectedCategory))
+                if (SidebarData.isImmersive(selectedCategory))
                     panelWindow.immersed = !panelWindow.immersed;
             }
         };
 
-        if (isCtrl && ctrlMap[key])
-            return ctrlMap[key](), event.accepted = true;
+        if (key === Qt.Key_Slash) {
+            focusMainSearchInput();
+            event.accepted = true;
+        } else if (key === Qt.Key_Escape) {
+            dismiss();
+            event.accepted = true;
+        } else if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
+            const target = SidebarData[isShift ? "getPreviousEnabledCategory" : "getNextEnabledCategory"](selectedCategory);
+            if (target)
+                changeContent(target);
+            event.accepted = true;
+        } else if (isCtrl && ctrlMap[key]) {
+            ctrlMap[key]();
+            event.accepted = true;
+        }
     }
 
-    Connections {
-        target: root.panelWindow
-        function onResizingChanged() {
-            if (root.panelWindow?.resizing) {
-                if (Mem.options.sidebar.behavior.enableResizeOverlay && SidebarData.isLazy(root.selectedCategory))
-                    root.isResizing = true;
-            } else {
-                NoonUtils.inlineTimer(() => {
-                    if (root.width === root.targetWidth)
-                        root.isResizing = false;
-                }, root.resizeDuration);
-            }
-        }
+    Timer {
+        id: settleTimer
+
+        interval: root.resizeDuration
+        onTriggered: root.settling = false
     }
 
     Connections {
@@ -156,7 +144,7 @@ Item {
 
         function onFlowChanged() {
             if (PolkitService.flow)
-                changeContent("Auth");
+                root.changeContent("Auth");
             else
                 root.panelWindow.hide();
         }
@@ -164,11 +152,12 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        layoutDirection: (panelWindow.rightMode ^ Mem.options.sidebar.navRail.reverse) ? Qt.RightToLeft : Qt.LeftToRight
-        spacing: SidebarData.getPadding(root.selectedCategory) ?? Padding.normal
+        layoutDirection: root.rtl ? Qt.RightToLeft : Qt.LeftToRight
+        spacing: root.railSpacing
 
         SidebarNavigationRail {
             id: rail
+
             panel: panelWindow
             content: root
             selectedCategory: root.selectedCategory
@@ -182,6 +171,7 @@ Item {
 
             StyledLoader {
                 id: mainContentLoader
+
                 active: true
                 fade: true
                 sourceComponent: root.isResizing ? overlay : contentRow
@@ -190,22 +180,29 @@ Item {
                 readonly property Component overlay: ResizeOverlay {
                     cat: root?.selectedCategory ?? ""
                 }
-                readonly property Component contentRow: RowLayout {
+                readonly property Component contentRow: Item {
+                    id: row
+
+                    readonly property real auxW: root.auxVisible ? (root.panelWindow?.auxWidth ?? 0) : 0
+                    readonly property real mainW: Math.max(0, (root.targetWidth || 0) - root.rail.width - root.railSpacing - auxW)
+                    readonly property alias mainLoader: mainLoader
+
                     anchors.fill: parent
-                    spacing: 0
 
                     StyledLoader {
                         id: mainLoader
 
                         asynchronous: SidebarData.isAsync(root.selectedCategory)
-
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: row.mainW
+                        x: root.rtl ? row.width - width : 0
                         sourceComponent: SidebarData.detachedContent.includes(root.selectedCategory) ? placeholder : content
                         onLoaded: if (ready) {
                             if ("focusItem" in item)
                                 item?.focusItem?.forceActiveFocus();
                         }
+
                         readonly property Component content: ContentChild {
                             colors: root?.colors
                             category: root?.selectedCategory
@@ -224,15 +221,21 @@ Item {
 
                     VerticalSeparator {
                         visible: root.auxVisible
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        x: root.rtl ? mainLoader.x - width : mainLoader.x + mainLoader.width
                     }
 
                     StyledLoader {
                         id: auxLoader
+
                         asynchronous: true
                         visible: root.auxVisible
                         active: root.auxVisible
-                        Layout.fillHeight: true
-                        Layout.preferredWidth: SidebarData.currentSize(false, false, root.auxCategory, true)
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: row.auxW
+                        x: root.rtl ? mainLoader.x - width : mainLoader.x + mainLoader.width
 
                         sourceComponent: ContentChild {
                             anchors.margins: SidebarData.getPadding(root.auxCategory) ?? Padding.huge
@@ -248,10 +251,12 @@ Item {
 
     ActionsMenu {
         id: actionsMenu
+
         panelWindow: panelWindow
 
         Connections {
             target: rail
+
             function onShowContextMenu(category, globalX, globalY) {
                 actionsMenu.show(category, globalX, globalY);
             }

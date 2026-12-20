@@ -70,8 +70,8 @@ Item {
         anchors.centerIn: parent
         color: root.colors.colPrimaryContainer
         radius: Rounding.full
-        implicitWidth: catName.implicitHeight + Padding.small * 2
-        implicitHeight: catName.implicitWidth + Padding.massive * 2
+        implicitWidth: catName.contentHeight + Padding.small * 2
+        implicitHeight: catName.contentWidth + Padding.massive * 2
         opacity: show ? 1 : 0
         visible: opacity > 0
 
@@ -80,25 +80,14 @@ Item {
                 duration: 100
             }
         }
-
-        RowLayout {
+        StyledText {
             id: catName
-
             anchors.centerIn: parent
             rotation: -90
-            spacing: Padding.huge
 
-            Symbol {
-                icon: SidebarData?.getIcon(root?.selectedCategory ?? "") ?? ""
-                iconSize: 24
-                color: root.colors.colOnPrimaryContainer
-            }
-
-            StyledText {
-                text: stealthPill.show ? root.selectedCategory : ""
-                font: Fonts.request("banner", "large", {})
-                color: root.colors.colOnPrimaryContainer
-            }
+            text: stealthPill.show ? root.selectedCategory : ""
+            font: Fonts.request("banner", "large", {})
+            color: root.colors.colOnPrimaryContainer
         }
     }
 

@@ -442,7 +442,6 @@ Item {
         property bool isCurrent: false
 
         readonly property var values: root.resolvePresetValues(modelData)
-        readonly property bool enableFrame: values["Mem.options.desktop.enableFrame"] ?? false
         readonly property bool overlayCorners: values["Mem.options.desktop.screenCorners"] === "Overlay"
         readonly property string roundingPreset: values["Mem.options.appearance.rounding.preset"] ?? "normal"
         readonly property string barStyle: values["BarData.currentInfo.appearance.style"] ?? "float"
@@ -454,7 +453,7 @@ Item {
         readonly property real winRadius: roundingPreset === "sharp" ? 1 : (roundingPreset === "large" ? 7 : 4)
 
         color: Colors.colLayer0
-        radius: enableFrame || overlayCorners ? 9 : 3
+        radius: overlayCorners ? 9 : 3
         border.width: isCurrent ? 2 : 1
         border.color: isCurrent ? Colors.colSecondary : Colors.colOutline
         clip: true

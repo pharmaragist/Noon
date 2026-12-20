@@ -17,7 +17,6 @@ Singleton {
     property var registry: ({})
 
     readonly property QtObject sizes: Sizes.sidebar
-    readonly property list<string> appearanceModes: ["float", "bulge"]
     readonly property var contentOptions: Mem.options.sidebar.content
 
     readonly property var shellReg: {

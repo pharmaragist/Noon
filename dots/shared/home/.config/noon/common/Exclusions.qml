@@ -24,7 +24,7 @@ Singleton {
         })
 
     readonly property int shoulder: 40
-
+    property var _sharedBlobs: ({})
     property bool topHovered: false
     property bool bottomHovered: false
     property bool leftHovered: false

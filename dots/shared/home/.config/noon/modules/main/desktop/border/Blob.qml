@@ -31,6 +31,7 @@ Item {
     readonly property alias area: body
     readonly property bool horiz: side === "top" || side === "bottom"
     readonly property bool floating: style === "float"
+    readonly property bool sharp: style === "sharp"
     readonly property bool xlIsStart: side === "top" || side === "right"
     readonly property real m: parent.margins[side]
     readonly property real pad: 24
@@ -47,15 +48,15 @@ Item {
     readonly property bool mergeR: xlIsStart ? mergeEnd : mergeStart
     readonly property real ft: Math.max(0, Math.min(1, floatT))
     readonly property real pt: Math.max(0, Math.min(1, p))
-    readonly property real inset: gap * ft
     readonly property real spanA: mergeStart ? axisStart + inset : curPos
     readonly property real spanB: mergeEnd ? axisSpan - axisEnd - inset : curPos + l
     readonly property real bodySpan: Math.max(0, spanB - spanA)
     readonly property real edgeL: pad - (mergeL ? (xlIsStart ? gapStart : gapEnd) + 1 : 0)
     readonly property real edgeR: pad + l + (mergeR ? (xlIsStart ? gapEnd : gapStart) + 1 : 0)
-    readonly property real maxR: Math.min(Rounding.veryhuge, l / 2, depth / 2)
-    readonly property real fl: Math.min(pad, l / 2, depth / 2) * pt * (1 - ft)
-    readonly property real r: maxR * pt
+    readonly property real maxR: sharp ? 0 : Math.min(Rounding.veryhuge, l / 2, depth / 2)
+    readonly property real fl: sharp ? 0 : Math.min(pad, l / 2, depth / 2) * pt * (1 - ft)
+    readonly property real r: sharp ? 0 : maxR * pt
+    readonly property real inset: sharp ? 0 : gap * ft
     readonly property real sf: fl * 0.2
     readonly property real st: r * 0.4477
     readonly property real near: pt * (depth + m + gap) - depth
@@ -132,7 +133,7 @@ Item {
     Item {
         id: bulgeLayer
 
-        visible: root.e > 0 && root.ft < 1
+        visible: root.e > 0 && root.ft < 1 && !root.sharp
         transformOrigin: Item.TopLeft
         rotation: ({
                 top: 0,
@@ -251,9 +252,9 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            visible: root.e > 0 && root.ft > 0
-            opacity: root.ft
-            radius: root.maxR
+            visible: root.e > 0 && (root.ft > 0 || root.sharp)
+            opacity: root.sharp ? 1 : root.ft
+            radius: root.sharp ? 0 : root.maxR
             color: Colors.colLayer0
             layer.enabled: visible
             layer.effect: MultiEffect {

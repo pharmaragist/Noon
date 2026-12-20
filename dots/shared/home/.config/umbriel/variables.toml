@@ -2,7 +2,7 @@
 
 [layout]
 mode = 'scrolling'
-gap = 10
+gap = 12
 
 [input.cursor]
 theme = 'GoogleDot-White'
@@ -14,7 +14,7 @@ background_blur = false
 shortcuts = false
 
 [appearance]
-border_width = 0
+border_width = 1
 corner_radius = 24
 
 [appearance.blur]
@@ -49,4 +49,4 @@ blur = false
 tearing = false
 
 [include.optional]
-files = ["core/animations/fluid.toml"]
+files = ["core/animations/standard.toml"]

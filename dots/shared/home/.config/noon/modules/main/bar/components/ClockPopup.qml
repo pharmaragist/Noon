@@ -9,7 +9,7 @@ StyledPopup {
     contentMargins: 38
 
     ColumnLayout {
-        anchors.fill: parent
+        anchors.centerIn: parent
         spacing: Padding.massive + 10
 
         ColumnLayout {

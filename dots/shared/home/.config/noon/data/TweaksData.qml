@@ -42,12 +42,6 @@ QtObject {
                 },
                 {
                     "icon": "rounded_corner",
-                    "name": "Screen Borders",
-                    "hint": "Adds Frame Arround Desktop",
-                    "key": "desktop.enableFrame"
-                },
-                {
-                    "icon": "rounded_corner",
                     "name": "Screen Corners",
                     "hint": "Dark rounded overlays on screen corners",
                     "key": "desktop.screenCorners",
@@ -456,13 +450,6 @@ QtObject {
                     "values": BarData.verticalBarModes,
                     "key": "bar.vertical.layout"
                 },
-                // {
-                //     "icon": "download",
-                //     "name": "Current Preset",
-                //     "type": "combobox",
-                //     "values": BarData.currentInfo.presets.map(i => i.name),
-                //     "key": root.expandBarKey("map.name")
-                // },
                 {
                     "icon": "width",
                     "name": "Horizontal Mode Style",
@@ -485,37 +472,12 @@ QtObject {
                     "values": BarData.separatorStyles
                 },
                 {
-                    "icon": "border_all",
-                    "name": "Outline",
-                    "hint": "Border outline on float-style bar",
-                    "key": root.expandBarKey("appearance.outline")
-                },
-                {
-                    "icon": "tune",
-                    "name": "Style",
-                    "key": root.expandBarKey("appearance.style"),
-                    "type": "combobox",
-                    "values": BarData.appearanceModes
-                },
-                {
                     "icon": "width_full",
                     "name": "Size",
                     "key": root.expandBarKey("appearance.size"),
                     "type": "spin",
                     "minValue": 40,
                     "maxValue": 65
-                },
-                {
-                    "icon": "visibility_off",
-                    "name": "Auto Hide",
-                    "hint": "Auto-hide bar until mouse hovers edge",
-                    "key": "bar.behavior.autoHide"
-                },
-                {
-                    "icon": "palette",
-                    "name": "Use Background",
-                    "hint": "Background fill behind bar items",
-                    "key": root.expandBarKey("appearance.useBg")
                 },
                 {
                     "icon": "tv",
@@ -587,7 +549,7 @@ QtObject {
                     "name": "Style",
                     "key": "beam.appearance.style",
                     "type": "combobox",
-                    "values": ["float", "bulge"]
+                    "values": ["float", "bulge", "sharp"]
                 },
                 {
                     "icon": "tune",
@@ -627,7 +589,7 @@ QtObject {
                     "icon": "tune",
                     "name": "Style",
                     "key": "sidebar.appearance.style",
-                    "values": SidebarData.appearanceModes,
+                    "values": ["float", "bulge", "sharp"],
                     "type": "combobox"
                 },
                 {
@@ -664,7 +626,7 @@ QtObject {
                     "icon": "tune",
                     "name": "Navigation Rail Style",
                     "key": "sidebar.navRail.style",
-                    "values": ["sidebar", "clear", ...SidebarData.appearanceModes],
+                    "values": ["sidebar", "clear", "bulge", "sharp", "float"],
                     "type": "combobox"
                 },
                 {

@@ -13,6 +13,7 @@ BlobPanel {
     property color popupBackgroundColor: Colors.colLayer0
     property real popupBackgroundMargin: Padding.verylarge
 
+    morphGroup: "popup"
     side: BarData.position
     fill: false
     closeDelay: 150

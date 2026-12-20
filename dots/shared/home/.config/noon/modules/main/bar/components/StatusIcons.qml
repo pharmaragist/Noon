@@ -8,19 +8,10 @@ BarGroup {
     id: root
 
     readonly property bool useBothWhenAvailable: Mem.options.bar.statusIcons.showTextWhenAvailable
-    readonly property Component batteryPopup: VBatteryPopup {}
-    readonly property Component bluetoothPopup: BluetoothPopup {}
-    readonly property Component networkPopup: NetworkPopup {}
-    readonly property Component tooltipComp: StyledToolTip {
-        property var hoverTarget
-
-        extraVisibleCondition: hoverTarget.containsMouse
-    }
-
-    function getItemPropById(id, prop) {
-        const item = content.find(i => i.id === id);
-        if (!!item[prop])
-            return item[prop];
+    readonly property string batText: {
+        const base = Math.round(BatteryService.percentage * 100);
+        const charge = (Mem.options.bar.statusIcons.batteryMode !== "both" && BatteryService.isPluggedIn) ? "*" : "";
+        return base + charge;
     }
 
     readonly property var content: [
@@ -46,20 +37,17 @@ BarGroup {
         },
         {
             id: "battery",
-            visible: BatteryService.available,
-            icon: BatteryService.materialIcon,
-            mode: Mem.options.bar.statusIcons.batteryMode,
-            text: () => {
-                const base = Math.round(BatteryService.percentage * 100);
-                const charge = (root.getItemPropById("battery", "mode") !== "both" && BatteryService.isPluggedIn) ? "*" : "";
-                return base + charge;
-            },
-            hoverItem: batteryPopup
+            visible: BatteryService?.available ?? false,
+            icon: BatteryService?.materialIcon ?? "",
+            mode: Mem?.options?.bar?.statusIcons?.batteryMode,
+            text: root.batText,
+            hoverItem: (vertical ? "V" : "") + "BatteryPopup"
         },
         {
             id: "silent",
             icon: "notifications_off",
-            visible: Notifications.silent
+            visible: Notifications.silent,
+            tooltip: Notifications?.list?.length + 1 + " Notifications"
         },
         {
             id: "polkit",
@@ -81,18 +69,18 @@ BarGroup {
             visible: BluetoothService?.connectedDevices?.length > 0,
             icon: BluetoothService.currentDeviceIcon,
             text: () => {
-                if (!BluetoothService.connectedDevices.length > 0)
-                    return;
+                if (!BluetoothService.connectedDevices.length)
+                    return "";
                 const device = BluetoothService.filterConnectedDevices(BluetoothService.pairedDevices)[0];
-                return Math.round(100 * (device?.battery ? device?.battery : 1));
+                return Math.round(100 * (device?.battery ? device.battery : 1));
             },
-            hoverItem: bluetoothPopup
+            hoverItem: "BluetoothPopup"
         },
         {
             id: "network",
             icon: NetworkService.manager.materialSymbol,
             dialog: "Wifi",
-            hoverItem: networkPopup
+            hoverItem: "NetworkPopup"
         }
     ]
 
@@ -110,61 +98,62 @@ BarGroup {
 
         Repeater {
             model: ScriptModel {
-                values: {
-                    return root.content.filter(item => {
-                        const isVisible = item.visible ?? true;
-                        const isEnabled = Mem.options.bar.statusIcons.enabledStatusIcons.indexOf(item.id) !== -1 ?? true;
-                        return isEnabled && isVisible;
-                    });
-                }
+                values: root.content.filter(item => {
+                    const isVisible = item.visible ?? true;
+                    const isEnabled = Mem.options.bar.statusIcons.enabledStatusIcons.includes(item.id);
+                    return isEnabled && isVisible;
+                })
             }
 
             delegate: StatusIcon {
+                id: iconItem
+
                 required property var modelData
                 required property int index
                 readonly property int aPadding: useBg ? Padding.massive : Padding.small
+                readonly property string hoverSource: modelData.hoverItem && !modelData.tooltip ? modelData.hoverItem : modelData.tooltip ? "TooltipPopup" : ""
+                property bool hoverLoaded: false
 
                 useBg: root.active
-                implicitHeight: isVertical ? grid.implicitHeight + aPadding : root?.height - Padding.large
-                implicitWidth: !isVertical ? grid.implicitWidth + aPadding : root?.width - Padding.large
+                implicitHeight: isVertical ? grid.implicitHeight + aPadding : root.height - Padding.large
+                implicitWidth: !isVertical ? grid.implicitWidth + aPadding : root.width - Padding.large
                 icon: modelData?.icon ?? ""
                 mode: (root.useBothWhenAvailable && modelData.text && !modelData.mode) ? "both" : modelData?.mode ?? "symbol"
                 isVertical: root.vertical
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-
-                text: {
-                    if (!modelData)
-                        return;
-
-                    if (typeof modelData.text === "function")
-                        return modelData?.text() ?? "";
-                    else
-                        return modelData?.text ?? "";
-                }
+                text: typeof modelData.text === "function" ? (modelData.text() ?? "") : (modelData.text ?? "")
 
                 MouseArea {
                     id: hoverArea
 
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: !!modelData.dialog ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    cursorShape: modelData.dialog ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+                    onContainsMouseChanged: {
+                        if (containsMouse && iconItem.hoverSource && !iconItem.hoverLoaded)
+                            iconItem.hoverLoaded = true;
+                    }
+
                     onClicked: {
                         if (modelData.dialog) {
                             Globals.main.dialogs.current = modelData.dialog;
                             Ipc.call(["sidebar", "reveal", "Notifs"]);
                         } else {
-                            modelData?.action() ?? null;
+                            modelData.action?.();
                         }
                     }
 
-                    Instantiator {
-                        active: hoverArea.containsMouse && modelData.hoverItem !== null
-                        delegate: modelData?.hoverItem && !modelData.tooltip ? modelData.hoverItem : tooltipComp
-                        onObjectAdded: (index, obj) => {
-                            if ("hoverTarget" in obj)
-                                obj.hoverTarget = Qt.binding(() => hoverArea);
-                            if ("content" in obj && modelData.tooltip)
-                                obj.content = Qt.binding(() => modelData.tooltip);
+                    Loader {
+                        active: iconItem.hoverLoaded && iconItem.hoverSource !== ""
+                        source: iconItem.hoverSource ? Qt.resolvedUrl(iconItem.hoverSource + ".qml") : ""
+                        onLoaded: {
+                            if (!item)
+                                return;
+                            if ("hoverTarget" in item)
+                                item.hoverTarget = hoverArea;
+                            if ("text" in item && modelData.tooltip)
+                                item.text = modelData.tooltip;
                         }
                     }
                 }

@@ -40,7 +40,8 @@ Scope {
                 return saved !== undefined ? clampWidth(saved) : Math.min(maxWidth, baseWidth);
             }
 
-            active: show || edgeHovered || content.hovered || hovered || immersed || PolkitService.flow !== null
+            active: show || edgeHovered || content.hovered || hovered || immersed || content.width > sidebarWidth || PolkitService.flow !== null
+            closeDelay: 100
             side: rightMode ? "right" : "left"
             targetScreen: modelData
             dismissOnOutside: show && !pinned
@@ -84,9 +85,7 @@ Scope {
 
             function detach(cat = selectedCategory) {
                 if (SidebarData.isDetachable(cat) && !isDetached())
-                    NoonUtils.spawnApp(SidebarData._get(cat)?.app ?? "Detached", {
-                        category: cat
-                    });
+                    NoonUtils.spawnApp(SidebarData._get(cat)?.app ?? "Detached", {category: cat});
                 hide();
             }
 
@@ -140,33 +139,15 @@ Scope {
             property NpcHandler ipc: NpcHandler {
                 target: "sidebar"
 
-                function reveal_aux(cat: string) {
-                    content.toggleAux(cat);
-                }
-                function dismiss_aux() {
-                    content.closeAux();
-                }
-                function reveal(cat: string) {
-                    content.changeContent(cat);
-                }
-                function reveal_no(index: int) {
-                    content.changeContent(Object.keys(SidebarData?.registry)[index]);
-                }
-                function pin() {
-                    root.pinned = true;
-                }
-                function unpin() {
-                    root.pinned = false;
-                }
-                function toggle_pin() {
-                    root.pinned = !root.pinned;
-                }
-                function toggle_expand() {
-                    root.expanded = !root.expanded;
-                }
-                function hide() {
-                    root.hide();
-                }
+                function reveal_aux(cat: string) { content.toggleAux(cat); }
+                function dismiss_aux() { content.closeAux(); }
+                function reveal(cat: string) { content.changeContent(cat); }
+                function reveal_no(index: int) { content.changeContent(Object.keys(SidebarData?.registry)[index]); }
+                function pin() { root.pinned = true; }
+                function unpin() { root.pinned = false; }
+                function toggle_pin() { root.pinned = !root.pinned; }
+                function toggle_expand() { root.expanded = !root.expanded; }
+                function hide() { root.hide(); }
             }
 
             Item {
@@ -176,7 +157,6 @@ Scope {
                     anchors.fill: parent
                     panelWindow: root
                     selectedTabIndex: root.selectedTabIndex
-                    isResizing: root.resizing
                 }
 
                 StyledRect {
