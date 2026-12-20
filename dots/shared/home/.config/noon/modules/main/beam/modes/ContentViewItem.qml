@@ -5,6 +5,7 @@ Item {
     id: root
     property Item bg: null
     property Item popup: null
+    property var payload: null
 
     default property var contentItem: root.data
     height: contentItem?.height

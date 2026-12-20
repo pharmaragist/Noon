@@ -53,7 +53,8 @@ ContentViewItem {
                 anchors.fill: parent
                 implicitSize: 36
                 color: inputField.focus ? Colors.colPrimary : Colors.colLayer3
-                shape: BeamData.getShape()
+                _shape: BeamData.getShape(this)
+
 
                 MouseArea {
                     anchors.fill: parent
