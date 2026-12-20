@@ -124,7 +124,7 @@ Variants {
         }
 
         property Timer autoHideTimer: Timer {
-            interval: 6000
+            interval: 4000
             running: Globals.main.beam.show && (root.revealReason === "default" ? BeamData.query.length === 0 : (root.mode?.timeout ?? true))
             onTriggered: root.hide()
         }

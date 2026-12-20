@@ -4,13 +4,21 @@ import QtQuick
 import Quickshell
 import qs.common
 
-// Local-first IPC router. NpcHandler registers each target here on
-// creation, so Ipc.call reaches any handler in-process: no socket, no spawn.
-// Targets owned by another instance (or not loaded) fall back to npc.
 Singleton {
     property var targets: ({})
-    // Bumped on every (un)registration so `commands` re-evals instead of caching.
     property int epoch: 0
+    property int _cachedEpoch: -1
+    property var _cachedCommands: null
+
+    readonly property var ipcBuiltins: ({
+            onSignalTriggered: true,
+            postReload: true,
+            destroy: true,
+            deleteLater: true,
+            toString: true,
+            destroyed: true,
+            parentChanged: true
+        })
 
     function register(target, obj) {
         if (target && obj) {
@@ -26,21 +34,20 @@ Singleton {
         }
     }
 
-    // Live command list, rebuilt from the registry on every membership change.
-    // Never cached, never shelled out for.
-    readonly property var commands: buildCommands(epoch)
-
-    // Base-class slots that enumerate as functions but are not IPC commands.
-    readonly property var ipcBuiltins: ["onSignalTriggered", "postReload", "destroy", "deleteLater", "toString", "destroyed", "parentChanged"]
+    function getCommands() {
+        if (_cachedEpoch !== epoch || !_cachedCommands) {
+            _cachedCommands = buildCommands();
+            _cachedEpoch = epoch;
+        }
+        return _cachedCommands;
+    }
 
     function buildCommands() {
         const out = [];
         for (const target in targets) {
             const obj = targets[target];
             for (const name in obj) {
-                if (name.endsWith("Changed"))
-                    continue;
-                if (ipcBuiltins.indexOf(name) !== -1)
+                if (name.endsWith("Changed") || ipcBuiltins[name])
                     continue;
                 if (typeof obj[name] !== "function")
                     continue;
@@ -51,10 +58,10 @@ Singleton {
         return out;
     }
 
-    // Quote-aware split: sidebar reveal 'foo bar' -> 3 parts, quotes stripped.
     function split(request) {
         const out = [];
-        let cur = "", quote = "";
+        let cur = "";
+        let quote = "";
         for (const ch of request) {
             if (quote) {
                 if (ch === quote)
@@ -80,14 +87,13 @@ Singleton {
     function call(parts) {
         if (!parts || parts.length < 2)
             return;
-        const target = parts[0], fn = parts[1];
+        const target = parts[0];
+        const fn = parts[1];
         const obj = targets[target];
         if (obj && typeof obj[fn] === "function") {
             obj[fn].apply(obj, parts.slice(2));
             return;
-        }
-
-        // it with real argv, no shell round-trip, no quoting games.
-        Quickshell.execDetached([Paths.scripts.npc, "call", ...parts.map(String)]);
+        } else
+            Quickshell.execDetached([Paths.scripts.npc, "call", ...parts.map(String)]);
     }
 }
