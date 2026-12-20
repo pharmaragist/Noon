@@ -200,7 +200,6 @@ local noon_actions = {
     toggle_beam_pin = "ALT+P",
     toggle_bar_mode = "CTRL+X",
     swap_bar_position = "ALT+X",
-    toggle_dock_pin = "ALT+P",
     toggle_history = "V",
     toggle_emoji = "Period",
 }

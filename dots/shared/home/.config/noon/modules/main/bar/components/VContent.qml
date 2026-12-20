@@ -27,6 +27,8 @@ Item {
             panel: barRoot
             vertical: true
             model: opts.topArea
+            side: "top"
+
         }
     }
 
@@ -41,6 +43,8 @@ Item {
             panel: barRoot
             vertical: true
             model: opts.centerArea
+            side: "center"
+
         }
     }
     CLayout {
@@ -55,6 +59,7 @@ Item {
             panel: barRoot
             vertical: true
             model: opts.bottomArea
+            side: "bottom"
         }
     }
 }

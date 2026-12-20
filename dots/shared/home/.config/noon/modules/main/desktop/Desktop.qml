@@ -8,28 +8,27 @@ import "widgets"
 import "icons"
 import "dialogs"
 import "toasts"
-import "overlays" as Overlays
-
+import "border"
 
 Scope {
     id: root
-    readonly property var opts: Mem.options.desktop
-
-    ScreenCorners {}
-    DialogPanel {}
 
     WidgetLoader {
-        enabled: opts.icons.enabled
+        Border {}
+    }
+
+    WidgetLoader {
+        enabled: Mem.options.desktop?.screenCorners !== "Disabled"
+        ScreenCorners {}
+    }
+
+    WidgetLoader {
+        enabled: Mem.options.desktop.icons.enabled
         DesktopIcons {}
     }
 
     WidgetLoader {
-        enabled: opts.toasts.enabled && Globals.common.toasts.data.length > 0
+        enabled: Mem.options.desktop.toasts.enabled
         Toasts {}
-    }
-
-    WidgetLoader {
-        enabled: Globals.main.showKeyboardOL
-        Overlays.Keyboard {}
     }
 }

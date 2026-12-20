@@ -6,7 +6,6 @@ import qs.common.utils
 
 import "bar"
 import "beam"
-import "dock"
 import "lock"
 import "notificationPopup"
 import "osd"
@@ -32,7 +31,7 @@ Scope {
     }
 
     WidgetLoader {
-        enabled: !root.immersed && !Mem.options.sidebar.content.history && Globals.main.clipboard.mode.length > 0
+        // enabled: !root.immersed && !Mem.options.sidebar.content.history && Globals.main.clipboard.mode.length > 0
         ClipboardPanel {}
     }
 
@@ -40,11 +39,6 @@ Scope {
         enabled: !root.immersed
         reloadOn: Mem.options.beam.behavior.topMode
         Beam {}
-    }
-
-    WidgetLoader {
-        enabled: !root.immersed && Mem.options.dock.enabled
-        Dock {}
     }
 
     WidgetLoader {
@@ -59,6 +53,11 @@ Scope {
 
     WidgetLoader {
         enabled: !root.immersed && Mem.options.osd.enabled
-        OSDs {}
+        VolumeOSD {}
+    }
+
+    WidgetLoader {
+        enabled: !root.immersed && Mem.options.osd.enabled
+        BrightnessOSD {}
     }
 }

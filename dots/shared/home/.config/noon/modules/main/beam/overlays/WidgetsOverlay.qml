@@ -22,8 +22,8 @@ Item {
         height: 320
         draggable: true
         center: true
-        x: Screen.width - dino.width - Sizes.hyprland.gapsOut;
-        y: Screen.height - dino.height - Sizes.hyprland.gapsOut;
+        x: Screen.width - dino.width - Sizes.wm.gapsOut;
+        y: Screen.height - dino.height - Sizes.wm.gapsOut;
         contentItem: Dino {}
     }
 }

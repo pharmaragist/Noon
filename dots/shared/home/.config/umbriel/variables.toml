@@ -1,8 +1,8 @@
 # Generated from Mem.wm
 
 [layout]
-mode = 'dwindle'
-gap = 0
+mode = 'scrolling'
+gap = 10
 
 [input.cursor]
 theme = 'GoogleDot-White'
@@ -15,7 +15,7 @@ shortcuts = false
 
 [appearance]
 border_width = 0
-corner_radius = 0
+corner_radius = 24
 
 [appearance.blur]
 enabled = false
@@ -29,16 +29,16 @@ enabled = false
 softness = 35
 
 [animation.windows_in]
-scale = 0.85
+scale = 1
 
 [animation.windows_out]
-scale = 0.85
+scale = 1
 
 [keybinds]
 "Super+T" = "spawn foot"
 "Super+Return" = "spawn kitty"
 "Super+C" = "spawn zed /home/pharmaracist/.config/noon"
-"Super+E" = "spawn dolphin"
+"Super+E" = "spawn stoa"
 "Super+B" = "spawn firefox"
 "Super+Shift+B" = "spawn hellium"
 
@@ -46,7 +46,7 @@ scale = 0.85
 match = { app_id = ".*" }
 opacity = 1
 blur = false
-tearing = true
+tearing = false
 
 [include.optional]
-files = ["core/animations/snappy.toml"]
+files = ["core/animations/fluid.toml"]

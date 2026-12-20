@@ -9,43 +9,74 @@ SidebarItemContainer {
     id: root
 
     readonly property TweaksData tweaksData: TweaksData {}
-
-    ScriptModel {
-        id: itemsModel
-        values: {
-            var data = tweaksData?.tweaks.filter(i => (i.visible ?? true));
-
-            if (root.currentCategory.length > 0) {
-                data = data.filter(cat => cat.section === root.currentCategory);
-                if (data.length === 0)
-                    return data;
-            }
-
-            if (searchQuery) {
-                const q = searchQuery.toLowerCase();
-                const filter = s => s && s.toLowerCase().includes(q);
-                data = data.reduce((acc, entry) => {
-                    const matchingItems = entry.items.filter(item => {
-                        const mComboBox = item?.values?.some(i => filter(i)) || false;
-                        const roles = ["name", "type", "store"];
-                        return mComboBox || roles.some(role => filter(item[role]));
-                    });
-                    if (filter(entry.section)) {
-                        acc.push(entry);
-                    } else if (matchingItems.length > 0) {
-                        acc.push(Object.assign({}, entry, {
-                            items: matchingItems
-                        }));
-                    }
-                    return acc;
-                }, []);
-            }
-
-            return data;
-        }
-    }
     property string currentCategory: ""
     property bool showCategories: false
+    property var _filteredItems: ({})
+    readonly property ListModel itemsModel: ListModel {}
+
+    function syncModel() {
+        const raw = tweaksData?.tweaks.filter(i => (i.visible ?? true)) ?? [];
+        const data = root.currentCategory.length > 0 ? raw.filter(cat => cat.section === root.currentCategory) : raw;
+
+        const q = searchQuery ? searchQuery.toLowerCase() : "";
+        const matches = s => typeof s === "string" && s.toLowerCase().includes(q);
+        const itemsBySection = {};
+        const result = [];
+
+        for (let i = 0; i < data.length; i++) {
+            const entry = data[i];
+            const visibleItems = entry.items.filter(item => (item.visible ?? true));
+
+            if (!q || matches(entry.section)) {
+                result.push(entry);
+                itemsBySection[entry.section] = visibleItems;
+                continue;
+            }
+
+            const matched = visibleItems.filter(item => {
+                const mComboBox = item?.values?.some(v => matches(v)) || false;
+                return mComboBox || matches(item.name) || matches(item.type) || matches(item.store);
+            });
+            if (matched.length > 0) {
+                result.push(entry);
+                itemsBySection[entry.section] = matched;
+            }
+        }
+
+        root._filteredItems = itemsBySection;
+
+        const minLen = Math.min(itemsModel.count, result.length);
+        for (let i = 0; i < minLen; i++) {
+            const entry = result[i];
+            const row = itemsModel.get(i);
+            const nextSection = entry.section ?? "";
+            const nextIcon = entry.icon ?? "";
+            if (row.section !== nextSection)
+                itemsModel.setProperty(i, "section", nextSection);
+            if (row.icon !== nextIcon)
+                itemsModel.setProperty(i, "icon", nextIcon);
+        }
+        for (let i = minLen; i < result.length; i++) {
+            itemsModel.append({
+                section: result[i].section ?? "",
+                icon: result[i].icon ?? ""
+            });
+        }
+        if (itemsModel.count > result.length)
+            itemsModel.remove(result.length, itemsModel.count - result.length);
+    }
+
+    onCurrentCategoryChanged: syncModel()
+    onDebouncedQueryChanged: syncModel()
+    Component.onCompleted: syncModel()
+
+    Connections {
+        target: root.tweaksData
+        function onTweaksChanged() {
+            root.syncModel();
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
 
@@ -67,9 +98,13 @@ SidebarItemContainer {
             reuseItems: false
             spacing: Padding.veryhuge
             model: itemsModel
+
             delegate: StyledRect {
-                required property var modelData
+                id: sectionDelegate
                 required property int index
+                required property string section
+                required property string icon
+
                 anchors.right: parent?.right
                 anchors.left: parent?.left
                 implicitHeight: sectionContent.implicitHeight + Padding.massive
@@ -104,14 +139,14 @@ SidebarItemContainer {
                             }
 
                             Symbol {
-                                icon: modelData?.icon ?? ""
+                                icon: sectionDelegate.icon
                                 iconSize: 20
                                 color: Colors.colOnPrimaryContainer
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
                             StyledText {
-                                text: modelData?.section ?? ""
+                                text: sectionDelegate.section
                                 color: Colors.colOnPrimaryContainer
                                 font: Fonts.request("title", "normal")
                                 Layout.alignment: Qt.AlignVCenter
@@ -122,7 +157,7 @@ SidebarItemContainer {
                             anchors.fill: parent
                             onClicked: mouse => {
                                 if (root.currentCategory.length > 0) {
-                                    var pos = mapToItem(backArrow, mouse.x, mouse.y);
+                                    const pos = mapToItem(backArrow, mouse.x, mouse.y);
                                     if (pos.x >= -4 && pos.x < backArrow.width + 4 && pos.y >= -4 && pos.y < backArrow.height + 4) {
                                         root.currentCategory = "";
                                         root.showCategories = false;
@@ -134,8 +169,8 @@ SidebarItemContainer {
                                 }
 
                                 if (root.showCategories) {
-                                    if (!!modelData.section) {
-                                        root.currentCategory = modelData.section;
+                                    if (sectionDelegate.section.length > 0) {
+                                        root.currentCategory = sectionDelegate.section;
                                         root.showCategories = false;
                                     }
                                     return;
@@ -148,9 +183,8 @@ SidebarItemContainer {
 
                     Repeater {
                         id: itemsRepeater
-                        model: ScriptModel {
-                            values: !root.showCategories ? modelData.items.filter(i => (i.visible ?? true)) : []
-                        }
+                        model: !root.showCategories ? (root._filteredItems[sectionDelegate.section] ?? []) : []
+
                         delegate: SettingsItem {
                             required property var modelData
                             required property int index
@@ -170,8 +204,8 @@ SidebarItemContainer {
 
                             canRefresh: modelData?.canRefresh ?? false
                             reloadOnChange: modelData?.reloadOnChange ?? false
-                            refreshAction: () => modelData?.refreshAction() ?? null
-                            releaseAction: () => modelData?.releaseAction() ?? null
+                            refreshAction: () => modelData?.refreshAction?.() ?? null
+                            releaseAction: () => modelData?.releaseAction?.() ?? null
                             actionIcon: modelData?.actionIcon ?? ""
 
                             minValue: modelData?.minValue ?? 0.0

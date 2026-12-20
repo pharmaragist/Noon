@@ -4,127 +4,81 @@ import QtQuick.Layouts
 import Quickshell
 import qs.common
 import qs.common.widgets
+import qs.data
 import qs.services
 
-PopupWindow {
+BlobPanel {
     id: root
 
     required property QsMenuHandle trayItemMenuHandle
-    property real popupBackgroundMargin: 0
-    property real padding: Sizes.elevationMargin
-
-    signal menuClosed
-    signal menuOpened(var qsWindow) 
-
-    function open() {
-        root.visible = true;
-        root.menuOpened(root);
+    property Item anchorItem: null
+    readonly property real menuPadding: 4
+    readonly property real contentW: {
+        let result = 0;
+        for (let child of stackView.children)
+            result = Math.max(child.implicitWidth, result);
+        return result + menuPadding * 2;
+    }
+    readonly property real contentH: {
+        let result = 0;
+        for (let child of stackView.children)
+            result = Math.max(child.implicitHeight, result);
+        return result + menuPadding * 2;
     }
 
-    function close() {
-        root.visible = false;
+    side: BarData.position
+    dismissOnOutside: true
+    targetScreen: anchorItem?.QsWindow?.window?.screen ?? null
+    length: horiz ? contentW : contentH
+    depth: horiz ? contentH : contentW
+    pos: {
+        if (!anchorItem || !panel)
+            return 0;
+        const c = anchorItem.QsWindow?.mapFromItem(anchorItem, anchorItem.width / 2, anchorItem.height / 2);
+        if (!c)
+            return 0;
+        const span = horiz ? panel.width : panel.height;
+        return Math.max(0, Math.min(span - length, (horiz ? c.x : c.y) - length / 2));
+    }
+
+    onClosed: {
+        active = false;
         while (stackView.depth > 1)
             stackView.pop();
-        root.menuClosed();
-    }
-
-    color: "transparent"
-    implicitHeight: {
-        let result = 0;
-        for (let child of stackView.children) {
-            result = Math.max(child.implicitHeight, result);
-        }
-        return result + popupBackground.padding * 2 + root.padding * 2;
-    }
-    implicitWidth: {
-        let result = 0;
-        for (let child of stackView.children) {
-            result = Math.max(child.implicitWidth, result);
-        }
-        return result + popupBackground.padding * 2 + root.padding * 2;
     }
 
     MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.BackButton | Qt.RightButton
+        acceptedButtons: Qt.BackButton | Qt.RightButton
         onPressed: event => {
-            
-            if ((event.button === Qt.BackButton || event.button === Qt.RightButton) && stackView.depth > 1) {
+            if (stackView.depth > 1) {
                 stackView.pop();
                 event.accepted = true;
-                return;
-            }
-            
-            if (event.button === Qt.LeftButton) {
-                let clickPos = mapToItem(popupBackground, event.x, event.y);
-                if (clickPos.x < 0 || clickPos.y < 0 || clickPos.x > popupBackground.width || clickPos.y > popupBackground.height) {
-                    root.close();
-                    event.accepted = true;
-                } else {
-                    event.accepted = false; 
-                }
             }
         }
 
-        StyledRect {
-            id: popupBackground
+        StackView {
+            id: stackView
 
-            readonly property real padding: 4
+            anchors.fill: parent
+            anchors.margins: root.menuPadding
+            implicitWidth: currentItem.implicitWidth
+            implicitHeight: currentItem.implicitHeight
 
-            color: Colors.colLayer0
-            radius: Rounding.large
-            opacity: 0
-            Component.onCompleted: opacity = 1
-            implicitWidth: stackView.implicitWidth + popupBackground.padding * 2
-            implicitHeight: stackView.implicitHeight + popupBackground.padding * 2
+            pushEnter: NoAnim {}
 
-            anchors {
-                left: parent.left
-                right: parent.right
-                verticalCenter: Mem.options.bar.vertical ? parent.verticalCenter : undefined
-                top: Mem.options.bar.vertical ? undefined : Mem.options.bar.bottom ? undefined : parent.top
-                bottom: Mem.options.bar.vertical ? undefined : Mem.options.bar.bottom ? parent.bottom : undefined
-                margins: root.padding
-            }
+            pushExit: NoAnim {}
 
-            StackView {
-                id: stackView
+            popEnter: NoAnim {}
 
-                anchors.fill: parent
-                anchors.margins: popupBackground.padding
-                implicitWidth: currentItem.implicitWidth
-                implicitHeight: currentItem.implicitHeight
+            popExit: NoAnim {}
 
-                pushEnter: NoAnim {}
-
-                pushExit: NoAnim {}
-
-                popEnter: NoAnim {}
-
-                popExit: NoAnim {}
-
-                initialItem: SubMenu {
-                    handle: root.trayItemMenuHandle
-                }
-            }
-
-            Behavior on opacity {
-                Anim {}
-            }
-
-            Behavior on implicitHeight {
-                Anim {}
-            }
-
-            Behavior on implicitWidth {
-                Anim {}
+            initialItem: SubMenu {
+                handle: root.trayItemMenuHandle
             }
         }
     }
 
-    Component {
-        id: subMenuComponent
-
+    property Component subMenuComponent: Component {
         SubMenu {}
     }
 
@@ -162,7 +116,7 @@ PopupWindow {
             sourceComponent: RippleButton {
                 id: backButton
 
-                buttonRadius: popupBackground.radius - popupBackground.padding
+                buttonRadius: Math.max(0, Rounding.veryhuge - root.menuPadding)
                 horizontalPadding: 12
                 implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
                 implicitHeight: 36
@@ -220,10 +174,10 @@ PopupWindow {
                 forceIconColumn: menuEntriesRepeater.iconColumnNeeded
                 forceSpecialInteractionColumn: menuEntriesRepeater.specialInteractionColumnNeeded
                 menuEntry: modelData
-                buttonRadius: popupBackground.radius - popupBackground.padding
+                buttonRadius: Math.max(0, Rounding.veryhuge - root.menuPadding)
                 onDismiss: root.close()
                 onOpenSubmenu: handle => {
-                    stackView.push(subMenuComponent.createObject(null, {
+                    stackView.push(root.subMenuComponent.createObject(null, {
                         "handle": handle,
                         "isSubMenu": true
                     }));

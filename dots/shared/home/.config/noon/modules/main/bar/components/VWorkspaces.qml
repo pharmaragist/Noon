@@ -36,7 +36,7 @@ BarGroup {
     readonly property real bgVPadding: Padding.normal
 
     vertical: true
-    radius: width / 2
+    radius: Rounding.full
     implicitHeight: buttonsColumn.implicitHeight + 2 * bgVPadding
     color: active ? Colors.colLayer3 : Colors.colLayer2
 

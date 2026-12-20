@@ -40,7 +40,7 @@ Item {
     property string auxSearchText: ""
     property int selectedTabIndex: 0
     property bool isResizing: false
-    property int resizeDuration: parent?.animationDuration
+    property int resizeDuration: parent?.animationDuration ?? 300
     readonly property int targetWidth: panelWindow?.sidebarWidth ?? panelWindow?.baseWidth
     readonly property var focusItem: mainContentLoader._item?.mainLoader?.item
 
@@ -232,7 +232,7 @@ Item {
                         visible: root.auxVisible
                         active: root.auxVisible
                         Layout.fillHeight: true
-                        width: SidebarData.currentSize(false, false, root.auxCategory, true)
+                        Layout.preferredWidth: SidebarData.currentSize(false, false, root.auxCategory, true)
 
                         sourceComponent: ContentChild {
                             anchors.margins: SidebarData.getPadding(root.auxCategory) ?? Padding.huge

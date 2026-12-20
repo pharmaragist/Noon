@@ -32,7 +32,6 @@ Singleton {
         property var sidebar
         property var sidebarTempItem
         property var lock
-        property var dock
 
         property bool locked: false
         property bool exposeView: false
@@ -45,7 +44,7 @@ Singleton {
             property bool pinned: false
             property bool show: false
             property string reason: "default"
-            property var payload
+            property var payload: null
         }
 
         property QtObject clipboard: QtObject {
@@ -55,11 +54,6 @@ Singleton {
         property QtObject dmenu: QtObject {
             property var items
             property var action
-        }
-
-        property QtObject sysDialogs: QtObject {
-            property string mode
-            property var pendingData
         }
 
         property QtObject dialogs: QtObject {

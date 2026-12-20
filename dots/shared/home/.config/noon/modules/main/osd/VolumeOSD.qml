@@ -1,15 +1,13 @@
-import qs.services
+import QtQuick
+import Quickshell
 import qs.common
 import qs.common.utils
 import qs.common.widgets
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-import Quickshell
-import "variants"
+import qs.services
 
 Scope {
     id: root
+
     property bool showOsdValues: false
     property bool userInteracting: false
     property string protectionMessage: ""
@@ -29,14 +27,20 @@ Scope {
 
     Timer {
         id: osdTimeout
+
         interval: Mem.options.osd.timeout
         repeat: false
-        running: !userInteracting
+        running: false
         onTriggered: {
-            root.showOsdValues = false;
-            root.protectionMessage = "";
+            if (!userInteracting) {
+                root.showOsdValues = false;
+                root.protectionMessage = "";
+            } else {
+                restart();
+            }
         }
     }
+
     Connections {
         target: BrightnessService
         function onBrightnessChanged() {
@@ -64,25 +68,24 @@ Scope {
         }
     }
 
-    Connections {
-        target: root
-        function onFocusedScreenChanged() {
-            if (osdIndicator.item)
-                osdIndicator.item.screen = root.focusedScreen;
-        }
-    }
-
     OsdValueIndicator {
         id: osdIndicator
-        active: showOsdValues && Globals.main.canNotify
 
+        active: showOsdValues && Globals.main.canNotify
         value: AudioService.sink?.audio.volume ?? 0
         icon: AudioService.sink?.audio.muted ? "volume_off" : "volume_up"
         targetScreen: root.focusedScreen
         volumeMode: true
-        onInteractionStarted: root.userInteracting = true
-        onInteractionEnded: root.userInteracting = false
-        onValueModified: function (newValue) {
+        onInteractionStarted: {
+            root.userInteracting = true;
+            osdTimeout.stop();
+        }
+        onInteractionEnded: {
+            root.userInteracting = false;
+            if (root.showOsdValues)
+                osdTimeout.restart();
+        }
+        onValueModified: newValue => {
             if (AudioService.sink?.audio)
                 AudioService.sink.audio.volume = newValue;
         }

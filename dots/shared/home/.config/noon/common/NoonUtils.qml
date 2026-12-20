@@ -33,16 +33,17 @@ Singleton {
     function isList(value) {
         return value !== null && typeof value === "object" && typeof value.length === "number";
     }
-    function requestDialog(dialog, data) {
+
+    function requestDialog(dialog, data = null) {
         if (!dialog)
             return;
-        if (data)
-            Globals.main.sysDialogs.pendingData = data;
-        Globals.main.sysDialogs.mode = dialog;
+        Globals.main.beam.payload = data;
+        Ipc.call(["noon", "reveal_beam", dialog]);
     }
+
     function clearDialogs() {
-        Globals.main.sysDialogs.pendingData = null;
-        Globals.main.sysDialogs.mode = "";
+        Globals.main.beam.payload = null;
+        Globals.main.beam.reason = "";
     }
     function noteSite(s) {
         const all = Mem.store.services.search.history;
@@ -214,7 +215,8 @@ Singleton {
 
     function isProcRunning(proc, callback) {
         inlineStdProc(["pidof", proc], out => {
-            callback(out.length > 0);
+            if (!!callback)
+                callback(out.length > 0);
         });
     }
 

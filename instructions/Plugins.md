@@ -1,7 +1,7 @@
 # Noon Plugins — Create & Publish
 
 Plugins live in `~/.noon_plugins/<group>/<name>/` and hot-reload on change.
-Groups: `sidebar`, `dock`, `beam`, `palettes`, `widgets`.
+Groups: `sidebar`, `beam`, `palettes`, `widgets`.
 License: keep it GPLv3-compatible. If AI-generated, set `mentainer` to the model name.
 
 ## Layout
@@ -35,7 +35,6 @@ Shared fields:
 Group extras:
 
 - **sidebar** — `searchable`, `expandable`, `detachable`, `incubatable`, `stealth`, `shape`, `activeIcon`, `expandSize`. Root item contract: `property string searchQuery`, `property bool expanded`, `property bool detached`, signals `dismiss`, `searchFocusRequested`, `contentFocusRequested`.
-- **dock** — `direction` (relative to existing dock apps).
 - **beam** — prefix-driven command, no `main.qml`. Needs `prefix` (e.g. `"'"`), `placeholder`, `showHint`, plus JS-string `hinter`/`executor`:
   ```json
   {

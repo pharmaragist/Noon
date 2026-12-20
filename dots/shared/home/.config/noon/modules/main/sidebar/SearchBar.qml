@@ -30,9 +30,7 @@ StyledRect {
             debouncedQuery = searchText;
         }, 250)
 
-
-
-    function flushQueries(){
+    function flushQueries() {
         root._searches = ({});
     }
 
@@ -88,7 +86,7 @@ StyledRect {
             releaseAction: () => {
                 searchInput.clear();
                 searchInput.focus = true;
-                searchBar.flushQueries()
+                searchBar.flushQueries();
             }
         }
     }

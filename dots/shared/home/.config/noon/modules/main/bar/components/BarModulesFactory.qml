@@ -6,6 +6,7 @@ import qs.data
 
 Repeater {
     id: root
+    property string side: ""
     property bool vertical: false
     property var panel
     delegate: StyledLoader {
@@ -21,7 +22,8 @@ Repeater {
             "barSize": () => BarData.currentBarExclusiveSize,
             "bar": () => panel,
             "verticalMode": () => root.vertical,
-            "vertical": () => root.vertical
+            "vertical": () => root.vertical,
+            "side": () => root.side
         }
 
         source: {

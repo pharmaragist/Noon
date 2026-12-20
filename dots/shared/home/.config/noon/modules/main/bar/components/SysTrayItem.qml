@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
@@ -9,81 +8,54 @@ import qs.data
 
 MouseArea {
     id: root
-    required property SystemTrayItem item
-    property bool targetMenuOpen: false
-    property int implicitSize: 20
 
-    signal menuOpened(qsWindow: var)
-    signal menuClosed
+    required property SystemTrayItem item
+    property int implicitSize: 20
 
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     implicitWidth: implicitSize
     implicitHeight: implicitSize
+
     onPressed: event => {
-        switch (event.button) {
-        case Qt.LeftButton:
+        if (event.button === Qt.LeftButton)
             item.activate();
-            break;
-        case Qt.RightButton:
-            if (item.hasMenu) {
-                menu.active = !menu.active;
-                if (menu.active)
-                    menu.open();
-            }
-            break;
-        }
+        else if (event.button === Qt.RightButton && item.hasMenu)
+            menu.toggle();
         event.accepted = true;
     }
+
     onEntered: {
-        tooltip.text = item.tooltipTitle.length > 0 ? item.tooltipTitle : (item.title.length > 0 ? item.title : item.id);
-        if (item.tooltipDescription.length > 0)
-            tooltip.text += " • " + item.tooltipDescription;
+        const base = item.tooltipTitle.length > 0 ? item.tooltipTitle : (item.title.length > 0 ? item.title : item.id);
+        tooltip.text = item.tooltipDescription.length > 0 ? `${base} • ${item.tooltipDescription}` : base;
     }
 
-    Loader {
+    SysTrayMenu {
         id: menu
-        function open() {
-            menu.active = true;
-        }
-        active: false
-        sourceComponent: SysTrayMenu {
-            Component.onCompleted: this.open()
-            trayItemMenuHandle: root.item.menu
-            anchor {
-                item: root
-                edges: BarData.position === "bottom" ? (Edges.Top | Edges.Left) : (Edges.Bottom | Edges.Right)
-                gravity: BarData.position === "bottom" ? (Edges.Top | Edges.Left) : (Edges.Bottom | Edges.Right)
-            }
 
-            onMenuOpened: window => root.menuOpened(window)
-            onMenuClosed: {
-                root.menuClosed();
-                menu.active = false;
-            }
-        }
+        trayItemMenuHandle: root.item.menu
+        anchorItem: root
     }
 
     StyledIconImage {
         id: trayIcon
-        tint: 0.5
-        source: root.item.icon
+
         anchors.centerIn: parent
         implicitSize: root.implicitSize
+        tint: 0.5
+        source: root.item.icon
     }
 
     PopupToolTip {
         id: tooltip
-        extraVisibleCondition: root.containsMouse
+
+        extraVisibleCondition: root.containsMouse && !menu.isOpen
         alternativeVisibleCondition: extraVisibleCondition
-        anchorEdges: {
-            const pairs = {
-                 "top": "Bottom",
-                 "bottom": "Top",
-                 "left": "Right",
-                 "right": "Left"
-            }
-            return Edges[pairs[BarData.position]]
-        }
+        anchorEdges: Edges[({
+                top: "Bottom",
+                bottom: "Top",
+                left: "Right",
+                right: "Left"
+            })[BarData.position]]
     }
 }

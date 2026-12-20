@@ -37,10 +37,15 @@ ShellRoot {
         "zen": "zen/Zen.qml",
         "nobuntu": "nobuntu/NoBuntu.qml"
     }
-    Loader {
+
+    onCurrentShellPathChanged: if (!deload && Mem.ready && !!currentShellPath) {
+        Quickshell.reload(true);
+        console.log(root.mode.toUpperCase() + " Initialized");
+    }
+
+    LazyLoader {
         active: !deload && Mem.ready
         source: "modules/" + root.currentShellPath
-        onLoaded: console.log(root.mode.toUpperCase() + " Initialized");
     }
 
     WidgetLoader {
@@ -54,7 +59,7 @@ ShellRoot {
             visible: root.deload
         }
     }
-
-    DeloadBanner {}
-    GlobalIPC {}
+    WidgetLoader {
+        GlobalIPC {}
+    }
 }

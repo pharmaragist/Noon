@@ -21,6 +21,7 @@ Singleton {
     readonly property var appNameList: Object.keys(groupsByAppName).sort((a, b) => groupsByAppName[b].time - groupsByAppName[a].time)
     readonly property var popupAppNameList: Object.keys(popupGroupsByAppName).sort((a, b) => popupGroupsByAppName[b].time - popupGroupsByAppName[a].time)
 
+    readonly property real maxAgeMs: 24 * 60 * 60 * 1000
     property int _idOffset: 0
 
     function groupFor(items) {
@@ -80,11 +81,25 @@ Singleton {
         return i !== -1 ? notifServer.trackedNotifications.values[i] : null;
     }
 
+    function pruneExpired() {
+        if (!root.states)
+            return;
+
+        const cutoff = Date.now() - root.maxAgeMs;
+        const expired = root.list.filter(n => (n.time ?? 0) < cutoff);
+        if (!expired.length)
+            return;
+
+        const expiredIds = new Set(expired.map(n => n.notificationId));
+        states.list = root.list.filter(n => !expiredIds.has(n.notificationId));
+        notifServer.trackedNotifications.values.filter(n => expiredIds.has(n.id + root._idOffset)).forEach(n => n.dismiss());
+    }
+
     function omitNotification(id) {
         if (root.list.some(n => n.notificationId === id && n.popup))
             states.list = root.list.map(n => n.notificationId === id ? Object.assign({}, n, {
-                popup: false
-            }) : n);
+                    popup: false
+                }) : n);
     }
 
     function dismissNotification(id) {
@@ -109,6 +124,14 @@ Singleton {
     Component.onCompleted: {
         const ids = root.list.map(n => n.notificationId);
         root._idOffset = ids.length ? Math.max(...ids) : 0;
+        root.pruneExpired();
+    }
+
+    Timer {
+        interval: 60 * 60 * 1000
+        repeat: true
+        running: true
+        onTriggered: root.pruneExpired()
     }
 
     NotificationServer {
@@ -124,6 +147,7 @@ Singleton {
 
         onNotification: notification => {
             notification.tracked = true;
+            root.pruneExpired();
             const newNotif = plainNotif(notification, notification.id + root._idOffset);
 
             if (!root.silent)

@@ -9,7 +9,7 @@ import qs.common.utils
 
 Scope {
     id: root
-    readonly property int margins: Sizes.hyprland.gapsOut
+    readonly property int margins: Sizes.wm.gapsOut
     readonly property bool bottom: false
     Variants {
         model: MonitorsInfo.all

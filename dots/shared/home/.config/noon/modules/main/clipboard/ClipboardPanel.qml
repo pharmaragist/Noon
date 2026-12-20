@@ -1,68 +1,43 @@
 import QtQuick
-import QtQuick.Layouts
-
 import qs.common
-import qs.services
 import qs.common.widgets
-import qs.common.utils
+import qs.services
 
-Variants {
-    model: [MonitorsInfo?.focused]
-    StyledPanel {
-        id: root
-        required property var modelData
-        name: "clipboard"
-        layerName: "blurred_layer"
-        screen: modelData
-        _layer: "Overlay"
-        exclusiveZone: -1
-        readonly property bool active: Globals.main.clipboard.mode.length > 0
-        readonly property int elevation: 20
+BlobPanel {
+    id: root
 
-        implicitWidth: bg.implicitWidth + elevation
-        implicitHeight: bg.implicitHeight + elevation
-        keyboardFocus: true
+    active: Globals.main.clipboard.mode.length > 0
+    side: "right"
+    dismissOnOutside: true
+    length: Sizes.clipboardSize?.height ?? 0
+    depth: Sizes.clipboardSize?.width ?? 0
+    pos: (panel?.height ?? 0) - length
+    lazy: true
 
-        anchors.bottom: true
-        anchors.right: true
-        focusHandler.active: active
-        focusHandler.onCleared: content.dismiss()
+    onOpened: Qt.callLater(() => {
+        contentWrap.forceActiveFocus();
+        content.currentItem?.focusView();
+    })
+    onDismissed: content.dismiss()
 
-        blur: BlurRegion {
-            enabled: root.active
-            target: bg
+    FocusScope {
+        id: contentWrap
+
+        Keys.onPressed: event => {
+            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_F) {
+                content.showSearchBar = !content.showSearchBar;
+                content.searchInput.forceActiveFocus();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Escape) {
+                content.dismiss();
+                event.accepted = true;
+            }
         }
 
-        onActiveChanged: if (active)
-            Qt.callLater(() => content.currentItem.focusView())
+        ClipboardContent {
+            id: content
 
-        StyledRectangularShadow {
-            target: bg
-            transparency: 0.85
-        }
-
-        PanelRect {
-            id: bg
-            implicitWidth: Sizes.clipboardSize?.width
-            implicitHeight: Sizes.clipboardSize?.height
-            radius: Rounding.silly
-            anchors.centerIn: parent
-            enableBorders: true
-
-            Keys.onPressed: event => {
-                if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_F) {
-                    content.showSearchBar = !content.showSearchBar
-                    content.searchInput.forceActiveFocus()
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Escape) {
-                    content.dismiss()
-                    event.accepted = true;
-                }
-            }
-
-            ClipboardContent {
-                id: content
-            }
+            anchors.fill: parent
         }
     }
 }

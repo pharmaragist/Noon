@@ -69,7 +69,7 @@ Variants {
 
         RoundCorner {
             id: cornerItem
-            color: Mem.options.desktop.screenCorners === "Disabled" ? "transparent" : "black"
+            color: "black"
             size: Mem?.hypr?.rounding ?? Rounding.verylarge
         }
         MouseArea {

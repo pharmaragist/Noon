@@ -8,12 +8,12 @@ import qs.services
 QuickToggleButton {
     id: root
 
-    Component.onCompleted: {
-        return NoonUtils.isProcRunning("easyeffects", answer => {
-            root.toggled = answer;
-        });
-    }
     visible: Mem.store.misc.systemCommands.indexOf("easyeffects") !== -1
+    Component.onCompleted: NoonUtils.isProcRunning("easyeffects", _ => {
+        if (root && !!_)
+            root.toggled = _;
+    })
+
     buttonName: "EasyEffects"
     buttonIcon: "graphic_eq"
     onClicked: {

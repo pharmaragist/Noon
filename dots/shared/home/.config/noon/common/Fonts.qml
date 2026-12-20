@@ -31,6 +31,7 @@ Singleton {
         property int large: 18 * scale
         property int verylarge: 20 * scale
         property int huge: 24 * scale
+        property int veryhuge: 28 * scale
         property int subTitle: 32 * scale
         property int title: 46 * scale
     }

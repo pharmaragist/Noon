@@ -6,12 +6,11 @@ import qs.common
 import qs.services
 
 Singleton {
-    readonly property real infinity: Number.POSITIVE_INFINITY
-    readonly property real barElevation: hyprland.gapsOut / 2
-    readonly property real notificationPopupWidth: 420
-    readonly property real toastWidth: 385
-    readonly property real frameThickness: !Mem.options.desktop.enableFrame ? 0 : hyprland.gapsOut / 4
-    readonly property real elevationMargin: frameThickness + Padding.huge
+    readonly property int notificationPopupWidth: 420
+    readonly property int toastWidth: 385
+    readonly property int barElevation: Math.round(wm.gapsOut / 2)
+    readonly property int frameThickness: Math.round(wm.gapsOut / 2)
+    readonly property int elevationMargin: frameThickness + Padding.huge
     readonly property size clipboardSize: Qt.size(320, 490)
     readonly property size gameLauncherItemSize: Qt.size(225, 360)
 
@@ -48,7 +47,7 @@ Singleton {
         readonly property size shelfPopupSize: Qt.size(300, 200)
     }
 
-    readonly property QtObject hyprland: QtObject {
+    readonly property QtObject wm: QtObject {
         property real gapsOut: Mem.wm.gaps_out ?? 0
     }
 }

@@ -40,8 +40,7 @@ Singleton {
         "utilButtons": "UtilButtons",
         "taskbar": "TaskBar",
         "menu": "GlobalMenu",
-        "title": "VTitle",
-        "inlineTitle": "InlineWindowTitle",
+        "inlineTitle": "VTitle",
         "resources": "Resources",
         "circBattery": "MinimalBattery",
         "weather": "WeatherIndicator",
@@ -63,6 +62,7 @@ Singleton {
     readonly property var horizontalSubstitutions: {
         "workspaces": "Workspaces",
         "title": "ActiveWindow",
+        "inlineTitle": "Title",
         "media": "Media",
         "battery": "BatteryIndicator",
         "clock": "ClockWidget",

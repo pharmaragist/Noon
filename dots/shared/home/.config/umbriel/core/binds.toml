@@ -142,7 +142,8 @@
 "Super+J" = { action = "spawn npc call sidebar reveal Downloads", repeat = false }
 "Super+M" = { action = "spawn npc call sidebar reveal Beats", repeat = false }
 "Super+A" = { action = "spawn npc call sidebar reveal AI", repeat = false }
-"Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
+"Super+V" = { action = "spawn npc call noon toggle_history", repeat = false }
+# "Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
 "Super+Period" = { action = "spawn npc call sidebar reveal Emojis", repeat = false }
 "Super+Grave" = { action = "spawn npc call sidebar reveal Sounds", repeat = false }
 "Super+Alt+Tab" = { action = "spawn npc call sidebar reveal Widgets", repeat = false }

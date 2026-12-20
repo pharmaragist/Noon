@@ -9,11 +9,6 @@ Scope {
     id: root
 
     WidgetLoader {
-        enabled: Mem.options.desktop.enableFrame
-        Border {}
-    }
-
-    WidgetLoader {
         Bg {}
     }
 }

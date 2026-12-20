@@ -1,99 +1,97 @@
 import QtQuick
-import QtQuick.Layouts
-import QtQuick.Controls
 import Quickshell
 import qs.common
 import qs.common.widgets
 import qs.services
 import qs.data
-import qs.modules.main.bar.components
 import "../widgets"
 
 Item {
     id: root
+
     readonly property string widgetsPath: "../widgets/"
-    readonly property QtObject wData: WidgetsData {}
-    readonly property var widgetObjects: wData.desktopWidgets
-    readonly property bool rightMode: BarData.position === "left"
+    readonly property bool rightMode: BarData.position === "left" || BarData.position === "top"
+
+    implicitWidth: 400
     anchors.top: parent.top
     anchors.left: !rightMode ? parent.left : undefined
     anchors.right: rightMode ? parent.right : undefined
-    implicitWidth: 400
-    onRightModeChanged: ldr.reload()
+    anchors.leftMargin: marginFor("left")
+    anchors.topMargin: marginFor("top")
+    anchors.rightMargin: marginFor("right")
+
+    onRightModeChanged: {
+        ldr.sourceComponent = null;
+        ldr.sourceComponent = flowComponent;
+    }
+
+    function marginFor(side) {
+        const base = Mem.wm.gaps_out + Sizes.elevationMargin + Padding.large;
+        return BarData.position === side ? BarData.currentBarExclusiveSize + base : base;
+    }
+
+    WidgetsData {
+        id: wData
+    }
 
     StyledLoader {
         id: ldr
         anchors.fill: parent
         active: Mem.options.desktop.widgets.enabled
-        sourceComponent: StyledFlow {
+        sourceComponent: flowComponent
+    }
+
+    Component {
+        id: flowComponent
+
+        StyledFlow {
             id: flow
             anchors.fill: parent
             anchors.margins: Padding.large
             spacing: Padding.huge
             layoutDirection: root.rightMode ? Qt.RightToLeft : Qt.LeftToRight
+
             Repeater {
                 model: ScriptModel {
-                    values: root.widgetObjects
+                    values: wData.desktopWidgets
                 }
+
                 delegate: Item {
                     id: delegated
                     required property var modelData
 
-                    function sizePerRow(size) {
-                        switch (size) {
-                        case "small":
-                            return 4;
-                        case "large":
-                        case "xlarge":
-                            return 1;
-                        default:
-                            return 2;
-                        }
-                    }
+                    readonly property string widgetSize: modelData?.size ?? "normal"
+                    readonly property int cols: ({
+                            small: 4,
+                            large: 1,
+                            xlarge: 1
+                        })[widgetSize] ?? 2
 
-                    function slotHeight(size) {
-                        switch (size) {
-                        case "small":
-                            return 100;
-                        case "xlarge":
-                            return 2 * 200 + (parent?.spacing ?? 0);
-                        default:
-                            return 200;
-                        }
-                    }
-
-                    width: (parent?.width - parent?.spacing * (sizePerRow(modelData?.size ?? "normal") - 1)) / sizePerRow(modelData?.size ?? "normal")
-                    height: slotHeight(modelData?.size ?? "normal")
-
-                    SizeOverlay {
-                        id: sizeOvl
-                        widgetData: delegated.modelData
-                        radius: loader._item.radius ?? Rouding.large
-                        colors: loader._item.colors ?? Colors
-                    }
-
-                    MouseArea {
-                        z: 99999
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.RightButton | Qt.MiddleButton
-                        onPressed: event => {
-                            if (event.button === Qt.RightButton) {
-                                sizeOvl.show = !sizeOvl.show;
-                            }
-                        }
-                    }
+                    width: Math.max(0, (flow.width - flow.spacing * (cols - 1)) / cols)
+                    height: widgetSize === "small" ? 100 : (widgetSize === "xlarge" ? 400 + flow.spacing : 200)
 
                     StyledLoader {
                         id: loader
                         anchors.fill: parent
-                        source: modelData.isPlugin ? modelData.entry : root.widgetsPath + modelData.component + ".qml"
+                        source: modelData?.isPlugin ? (modelData.entry ?? "") : (modelData?.component ? root.widgetsPath + modelData.component + ".qml" : "")
                         onLoaded: {
-                            _item.widgetData = Qt.binding(() => modelData);
+                            _item.widgetData = Qt.binding(() => delegated.modelData);
                             if ("window" in _item)
                                 _item.window = Qt.binding(() => root);
                         }
+                    }
+
+                    SizeOverlay {
+                        id: sizeOvl
+                        z: 10
+                        widgetData: delegated.modelData
+                        radius: loader._item?.radius ?? Rounding.large
+                        colors: loader._item?.colors ?? Colors
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: sizeOvl.show = !sizeOvl.show
                     }
                 }
             }

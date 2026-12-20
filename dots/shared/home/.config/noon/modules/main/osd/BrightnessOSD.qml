@@ -1,15 +1,13 @@
-import qs.services
+import QtQuick
+import Quickshell
 import qs.common
 import qs.common.utils
 import qs.common.widgets
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-import Quickshell
-import "variants"
+import qs.services
 
 Scope {
     id: root
+
     property bool showOsdValues: false
     property bool userInteracting: false
     property var focusedScreen: MonitorsInfo.focused[0]
@@ -17,15 +15,13 @@ Scope {
 
     function triggerOsd() {
         showOsdValues = true;
-        if (!userInteracting) {
+        if (!userInteracting)
             osdTimeout.restart();
-        }
     }
 
     function restartTimeoutIfNotInteracting() {
-        if (!userInteracting && showOsdValues) {
+        if (!userInteracting && showOsdValues)
             osdTimeout.restart();
-        }
     }
 
     Binding {
@@ -36,15 +32,15 @@ Scope {
 
     Timer {
         id: osdTimeout
+
         interval: Mem.options.osd.timeout
         repeat: false
         running: false
         onTriggered: {
-            if (!userInteracting) {
+            if (!userInteracting)
                 root.showOsdValues = false;
-            } else {
+            else
                 restart();
-            }
         }
     }
 
@@ -57,27 +53,17 @@ Scope {
         }
     }
 
-    Connections {
-        target: root
-        function onFocusedScreenChanged() {
-            if (osdIndicator.item)
-                osdIndicator.item.screen = root.focusedScreen;
-        }
-    }
-
     OsdValueIndicator {
         id: osdIndicator
-        active: showOsdValues && Globals.main.canNotify
 
+        active: showOsdValues && Globals.main.canNotify
         value: root.brightnessMonitor?.brightness ?? 50
         icon: "routine"
         targetScreen: root.focusedScreen
-
         onInteractionStarted: {
             root.userInteracting = true;
             osdTimeout.stop();
         }
-
         onInteractionEnded: {
             root.userInteracting = false;
             root.restartTimeoutIfNotInteracting();
@@ -86,15 +72,12 @@ Scope {
 
     NpcHandler {
         target: "osdBrightness"
-
         function trigger() {
             root.triggerOsd();
         }
-
         function hide() {
             showOsdValues = false;
         }
-
         function toggle() {
             showOsdValues = !showOsdValues;
         }

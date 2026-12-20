@@ -12,7 +12,6 @@ import qs.services
 Item {
     id: root
 
-
     property color activeColor: isInverted ? Colors.m3.m3inverseOnSurface : Colors.m3.m3onSurface
     property color bgColor: isInverted ? Colors.m3.m3inverseSurface : "transparent"
 
@@ -22,7 +21,6 @@ Item {
     Behavior on bgColor {
         CAnim {}
     }
-
 
     property bool isPlaying: false
     property bool isGameOver: false
@@ -40,22 +38,18 @@ Item {
 
     property bool _previousDnd: false
 
-
     property real dinoY: 0
     property real dinoVelocityY: 0
     property real gravity: 0.8
     property real duckGravity: 1.5
     property real jumpForce: -13.0
 
-
     property var obstacles: []
     property real obstacleTimer: 0
-
 
     property var clouds: []
     property real cloudTimer: 0
     property real groundX: 0
-
 
     property int frameCount: 0
     readonly property string assetsFolder: Paths.assets + "/dino/"
@@ -143,13 +137,11 @@ Item {
         }
     }
 
-
     Rectangle {
         anchors.fill: parent
         color: root.bgColor
         z: -1
     }
-
 
     Item {
         visible: root.isPlaying || root.isGameOver
@@ -189,7 +181,6 @@ Item {
         }
     }
 
-
     ColumnLayout {
         anchors.centerIn: parent
         visible: !root.isPlaying && !root.isGameOver
@@ -222,11 +213,9 @@ Item {
         }
     }
 
-
     Item {
         anchors.fill: parent
         visible: root.isPlaying || root.isGameOver
-
 
         Repeater {
             model: root.clouds
@@ -245,7 +234,6 @@ Item {
                 }
             }
         }
-
 
         Image {
             id: dino
@@ -270,7 +258,6 @@ Item {
             }
         }
 
-
         StyledText {
             text: "HI " + ("00000" + Math.floor(root.highScore)).slice(-5) + "  " + ("00000" + Math.floor(root.score)).slice(-5)
             anchors.top: parent.top
@@ -282,7 +269,6 @@ Item {
                 "tnum": 1
             }
         }
-
 
         Repeater {
             model: root.obstacles
@@ -306,7 +292,6 @@ Item {
         }
     }
 
-
     StyledText {
         visible: root.isGameOver && Math.floor(root.score) < 99999
         text: "G A M E   O V E R\nClick to restart"
@@ -316,7 +301,6 @@ Item {
         font.pixelSize: Fonts.sizes.huge
         color: root.activeColor
     }
-
 
     StyledText {
         visible: root.isGameOver && Math.floor(root.score) >= 99999
@@ -343,7 +327,6 @@ Item {
             root.frameCount++;
             root.score += 0.15;
 
-
             root.groundX = (root.groundX + root.gameSpeed) % 2400;
 
             var newClouds = [];
@@ -363,7 +346,6 @@ Item {
                     y: 10 + Math.random() * 80
                 });
             }
-
 
             root.isInverted = (Math.floor(root.score / 700) % 2 === 1);
 

@@ -24,6 +24,7 @@ Item {
         BarModulesFactory {
             model: opts.leftArea
             panel: barRoot
+            side: "left"
         }
     }
 
@@ -37,6 +38,7 @@ Item {
         BarModulesFactory {
             model: opts.centerArea
             panel: barRoot
+            side: "center"
         }
     }
     RLayout {
@@ -49,7 +51,7 @@ Item {
         BarModulesFactory {
             model: opts.rightArea
             panel: barRoot
+            side: "right"
         }
     }
-
 }

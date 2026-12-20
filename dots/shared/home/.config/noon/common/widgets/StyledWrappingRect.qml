@@ -6,8 +6,8 @@ import qs.common.widgets
 ClippingWrapperRectangle {
     id: root
 
-    readonly property Component animComp: Anim {}
-    readonly property Component sAnimComp: SAnim {}
+    property Component animComp: Anim {}
+    property Component sAnimComp: SAnim {}
 
     property bool enableAnimations: true
     property bool enableBorders: false

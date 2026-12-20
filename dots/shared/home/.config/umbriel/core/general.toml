@@ -1,12 +1,13 @@
 [general]
 autostart = ["~/.config/noon/scripts/bash/start_apps.sh"]
-focus_on_activate = false
+focus_on_activate = true
 xwayland = false
 xwayland_native_resolution = true
 xwayland_xsettings = false
+show_cheatsheet = false
 
 nvidia_sync_workaround = true
-attach_modal_dialogs = false
+attach_modal_dialogs = true
 
 [screencast]
 disable_dynamic_confirmation = true

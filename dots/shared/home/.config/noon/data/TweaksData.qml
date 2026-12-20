@@ -16,9 +16,8 @@ QtObject {
                 {
                     "icon": "palette",
                     "name": "Preset",
-                    "type": "combobox",
-                    "values": root.appearancePresets.map(i => i.name),
-                    "key": "appearance.preset"
+                    "type": "widget",
+                    "widget": "PresetSelector"
                 },
                 {
                     "icon": "animation",
@@ -582,34 +581,20 @@ QtObject {
                     "values": Object.keys(BeamData?.availableDefaultThemes ?? {}),
                     "hint": "Change Theme/Layout for beam main content",
                     "key": "beam.appearance.theme"
-                }
-            ]
-        },
-        {
-            "section": "Dock",
-            "icon": "dock",
-            "shell": "Main",
-            "items": [
-                {
-                    "icon": "dock",
-                    "name": "Dock",
-                    "hint": "Show application dock",
-                    "key": "dock.enabled"
-                },
-                {
-                    "icon": "straighten",
-                    "name": "Icon Size",
-                    "key": "dock.appearance.iconSizeMultiplier",
-                    "type": "slider",
-                    "minValue": 0.4,
-                    "maxValue": 1
                 },
                 {
                     "icon": "tune",
                     "name": "Style",
-                    "key": "dock.appearance.style",
+                    "key": "beam.appearance.style",
                     "type": "combobox",
-                    "values": ["float", "convex", "sharp"]
+                    "values": ["float", "bulge"]
+                },
+                {
+                    "icon": "tune",
+                    "name": "Music Style",
+                    "key": "beam.music.style",
+                    "type": "combobox",
+                    "values": ["Ugly", "HugeDick", "Ipod", "Sleek", "Bitchy"]
                 }
             ]
         },
@@ -627,9 +612,9 @@ QtObject {
                 {
                     "icon": "notifications",
                     "name": "OSD Mode",
-                    "key": "desktop.osd.mode",
+                    "key": "osd.style",
                     "type": "combobox",
-                    "values": ["Pixel", "BottomPill", "CenterIsland", "Windows_10", "Simple"]
+                    "values": ["Pixel", "BottomPill", "Simple"]
                 }
             ]
         },
@@ -999,115 +984,6 @@ QtObject {
             ]
         }
     ]
-
-    readonly property Connections presetBinder: Connections {
-        enabled: Mem.ready
-        target: Mem.options.appearance
-
-        function onPresetChanged() {
-            const current = Mem.options.appearance.preset;
-            if (!current)
-                return;
-
-            const all = root.appearancePresets;
-            const baseInfo = all.find(i => i.name === current);
-            if (!baseInfo)
-                return;
-
-            const parentInfo = baseInfo.extend ? all.find(i => i.name === baseInfo.extend) : null;
-            const values = Object.assign({}, parentInfo?.values, baseInfo.values);
-
-            for (const [keyString, value] of Object.entries(values)) {
-                const lastDot = keyString.lastIndexOf(".");
-                if (lastDot === -1)
-                    continue;
-                const target = eval(keyString.slice(0, lastDot));
-                const prop = keyString.slice(lastDot + 1);
-                if (target !== undefined && target !== null) {
-                    target[prop] = value;
-                }
-            }
-        }
-    }
-
-    readonly property var appearancePresets: [
-        {
-            name: "Zen",
-            values: {
-                "Mem.options.desktop.screenCorners": "Disabled",
-                "Mem.options.desktop.enableFrame": false,
-                "Mem.options.appearance.rounding.preset": "sharp",
-                "BarData.currentInfo.appearance.style": "sharp",
-                "BarData.currentInfo.appearance.outline": true,
-                "Mem.options.sidebar.appearance.style": "sharp",
-                "Mem.options.sidebar.navRail.style": "sharp",
-                "Mem.options.dock.appearance.style": "sharp",
-                "Mem.options.appearance.transparency.enabled": false,
-
-                // WM
-                "Mem.wm.borders": 0,
-                "Mem.wm.gaps_out": 2,
-                "Mem.wm.gaps_in": 2,
-                "Mem.wm.blur": false,
-                "Mem.wm.shadows": false,
-                "Mem.wm.animation_style": "snappy"
-            }
-        },
-        {
-            name: "Hugged",
-            values: {
-                "Mem.options.desktop.screenCorners": "Overlay",
-                "Mem.options.desktop.enableFrame": true,
-                "Mem.options.appearance.rounding.preset": "large",
-                "BarData.currentInfo.appearance.style": "concave",
-                "Mem.options.sidebar.appearance.style": "float",
-                "Mem.options.sidebar.navRail.style": "concave",
-                "Mem.options.dock.appearance.style": "concave",
-
-                // WM
-                "Mem.wm.borders": 1,
-                "Mem.wm.gaps_out": 12,
-                "Mem.wm.gaps_in": 6,
-                "Mem.wm.blur": false,
-                "Mem.wm.shadows": false,
-                "Mem.wm.animation_style": "bouncy"
-            }
-        },
-        {
-            name: "Float",
-            values: {
-                "Mem.options.desktop.screenCorners": "Overlay",
-                "Mem.options.desktop.enableFrame": false,
-                "Mem.options.appearance.rounding.preset": "normal",
-                "BarData.currentInfo.appearance.style": "float",
-                "Mem.options.sidebar.appearance.style": "float",
-                "Mem.options.sidebar.navRail.style": "float",
-                "Mem.options.dock.appearance.style": "float",
-
-                // WM
-                "Mem.wm.borders": 1,
-                "Mem.wm.gaps_out": 10,
-                "Mem.wm.gaps_in": 5,
-                "Mem.wm.blur": false,
-                "Mem.wm.shadows": false,
-                "Mem.wm.animation_style": "bouncy"
-            }
-        },
-        {
-            name: "Gaming",
-            extend: "Zen",
-            values: {
-                // WM
-                "Mem.wm.allow_tearing": true,
-                "Mem.wm.borders": 0,
-                "Mem.wm.gaps_out": 0,
-                "Mem.wm.gaps_in": 0,
-                "Mem.wm.blur": false,
-                "Mem.wm.shadows": false,
-                "Mem.wm.animation_style": "snappy"
-            }
-        },
-        ...Mem.options.desktop.userPresets]
     function expandBarKey(key) {
         return (BarData.isVertical ? "bar.vertical" : "bar.horizontal") + "." + key;
     }

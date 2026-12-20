@@ -60,8 +60,8 @@ ContentViewItem {
 
     Item {
         id: view
-        height: 300
-        width: 450
+        height: 320
+        width: 560
 
         Timer {
             interval: 60000
@@ -110,16 +110,14 @@ ContentViewItem {
 
                         StyledText {
                             leftPadding: Padding.large
-                            font: Fonts.request("title", 44, {
-                                weight: Font.DemiBold
-                            })
+                            font: Fonts.request("banner", 50,)
                             text: stats.current_temp
                             color: Colors.colOnLayer0
                         }
                     }
 
                     StyledText {
-                        font: Fonts.request("main", 20)
+                        font: Fonts.request("banner", 20)
                         text: stats.current_condition
                         color: Colors.colOnLayer0
                     }
@@ -229,15 +227,6 @@ ContentViewItem {
                         color: isNearest ? Colors.colPrimary : Colors.colSecondary
                     }
                 }
-            }
-
-            StyledText {
-                id: sourceHint
-                Layout.alignment: Qt.AlignHCenter
-                horizontalAlignment: Text.AlignHCenter
-                font: Fonts.request("main", "small")
-                color: Colors.colSubtext
-                text: "Source: MET"
             }
         }
     }

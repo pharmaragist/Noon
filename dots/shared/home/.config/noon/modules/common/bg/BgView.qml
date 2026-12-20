@@ -63,8 +63,7 @@ Item {
 
     function calculateWidgetMargin() {
         const sidebar = Globals.main?.sidebar;
-        const hovered = !sidebar?.isHovered && !sidebar?.reveal;
-        if (!enableParallax || hovered)
+        if (!enableParallax)
             return 0;
         const directionOffset = BarData.position === "left" ? -1 : 1;
         return directionOffset * root.effectiveParallaxLevel * (sidebar.sidebarWidth ?? 0);

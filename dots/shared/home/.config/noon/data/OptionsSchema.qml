@@ -14,7 +14,7 @@ JsonAdapter {
             property string curve: "emphasized"
             property var userPresets: ({})
             property list<real> userCurve: [0.05, 0, 2 / 15, 0.06, 1 / 6, 0.4, 5 / 24, 0.82, 0.25, 1, 1, 1]
-            property bool bouncyPanels: false
+            property bool bouncyPanels: true
         }
 
         property JO colors: JO {
@@ -130,10 +130,14 @@ JsonAdapter {
     }
 
     property JO beam: JO {
+        property JO music: JO {
+            property string style: "Bitchy"
+        }
         property JO appearance: JO {
             property int animationDuration: 300
             property string theme: "default"
             property bool enableEmblem: true
+            property string style: "float"
         }
         property JO behavior: JO {
             property bool enableOldContent: false
@@ -205,6 +209,7 @@ JsonAdapter {
     property JO osd: JO {
         property int timeout: 2000
         property bool enabled: true
+        property string style: "Simple"
     }
 
     property JO networking: JO {
@@ -215,7 +220,6 @@ JsonAdapter {
     property JO desktop: JO {
         property string screenCorners: "Top"
         property bool timerOverlayMode: true
-        property list<var> userPresets: []
         property list<string> customResolutions: []
         property bool enableFrame: false
 
@@ -248,9 +252,6 @@ JsonAdapter {
             property string mode: "col"
         }
 
-        property JO osd: JO {
-            property string mode: "BottomPill"
-        }
 
         property JO popups: JO {
             property string notifications: "TopRight"
@@ -330,6 +331,92 @@ JsonAdapter {
                 property string soundPack: "freedesktop"
             }
         }
+        property list<var> presets: [
+
+        {
+            name: "Zen",
+            description: "Sharp corners, opaque surfaces, minimal gaps, snappy motion",
+            values: {
+                "Mem.options.beam.appearance.animationDuration": 0,
+                "Mem.options.desktop.screenCorners": "Disabled",
+                "Mem.options.desktop.enableFrame": false,
+                "Mem.options.appearance.rounding.preset": "sharp",
+                "BarData.currentInfo.appearance.style": "sharp",
+                "BarData.currentInfo.appearance.outline": true,
+                "Mem.options.sidebar.appearance.style": "sharp",
+                "Mem.options.sidebar.navRail.style": "sharp",
+                "Mem.options.beam.appearance.style": "sharp",
+                "Mem.options.appearance.transparency.enabled": false,
+                "Mem.options.desktop.widgets.enabled": false,
+                "Mem.wm.rounding": 0,
+                "Mem.wm.borders": 0,
+                "Mem.wm.gaps_out": 2,
+                "Mem.wm.gaps_in": 2,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.animation_style": "snappy",
+                "Mem.wm.allow_tearing": false,
+
+            }
+        },
+        {
+            name: "Hugged",
+            description: "Framed screen, concave bar, large rounding, generous gaps, bouncy motion",
+            values: {
+                "Mem.options.desktop.screenCorners": "Overlay",
+                "Mem.options.desktop.enableFrame": true,
+                "Mem.options.appearance.rounding.preset": "large",
+                "BarData.currentInfo.appearance.style": "concave",
+                "Mem.options.sidebar.appearance.style": "float",
+                "Mem.options.sidebar.navRail.style": "concave",
+                "Mem.options.beam.appearance.style": "concave",
+                "Mem.wm.borders": 1,
+                "Mem.wm.gaps_out": 12,
+                "Mem.wm.gaps_in": 6,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.animation_style": "bouncy",
+                "Mem.wm.allow_tearing": false,
+
+            }
+        },
+        {
+            name: "Float",
+            description: "Floating bar and rail, balanced rounding, medium gaps, bouncy motion",
+            values: {
+                "Mem.options.desktop.screenCorners": "Overlay",
+                "Mem.options.desktop.enableFrame": false,
+                "Mem.options.appearance.rounding.preset": "normal",
+                "BarData.currentInfo.appearance.style": "float",
+                "Mem.options.sidebar.appearance.style": "float",
+                "Mem.options.sidebar.navRail.style": "float",
+                "Mem.options.beam.appearance.style": "float",
+                "Mem.wm.borders": 1,
+                "Mem.wm.gaps_out": 10,
+                "Mem.wm.gaps_in": 5,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.allow_tearing": false,
+                "Mem.wm.animation_style": "bouncy"
+
+            }
+        },
+        {
+            name: "Gaming",
+            extend: "Zen",
+            description: "Zero borders and gaps with tearing enabled for lowest latency",
+            values: {
+                "Mem.wm.allow_tearing": true,
+                "Mem.wm.borders": 0,
+                "Mem.wm.gaps_out": 0,
+                "Mem.wm.gaps_in": 0,
+                "Mem.wm.blur": false,
+                "Mem.wm.shadows": false,
+                "Mem.wm.animation_style": "snappy"
+            }
+        }
+        ]
+
     }
 
     property JO bar: JO {
@@ -450,17 +537,6 @@ JsonAdapter {
             property list<string> customMapping: []
             property string unicodeChar: "♡"
             property string unicodeMode: "unicode"
-        }
-    }
-
-    property JO dock: JO {
-        property bool enabled: false
-        property int animationDuration: 200
-
-        property JO appearance: JO {
-            property real iconSize: 100 * iconSizeMultiplier
-            property real iconSizeMultiplier: 0.5
-            property string style: "float"
         }
     }
 

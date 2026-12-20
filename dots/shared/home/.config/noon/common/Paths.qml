@@ -19,9 +19,9 @@ Singleton {
     readonly property QtObject standard: QtObject {
         readonly property string home: StandardPaths.standardLocations(StandardPaths.HomeLocation)[0]
         readonly property string config: StandardPaths.standardLocations(StandardPaths.ConfigLocation)[0]
-        readonly property string state: home + "/.local/state/noon"
-        readonly property string share: home + "/.local/share"
-        readonly property string cache: home + "/.cache/noon"
+        readonly property string state: this.home + "/.local/state/noon"
+        readonly property string share: this.home + "/.local/share"
+        readonly property string cache: this.home + "/.cache/noon"
         readonly property string pictures: StandardPaths.standardLocations(StandardPaths.PicturesLocation)[0]
         readonly property string downloads: StandardPaths.standardLocations(StandardPaths.DownloadLocation)[0]
         readonly property string music: StandardPaths.standardLocations(StandardPaths.MusicLocation)[0]
@@ -54,7 +54,6 @@ Singleton {
 
     readonly property QtObject plugins: QtObject {
         readonly property string main: methods.trim(standard.home + "/.noon_plugins")
-        readonly property string dock: main + "/dock"
         readonly property string sidebar: main + "/sidebar"
         readonly property string palettes: main + "/palettes"
     }
@@ -76,7 +75,6 @@ Singleton {
         readonly property string thumbnails: bin + "/thumbnails"
         readonly property string colors: bin + "/colors"
         readonly property string dePortal: bin + "/de_portal"
-        readonly property string thawb: bin + "/thawb"
         readonly property string packages: bin + "/packages"
         readonly property string store: bin + "/store"
         readonly property string xdg: bin + "/xdg_apps"

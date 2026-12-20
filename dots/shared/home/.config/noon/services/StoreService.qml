@@ -105,8 +105,6 @@ Singleton {
         switch (group) {
         case "sidebar":
             return "view_sidebar";
-        case "dock":
-            return "dock";
         case "beam":
             return "terminal";
         case "palettes":

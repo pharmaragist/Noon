@@ -1,0 +1,128 @@
+import qs.data
+import qs.common
+import qs.common.widgets
+import qs.common.functions
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Wayland
+
+LazyLoader {
+    id: root
+    property string name: "popup_layer"
+    property Item hoverTarget
+    default property Item contentItem
+    property bool popupBackgroundBorders: true
+    property color popupBackgroundColor: Colors.colLayer0
+    property real popupBackgroundMargin: Padding.verylarge
+    property int contentMargins: 40
+    property bool extraVisibilityCondition: true
+    property bool showShadow: false
+    readonly property string barPosition: BarData.position
+    active: hoverTarget && (hoverTarget?.containsMouse ?? false) && (extraVisibilityCondition ?? false)
+    property bool focus: false
+    component: StyledPanel {
+        id: popupWindow
+        name: "popup"
+
+        anchors {
+            top: barPosition !== "bottom"
+            bottom: barPosition === "bottom"
+            left: barPosition !== "right"
+            right: barPosition === "right"
+        }
+        layerName: root.name
+        implicitWidth: popupBackground.implicitWidth + Sizes.elevationMargin * 2 + root.popupBackgroundMargin
+        implicitHeight: popupBackground.implicitHeight + Sizes.elevationMargin * 2 + root.popupBackgroundMargin
+        color: "transparent"
+        mask: Region {
+            item: popupBackground
+        }
+        exclusionMode: ExclusionMode.Ignore
+
+        margins {
+            left: {
+
+                if (barPosition === "top" || barPosition === "bottom") {
+                    const mapped = root.QsWindow?.mapFromItem(root.hoverTarget, (root.hoverTarget.width - popupBackground.implicitWidth) / 2, 0);
+                    if (!mapped)
+                        return BarData.currentBarExclusiveSize;
+
+                    const screenWidth = root.QsWindow?.screen?.width || 1920;
+                    const popupWidth = popupBackground.implicitWidth + Sizes.elevationMargin * 2 + root.popupBackgroundMargin;
+
+
+                    let leftPos = mapped.x;
+                    if (leftPos < 0)
+                        leftPos = 0;
+                    if (leftPos + popupWidth > screenWidth)
+                        leftPos = screenWidth - popupWidth;
+
+                    return Math.max(0, leftPos);
+                }
+
+
+                if (barPosition === "left")
+                    return BarData.currentBarExclusiveSize + (Sizes.wm.gapsOut / 2);
+
+                return 0;
+            }
+
+            top: {
+
+                if (barPosition === "left" || barPosition === "right") {
+                    const mapped = root.QsWindow?.mapFromItem(root.hoverTarget, 0, (root.hoverTarget.height - popupBackground.implicitHeight) / 2);
+                    if (!mapped)
+                        return BarData.currentBarExclusiveSize;
+
+                    const screenHeight = root.QsWindow?.screen?.height || 1080;
+                    const popupHeight = popupBackground.implicitHeight + Sizes.elevationMargin * 2 + root.popupBackgroundMargin;
+
+
+                    let topPos = mapped.y;
+                    if (topPos < 0)
+                        topPos = 0;
+                    if (topPos + popupHeight > screenHeight)
+                        topPos = screenHeight - popupHeight;
+
+                    return Math.max(0, topPos);
+                }
+
+
+                if (barPosition === "top")
+                    return BarData.currentBarExclusiveSize + (Sizes.wm.gapsOut / 2);
+
+                return 0;
+            }
+
+            right: barPosition === "right" ? BarData.currentBarExclusiveSize : 0
+            bottom: barPosition === "bottom" ? BarData.currentBarExclusiveSize : 0
+        }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+
+        StyledRectangularShadow {
+            show:root.showShadow
+            target: popupBackground
+        }
+
+        StyledRect {
+            id: popupBackground
+
+            anchors {
+                fill: parent
+                leftMargin: Sizes.elevationMargin + root.popupBackgroundMargin * (barPosition !== "left")
+                rightMargin: Sizes.elevationMargin + root.popupBackgroundMargin * (barPosition !== "right")
+                topMargin: Sizes.elevationMargin + root.popupBackgroundMargin * (barPosition !== "top")
+                bottomMargin: Sizes.elevationMargin + root.popupBackgroundMargin * (barPosition !== "bottom")
+            }
+            color: root.popupBackgroundColor
+            implicitWidth: root.contentItem.implicitWidth + root.contentMargins
+            implicitHeight: root.contentItem.implicitHeight + root.contentMargins
+            enableBorders: root.popupBackgroundBorders
+            enableAnimations: false
+            radius: Rounding.verylarge
+            children: [root.contentItem]
+        }
+    }
+}

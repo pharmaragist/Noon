@@ -84,11 +84,6 @@ NpcHandler {
         BeatsService.previewURL(url);
     }
 
-    //* thawb <link> — open thawb dialog for the given link.
-    function thawb(link: string) {
-        if (link)
-            NoonUtils.requestDialog("thawb", link);
-    }
     //* toggle_dormant_sphere — show/hide the dormant sphere overlay.
     function toggle_dormant_sphere() {
         Globals.showDormantShere = !Globals.showDormantShere;

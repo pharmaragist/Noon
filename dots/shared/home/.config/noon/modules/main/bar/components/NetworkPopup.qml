@@ -9,11 +9,9 @@ StyledPopup {
     id: root
     contentMargins: 0
     popupBackgroundMargin: 0
-    popupBackgroundBorders: false
-    popupBackgroundColor: "transparent"
     property int sectionWidth: 300
 
-    contentItem: StyledRect {
+    StyledRect {
         anchors.centerIn: parent
         implicitWidth: 350
         implicitHeight: 260

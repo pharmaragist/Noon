@@ -12,6 +12,7 @@ StyledRect {
     property bool verticalMode: false
     property bool active: BarData.currentInfo.appearance.barGroup
     property color colBackground: Colors.colSurfaceContainer
+    property string side: "left"
     property string position: "top"
     readonly property int defaultVerbositySize: _sizes[BarData.currentInfo.appearance.maxModuleSize]
     readonly property real padding: Padding.small

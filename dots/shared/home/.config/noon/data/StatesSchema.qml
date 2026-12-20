@@ -100,9 +100,6 @@ JsonAdapter {
         }
     }
 
-    property JO dock: JO {
-        property bool pinned: false
-    }
     property JO bar: JO {
         property string currentLayout: "vertical"
         property JO vertical: JO {
@@ -118,7 +115,6 @@ JsonAdapter {
         property list<string> _expanded: []
         property list<string> _pinned: []
         property var _sizes: ({})
-
 
         property var tabIndexCache: ({})
         property JO shelf: JO {
@@ -225,28 +221,7 @@ JsonAdapter {
     }
 
     property JO favorites: JO {
-        property var apps: [
-            {
-                "appId": "firefox",
-                "gid": null
-            },
-            {
-                "appId": "kitty",
-                "gid": null
-            },
-            {
-                "appId": "obsidian",
-                "gid": null
-            },
-            {
-                "appId": "stoa",
-                "gid": "files"
-            },
-            {
-                "appId": "systemsettings",
-                "gid": "utilities"
-            }
-        ]
+        property var apps: []
         property list<string> recentApps: ["vesktop", "kitty", "spotify", "heroic", "foot", "firefox"]
         property list<string> fastLaunchApps: ["heroic", "codium", "steam"]
         property list<string> desktopApps: ["org.kde.dolphin", "foot"]

@@ -5,16 +5,21 @@ import qs.common
 import qs.common.functions
 import Quickshell
 
-
-
-
-
 Singleton {
     id: root
     property bool sloppySearch: Mem.options.services.search.sloppy ?? false
     property real scoreThreshold: 0.2
     readonly property var substitutions: Mem.options.desktop.icons.substitutions ?? ({})
     readonly property var regexSubstitutions: Mem.options.desktop.icons.regexSubstitutions ?? ({})
+    readonly property var idSubstitutions: {
+        "org.kde.dolphin": "Files",
+        "dev.zed.Zed": "Zed",
+        "hyprland-share-picker": "Screen Share",
+        "org.kde.kdeconnect.app": "KDE Connect",
+        "kcm_bluetooth": "Bluetooth",
+        "org.kde.plasmawindowed": "KDE Window",
+        "org.telegram.desktop": "Telegram"
+    }
 
     readonly property list<DesktopEntry> list: Array.from(DesktopEntries.applications.values).sort((a, b) => a.name.localeCompare(b.name))
 
@@ -59,16 +64,21 @@ Singleton {
         return str.toLowerCase().replace(/\s+/g, "-");
     }
 
+    function getFriendlyAppId(str) {
+        if (str.length === 0 || !str)
+            return "";
+
+        return idSubstitutions[str] ?? str;
+    }
+
     function guessIcon(str) {
         if (!str || str.length == 0)
             return "image-missing";
-
 
         if (substitutions[str])
             return substitutions[str];
         if (substitutions[str.toLowerCase()])
             return substitutions[str.toLowerCase()];
-
 
         for (let i = 0; i < regexSubstitutions.length; i++) {
             const substitution = regexSubstitutions[i];
@@ -77,10 +87,8 @@ Singleton {
                 return replacedName;
         }
 
-
         if (iconExists(str))
             return str;
-
 
         const lowercased = str.toLowerCase();
         if (iconExists(lowercased))
@@ -97,7 +105,6 @@ Singleton {
         const kebabNormalizedGuess = getKebabNormalizedAppName(str);
         if (iconExists(kebabNormalizedGuess))
             return kebabNormalizedGuess;
-
 
         const iconSearchResults = Fuzzy.go(str, preppedIcons, {
             all: true,
@@ -117,7 +124,6 @@ Singleton {
             if (iconExists(guess))
                 return guess;
         }
-
 
         return str;
     }

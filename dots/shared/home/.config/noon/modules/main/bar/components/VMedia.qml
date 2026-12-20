@@ -9,7 +9,7 @@ import Quickshell
 BarGroup {
     id: root
 
-    readonly property int discSize: barSize / 2.2
+    readonly property int discSize: ((barSize ?? 50) / 2.2)
     Layout.fillWidth: true
     radius: Rounding.full
     Layout.preferredHeight: discSize
@@ -44,7 +44,6 @@ BarGroup {
         delegate: Disc {
             required property var modelData
             required property int index
-            player: modelData
             implicitSize: root.discSize
         }
     }
@@ -98,49 +97,38 @@ BarGroup {
     }
 
     component Disc: StyledRect {
-        id: root
-        required property var player
-        readonly property var colors: palette?.colors || Colors
-        readonly property MaterialColorsGenerator palette: MaterialColorsGenerator {
-            active: true
-            source: root.player?.trackArtUrl || ""
-        }
-        scale: index === playerList.currentIndex ? 1.0 : 0.75
-        Behavior on scale {
-            Anim {}
-        }
-        color: "transparent"
+        id: disc
+
+        readonly property bool isCurrent: index === playerList.currentIndex
+        readonly property var colors: isCurrent ? (MediaPlayerService.colors ?? Colors) : Colors
+
+        scale: isCurrent ? 1.0 : 0.75
+        color: Colors.methods.transparentize(colors.colPrimaryContainer, 0.65)
         radius: Rounding.full
         clip: true
         implicitSize: 30
 
-        BlurredImage {
-            z: 1
-            blur: true
-            tint: true
-            blurMax: 30
-            tintColor: root.colors.colPrimaryContainer
-            source: root.player?.trackArtUrl ?? ""
-            anchors.fill: parent
+        Behavior on scale {
+            Anim {}
         }
 
         ClippedFilledCircularProgress {
             z: 1
             opacity: 0.6
-            colPrimary: root.colors.colPrimary
+            colPrimary: disc.colors.colPrimary
             colSecondary: "transparent"
-            value: MediaPlayerService.currentTrackProgressRatio(root.player)
+            value: disc.isCurrent ? MediaPlayerService.progress : 0
             anchors.centerIn: parent
-            implicitSize: root.implicitSize
+            implicitSize: disc.implicitSize
         }
 
         Symbol {
             z: 2
             fill: 1
             anchors.centerIn: parent
-            font.pixelSize: Math.round(root.discSize / 2)
-            text: MediaPlayerService.isPlaying(root.player) ? "music_note" : "pause"
-            color: root.colors.colLayer0
+            iconSize: 14
+            text: MediaPlayerService.isPlaying(disc.modelData) ? "music_note" : "pause"
+            color: disc.colors.colOnPrimaryContainer
         }
     }
 }

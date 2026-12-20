@@ -38,7 +38,6 @@ Singleton {
     }
 
     readonly property alias sidebarPlugins: sidebar?.plugins
-    readonly property alias dockPlugins: dock?.plugins
     readonly property alias beamPlugins: beam?.plugins
     readonly property alias desktopWidgetsPlugins: desktopWidgets?.plugins
 
@@ -46,10 +45,6 @@ Singleton {
         {
             group: "sidebar",
             data: PluginsManager.sidebarPlugins
-        },
-        {
-            group: "dock",
-            data: PluginsManager.dockPlugins
         },
         {
             group: "beam",
@@ -60,11 +55,6 @@ Singleton {
             data: PluginsManager.desktopWidgetsPlugins
         }
     ]
-
-    PluginExtractor {
-        id: dock
-        group: "dock"
-    }
 
     PluginExtractor {
         id: beam
@@ -134,7 +124,6 @@ Singleton {
     }
 
     function refreshAll() {
-        dock.refresh();
         sidebar.refresh();
         beam.refresh();
     }

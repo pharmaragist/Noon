@@ -9,14 +9,6 @@ SidebarItemContainer {
     id: root
     property bool readyToReceive: false
 
-    ScreenActionHint {
-        z: 999
-        text: "You Can Drop it Now"
-        target: dropArea
-        scale: 0.5
-    }
-
-
     DropArea {
         id: dropArea
         anchors.fill: parent

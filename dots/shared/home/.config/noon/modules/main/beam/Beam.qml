@@ -1,188 +1,148 @@
 import QtQuick
-import Quickshell
-
+import QtQuick.Layouts
 import qs.common
-import qs.common.widgets
 import qs.common.utils
-import qs.services
+import qs.common.widgets
 import qs.data
-
+import qs.services
 import "modes"
-import "overlays"
 
 Variants {
     model: MonitorsInfo.focused
 
-    StyledPanel {
+    BlobPanel {
         id: root
-        name: "beam"
-        layerName: "noanim_blurred_layer"
+
         required property var modelData
-        readonly property string revealReason: Globals.main.beam.reason
-        readonly property bool pinned: Globals.main.beam.pinned
-        readonly property bool reveal: Globals.main.beam.show || pinned
-        readonly property int elevationValue: Sizes.elevationMargin + (BarData.position === "bottom" ? BarData.currentInfo.appearance.size : 0)
         readonly property var contentMap: BeamData?.contentMap ?? ({})
-        readonly property var currentModeData: contentMap[revealReason]
-        readonly property bool ownsPopupRadius: currentModeData?.ignoreRadiusComplement ?? false
-        readonly property real popupRadius: currentModeData?.popupRadius ?? Rounding.huge
+        readonly property bool topMode: false
+        readonly property bool reveal: Globals.main.beam.show || Globals.main.beam.pinned
+        property string revealReason: "default"
+        property url _lastContent: ""
+        readonly property var mode: contentMap[revealReason]
+        readonly property url contentSource: Qt.resolvedUrl("modes/" + (mode?.component ?? "ContentViewItem") + ".qml")
 
-        visible: true
-        exclusiveZone: -1
-        fill: true
-        keyboardFocus: true
-        focusHandler.active: root.reveal
-        focusHandler.onCleared: root.hide()
-        screen: modelData
-        _layer: "Overlay"
+        active: reveal
+        side: topMode ? "top" : "bottom"
+        targetScreen: modelData
+        dismissOnOutside: Globals.main.beam.show && !Globals.main.beam.pinned && (Globals.main.beam?.payload?.canDismiss ?? true)
+        length: Math.max(0, Math.max(stack.width, popup.visible ? popup.width : 0))
+        depth: Math.max(0, contentCol.implicitHeight)
+        style: Mem.options.beam.appearance?.style ?? "bulge"
+        dimAround: mode?.dim ? 0.5 : 0
 
-        revealed: reveal
-
-        dismissArea.target: bg
-        dismissArea.active: root.reveal && !root.pinned
-        dismissArea.dimAround: !!root.currentModeData?.dim && root.reveal
-
-        blur: BlurRegion {
-            BlurRegion {
-                target: popup
-            }
-            BlurRegion {
-                target: bg
-            }
+        function loadContent() {
+            if (!reveal || contentSource.toString() === "" || contentSource === _lastContent)
+                return;
+            _lastContent = contentSource;
+            stack.currentItem ? stack.replace(contentSource) : stack.push(contentSource);
         }
 
-        mask: Region {
-            Region {
-                target: bg
-                enabled: root.reveal
-            }
-            Region {
-                target: hoverArea
-            }
-            Region {
-                target: overlaysLoader
-                enabled: overlaysLoader.active
-            }
-            Region {
-                target: popup
-                enabled: popup.opacity > 0
-            }
-            Region {
-                width: dismissArea.visible ? root.width : 0
-                height: dismissArea.visible ? root.height : 0
-            }
+        function applyContent(item) {
+            if (!item)
+                return;
+            if (Globals.main.beam.show && "focusItem" in item)
+                item.focusItem.forceActiveFocus();
+            item.popup = popup;
+            if (!(mode?.when ?? false) || !mode?.target)
+                return;
+            const parts = mode.target.split(".");
+            const prop = parts.pop();
+            eval(parts.join("."))[prop] = Qt.binding(() => mode?.when ?? false);
         }
 
         function hide() {
-            Globals.main.beam.show = false;
+            if (Globals.main.beam?.payload?.canDismiss ?? true)
+                Globals.main.beam.show = false;
         }
 
-        function open(reason) {
-            Globals.main.beam.reason = reason;
+        function openMode(reason) {
+            const target = reason || "default";
+            if (!(contentMap[target]?.enabled ?? true))
+                return;
+            Globals.main.beam.reason = target;
             Globals.main.beam.show = true;
         }
 
-        StyledLoader {
-            id: overlaysLoader
-            readonly property var data: root.currentModeData ?? ({})
-            anchors.fill: parent
-            z: 0
-            asynchronous: true
-            active: root.reveal && (data.overlay?.length ?? 0) > 0
-            source: Qt.resolvedUrl("./overlays/" + (data.overlay ?? "Stub") + ".qml")
+        onRevealChanged: {
+            if (!reveal)
+                return;
+            revealReason = Globals.main.beam.reason || "default";
+            loadContent();
+        }
+        onContentSourceChanged: loadContent()
+        onDismissed: hide()
+        onOpened: applyContent(stack.currentItem)
 
-            onLoaded: {
-                if (ready && active && "hide" in _item)
-                    _item?.hide?.connect(() => root.hide());
-                if (!active)
-                    root.focusHandler.clear();
+        property Connections beamWatch: Connections {
+            target: Globals.main.beam
+            function onReasonChanged() {
+                if (root.reveal)
+                    root.revealReason = Globals.main.beam.reason || "default";
             }
         }
 
-        MouseArea {
-            id: hoverArea
-            z: -1
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            implicitHeight: Math.max(1, Sizes.hyprland.gapsOut - 2)
-            hoverEnabled: true
-            propagateComposedEvents: true
-            acceptedButtons: Qt.NoButton
-            scrollGestureEnabled: true
-
-            Timer {
-                repeat: true
-                interval: 6000
-                running: root.reveal && (root.revealReason === "default" ? BeamData.query.length === 0 : (root.currentModeData?.timeout ?? true))
-                onTriggered: root.hide()
+        property Connections clearWatch: Connections {
+            target: root.blob
+            function onEChanged() {
+                if (!root.blob || root.blob.open || root.blob.e !== 0)
+                    return;
+                stack.clear();
+                root._lastContent = "";
+                root.revealReason = "default";
+                Globals.main.beam.reason = "default";
             }
+        }
 
-            onWheel: wheel => {
+        property Connections exclusionsWatch: Connections {
+            target: Exclusions
+
+            function onEdgeWheel(side, wheel) {
+                if (side !== root.side)
+                    return;
                 wheel.accepted = true;
-                if (wheel.modifiers === Qt.ControlModifier) {
-                    if (wheel.angleDelta.y !== 0)
-                        root.open(wheel.angleDelta.y < 0 ? "appearance" : "default");
+                if (wheel.angleDelta.y === 0)
                     return;
-                }
-                bg.dragBy(-wheel.angleDelta.y / 400);
+                const openWheel = root.topMode ? wheel.angleDelta.y > 0 : wheel.angleDelta.y < 0;
+                if (wheel.modifiers === Qt.ControlModifier)
+                    root.openMode(openWheel ? "appearance" : "default");
+                else if (openWheel)
+                    root.openMode(Globals.main.beam.reason);
+                else
+                    root.hide();
             }
 
-            DropArea {
-                anchors.fill: parent
-                keys: ["text/uri-list"]
-                onDropped: drop => {
-                    if (!drop?.hasUrls || drop.urls.length === 0)
-                        return;
-                    const urls = drop.urls.map(url => url.toString());
-                    if (urls[0].startsWith("file://"))
-                        Mem.states.sidebar.shelf.filePaths = [...Mem.states.sidebar.shelf.filePaths, ...urls];
-                    else
-                        NoonUtils.runDownloader(urls[0]);
-                }
+            function onEdgeDropped(side, drop) {
+                if (side !== root.side || !drop?.hasUrls || drop.urls.length === 0)
+                    return;
+                const urls = drop.urls.map(u => u.toString());
+                if (urls[0].startsWith("file://"))
+                    Mem.states.sidebar.shelf.filePaths = [...Mem.states.sidebar.shelf.filePaths, ...urls];
+                else
+                    NoonUtils.runDownloader(urls[0]);
             }
         }
 
-        BeamPopup {
-            id: popup
-            target: bg
-            reveal: root.reveal && root.revealReason === "default"
-            topRadius: root.ownsPopupRadius ? root.popupRadius : target.bottomRadius
-            bottomRadius: root.ownsPopupRadius ? root.popupRadius : (shown ? Rounding.tiny : target.bottomRadius)
+        property Timer autoHideTimer: Timer {
+            interval: 6000
+            running: Globals.main.beam.show && (root.revealReason === "default" ? BeamData.query.length === 0 : (root.mode?.timeout ?? true))
+            onTriggered: root.hide()
         }
 
-        StyledRectangularShadow {
-            target: popup
-            transparency: 0.8
-            show: popup?.shown ?? false
-        }
+        ColumnLayout {
+            id: contentCol
 
-        BeamBg {
-            id: bg
-            z: 999
-            reveal: root.reveal
-            elevationValue: root.elevationValue
-            color: root.currentModeData?.transparent ? "transparent" : Colors.colBackground
-            contentSource: Qt.resolvedUrl("modes/" + (root.currentModeData?.component ?? "ContentViewItem") + ".qml")
-            topRadius: popup?.shown ? popup.bottomRadius : bg.bottomRadius
-            bottomRadius: root.currentModeData?.radius ?? Rounding.silly
-            animationDuration: Mem.options.beam.appearance.animationDuration ?? 300
+            BeamPopup {
+                id: popup
+                reveal: root.reveal && root.revealReason === "default" && BeamData.activeHint.length > 0
+            }
 
-            onContentLoaded: item => {
-                if (root.reveal && "focusItem" in item)
-                    item.focusItem.forceActiveFocus();
-
-                const targetStr = root.currentModeData?.target;
-
-                item.bg = bg;
-                item.popup = popup;
-
-                if (!(root.currentModeData?.when ?? false) || !targetStr)
-                    return;
-
-                const parts = targetStr.split('.');
-                const property = parts.pop();
-                eval(parts.join('.'))[property] = Qt.binding(() => root.currentModeData?.when ?? false);
+            StyledStackView {
+                id: stack
+                Layout.alignment: Qt.AlignBottom
+                Layout.preferredWidth: Math.max(0, currentItem?.contentItem?.width ?? currentItem?.implicitWidth ?? 0)
+                Layout.preferredHeight: Math.max(0, currentItem?.contentItem?.height ?? currentItem?.implicitHeight ?? 0)
+                onCurrentItemChanged: root.applyContent(currentItem)
             }
         }
     }

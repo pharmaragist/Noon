@@ -1,3 +1,10 @@
+# Binds
+[keybinds]
+"Super+Shift+E" = "spawn luciole"
+"Super+Shift+B" = "spawn helium"
+"Super+Shift+G" = "spawn xdg-open https://gemini.google.com"
+"Super+Ctrl+Tab" = "workspace-set-layout toggle scrolling master"
+
 # Workflow
 [[workspace]]
 index = 1
@@ -10,9 +17,3 @@ layout.mode = "master"
 [[scratchpad]]
 name = "special"
 layout.mode = "master"
-
-# Binds
-[keybinds]
-"Super+Shift+E" = "spawn luciole"
-"Super+Shift+B" = "spawn helium"
-"Super+Shift+G" = "spawn xdg-open https://gemini.google.com"

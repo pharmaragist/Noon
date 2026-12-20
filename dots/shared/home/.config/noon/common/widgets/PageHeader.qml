@@ -9,6 +9,10 @@ RowLayout {
     id: root
     readonly property alias titleItem: titleArea
     readonly property alias subTitleItem: subTitleArea
+    property var titleFont: Fonts.request("banner","subTitle")
+    property var subTitleFont: Fonts.request("title","large", {
+        weight: 750
+    })
 
     property var target: parent?.parent.parent ?? null
     property alias title: titleArea.text
@@ -28,7 +32,7 @@ RowLayout {
             id: titleArea
             truncate: true
             Layout.fillWidth: true
-            font: Fonts.request("title","subTitle")
+            font: root.titleFont
             color: root.colors.colOnLayer2
         }
 
@@ -37,7 +41,7 @@ RowLayout {
             visible: text.length > 0
             truncate: true
             Layout.fillWidth: true
-            font: Fonts.request("main", "normal")
+            font: root.subTitleFont
             color: root.colors.colSubtext
         }
     }

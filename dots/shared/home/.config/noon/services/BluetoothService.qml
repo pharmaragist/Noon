@@ -194,7 +194,6 @@ Singleton {
         return devices.filter(dev => dev && dev.connected);
     }
 
-    
     property var _ignored: ({})
     property var _popupDevice: null
 
@@ -225,9 +224,9 @@ Singleton {
     }
 
     Connections {
-        target: Globals.main.sysDialogs
-        function onModeChanged() {
-            if (Globals.main.sysDialogs.mode !== "ble" && _popupDevice) {
+        target: Globals.main.beam
+        function onReasonChanged() {
+            if (Globals.main.beam.reason !== "ble" && _popupDevice) {
                 _ignored[_popupDevice.address] = true;
                 _popupDevice = null;
             }

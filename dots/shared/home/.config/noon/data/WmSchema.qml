@@ -25,7 +25,7 @@ JsonAdapter {
     property real shadows_power: 3
     property real shadows_range: 35
     property real gaps_in: 5
-    property real gaps_out: 5
+    property real gaps_out: 15
     property real gaps_special: 50
     property real borders: 0
     property real rounding: 24

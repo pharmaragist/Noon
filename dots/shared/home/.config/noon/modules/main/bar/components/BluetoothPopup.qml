@@ -8,9 +8,9 @@ StyledPopup {
     id: root
 
     property var currentDevice: BluetoothService.filterConnectedDevices(BluetoothService.pairedDevices)[0]
-    
+
     contentMargins: 0
-    contentItem: StyledRect {
+    StyledRect {
         id: bg
         clip: true
         implicitHeight: 120
@@ -38,21 +38,21 @@ StyledPopup {
                 color: Colors.colOnPrimary
             }
 
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
             MaterialShape {
                 id: shape

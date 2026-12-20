@@ -24,10 +24,7 @@ Singleton {
     function command(): list<string> {
         const temp = Math.round(root.clamp(root.temperature, 1000, 10000));
         const gamma = root.clamp(root.gamma, 0.1, 10);
-        return [
-            root.executable, "-m", "wayland", "-O", String(temp),
-            "-g", `${gamma}:${gamma}:${gamma}`, "-P", "-r"
-        ];
+        return [root.executable, "-m", "wayland", "-O", String(temp), "-g", `${gamma}:${gamma}:${gamma}`, "-P", "-r"];
     }
 
     function apply(): void {
@@ -50,8 +47,7 @@ Singleton {
         if (!root.autoEnabled)
             return;
 
-        const [startH, startM] = (Mem.options.services.nightLight.autoStart ?? "20:00")
-            .split(":").map(Number);
+        const [startH, startM] = (Mem.options.services.nightLight.autoStart ?? "20:00").split(":").map(Number);
         const [endH, endM] = (Mem.options.services.nightLight.autoEnd ?? "06:00").split(":").map(Number);
         const start = startH * 60 + (startM || 0);
         const end = endH * 60 + (endM || 0);
@@ -81,7 +77,6 @@ Singleton {
     onTemperatureChanged: root.scheduleApply()
     onGammaChanged: root.scheduleApply()
     onAutoEnabledChanged: root.sync()
-
 
     Process {
         id: gammastep

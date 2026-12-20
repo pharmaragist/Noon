@@ -1,200 +1,154 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import QtQuick.Controls
-
 import qs.common
-import qs.common.widgets
-import qs.common.utils
 import qs.common.functions
-import qs.services
+import qs.common.utils
+import qs.common.widgets
 import qs.data
+import qs.services
 
 ContentViewItem {
     id: root
 
-    readonly property var current: BeamData.config
-    readonly property var array: {
+    readonly property var entries: {
         const reg = BeamData.registry;
-        var map = [];
-
+        const out = [];
         for (const [key, cfg] of Object.entries(reg)) {
-            if (!!cfg.description)
-                map.push(Object.assign({}, {
-                    name: key
-                }, cfg));
+            if (!cfg.description)
+                continue;
+            const subs = cfg.subStates ? ObjectUtils.arrayFrom(cfg.subStates, "name").filter(i => !!i.description && i.prefix) : [];
+            out.push(Object.assign({}, {
+                name: key,
+                subs: subs
+            }, cfg));
         }
-
-        return map;
+        return out;
     }
 
-    readonly property int prefixColW: 100
-    readonly property int nameColW: 200
-    readonly property int colSpacing: Padding.large
+    contentItem: ColumnLayout {
+        width: 900
+        height: 500
+        spacing: Padding.large
 
-    StyledRect {
-        id: bg
-        z: 0
-        color: Colors.colLayer0
-        width: 1200
-        height: 600
+        PageHeader {
+            Layout.fillWidth: true
+            Layout.leftMargin: Padding.huge
+            Layout.rightMargin: Padding.huge
+            Layout.topMargin: Padding.huge
+            title: "Beam Cheatsheet"
+            subTitle: "Modes, prefixes, and sub-states"
+        }
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Padding.large
-            spacing: Padding.normal
+        StyledFlickable {
+            id: flick
 
-            PageHeader {
-                title: "Beam Cheatsheet"
-                subTitle: "All Beam Binds and uses. (Still in Beta)"
-            }
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.leftMargin: Padding.huge
+            Layout.rightMargin: Padding.huge
+            Layout.bottomMargin: Padding.huge
+            contentWidth: width
+            contentHeight: grid.implicitHeight
+            clip: true
 
-            StyledRect {
-                color: Colors.colLayer1
-                radius: Rounding.silly + 6
-                Layout.fillHeight: true
-                Layout.fillWidth: true
+            GridLayout {
+                id: grid
 
-                Item {
-                    id: content
-                    anchors.fill: parent
-                    anchors.margins: Padding.large
+                width: flick.width
+                columns: 3
+                rowSpacing: Padding.large
+                columnSpacing: Padding.large
 
-                    RowLayout {
-                        id: header
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.margins: Padding.normal
-                        spacing: root.colSpacing
+                Repeater {
+                    model: root.entries
 
-                        StyledText {
-                            Layout.preferredWidth: root.prefixColW
-                            text: "Prefix"
-                            font: Fonts.request("title", 18)
-                            color: Colors.colSubtext
-                        }
+                    delegate: StyledRect {
+                        id: tile
 
-                        StyledText {
-                            Layout.preferredWidth: root.nameColW
-                            text: "Name"
-                            font: Fonts.request("title", 18)
-                            color: Colors.colSubtext
-                        }
+                        required property var modelData
+                        readonly property bool isDefault: modelData.name === BeamData.defaultState
 
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: "Description"
-                            font: Fonts.request("title", 18)
-                            color: Colors.colSubtext
-                        }
-                    }
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.alignment: Qt.AlignTop
+                        implicitHeight: tileBody.implicitHeight + Padding.huge * 2
+                        radius: Rounding.verylarge
+                        color: Colors.colLayer1
 
-                    StyledListView {
-                        id: list
-                        anchors.top: header.bottom
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.topMargin: Padding.huge
-                        model: root.array
-                        clip: true
-                        hint: true
-                        hinter.color: Colors.colLayer1
-                        spacing: Padding.large
+                        ColumnLayout {
+                            id: tileBody
 
-                        delegate: RowLayout {
-                            id: entry
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: Padding.huge
+                            spacing: Padding.normal
 
-                            required property var modelData
-                            readonly property var subs: entry.modelData?.subStates ? ObjectUtils.arrayFrom(entry.modelData.subStates, "name").filter(i => !!i.description && i.prefix) : []
-
-                            anchors.left: parent?.left
-                            anchors.right: parent?.right
-                            anchors.margins: Padding.normal
-                            spacing: root.colSpacing
-
-                            StyledText {
-                                Layout.preferredWidth: root.prefixColW
-                                Layout.alignment: Qt.AlignTop
-                                text: entry.modelData?.name !== BeamData.defaultState ? (entry.modelData?.prefix ?? "") : "Default"
-                                font: Fonts.request("title", 18)
-                                color: Colors.colPrimary
-                            }
-
-                            ColumnLayout {
+                            RowLayout {
                                 Layout.fillWidth: true
-                                Layout.minimumWidth: root.nameColW
-                                Layout.maximumWidth: root.nameColW
-                                Layout.alignment: Qt.AlignTop
-                                spacing: Padding.small
+                                spacing: Padding.normal
+
+                                MaterialShapeWrappedSymbol {
+                                    implicitWidth: 38
+                                    implicitHeight: 38
+                                    text: tile.isDefault ? (tile.modelData.icon ?? "search") : (tile.modelData.prefix ?? "")
+                                    font: Fonts.request(tile.isDefault ? "materialIcons" : "mono", 14, {
+                                        weight: Font.DemiBold
+                                    })
+                                    _shape: tile.modelData.shape ?? "Pill"
+                                    fill: 1
+                                    color: tile.isDefault ? Colors.colSecondaryContainer : Colors.colPrimaryContainer
+                                    colSymbol: tile.isDefault ? Colors.colOnSecondaryContainer : Colors.colOnPrimaryContainer
+                                }
 
                                 StyledText {
                                     Layout.fillWidth: true
-                                    text: methods.capitalizeFirstLetter(entry.modelData?.name) ?? " "
-                                    font: Fonts.request("title", 18)
+                                    truncate: true
+                                    text: methods.capitalizeFirstLetter(tile.modelData.name) ?? ""
+                                    font: Fonts.request("title", 16)
                                     color: Colors.colOnLayer1
                                 }
-
-                                Repeater {
-                                    model: entry.subs
-
-                                    delegate: StyledText {
-                                        required property var modelData
-
-                                        Layout.fillWidth: true
-                                        text: modelData?.prefix ?? "none"
-                                        font: Fonts.request("mono", 24)
-                                        color: Colors.colSecondary
-                                    }
-                                }
                             }
 
-                            ColumnLayout {
+                            StyledText {
                                 Layout.fillWidth: true
-                                spacing: Padding.tiny
+                                wrapMode: Text.Wrap
+                                text: methods.capitalizeFirstLetter(tile.modelData.description) ?? ""
+                                font: Fonts.request("reading", 12)
+                                color: Colors.colSubtext
+                            }
 
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: methods.capitalizeFirstLetter(entry.modelData?.description) ?? ""
-                                    font: Fonts.request("reading", 16)
-                                    color: Colors.colSubtext
-                                    truncate: true
-                                }
+                            Flow {
+                                visible: tile.modelData.subs.length > 0
+                                Layout.fillWidth: true
+                                spacing: 4
 
                                 Repeater {
-                                    model: entry.subs
+                                    model: tile.modelData.subs
 
-                                    delegate: StyledText {
+                                    delegate: StyledRect {
                                         required property var modelData
 
-                                        Layout.fillWidth: true
-                                        text: modelData?.description ?? ""
-                                        font: Fonts.request("main", 14)
-                                        color: Colors.colSubtext
-                                        wrapMode: Text.Wrap
+                                        implicitWidth: chipTxt.implicitWidth + Padding.large
+                                        implicitHeight: 22
+                                        radius: Rounding.full
+                                        color: Colors.colLayer2
+
+                                        StyledText {
+                                            id: chipTxt
+
+                                            anchors.centerIn: parent
+                                            text: `${modelData.prefix}  ${modelData.description}`
+                                            font: Fonts.request("reading", 11)
+                                            color: Colors.colOnLayer2
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-
-                    Separator {
-                        x: root.prefixColW + root.colSpacing / 2
-                    }
-
-                    Separator {
-                        x: root.prefixColW + root.nameColW + root.colSpacing * 1.5
                     }
                 }
             }
         }
-    }
-    component Separator: Rectangle {
-        width: 1
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        color: Colors.colOutline
-        opacity: 0.35
     }
 }

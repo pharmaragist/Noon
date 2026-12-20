@@ -21,7 +21,7 @@ Item {
     Noon.ImageDecoder {
         id: decoder
         source: root?.source ?? ""
-         cachePath: Paths.standard.cache + "/media/coverarts"
+        cachePath: Paths.methods.trim(Paths.standard.cache + "/media/coverarts")
     }
 
     ColorQuantizer {

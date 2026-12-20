@@ -6,8 +6,8 @@ import qs.common.widgets
 ClippingRectangle {
     id: root
 
-    readonly property Component animComp: Anim {}
-    readonly property Component sAnimComp: SAnim {}
+    property Component animComp: Anim {}
+    property Component sAnimComp: SAnim {}
     readonly property int diagonal: Math.sqrt(width * width + height * height)
 
     property bool enableAnimations: true

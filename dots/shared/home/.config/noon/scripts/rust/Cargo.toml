@@ -43,10 +43,6 @@ name = "colors"
 path = "colors.rs"
 
 [[bin]]
-name = "thawb"
-path = "thawb.rs"
-
-[[bin]]
 name = "de_portal"
 path = "de_portal.rs"
 

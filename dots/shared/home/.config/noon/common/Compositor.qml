@@ -109,8 +109,10 @@ Singleton {
         onLoaded: Mem.env.COMPOSITOR = root.currentInfo.command
     }
 
-    onCurrentKeyboardLayoutChanged: if (!!protocol && !!currentKeyboardLayout && keyboardLayouts.length > 0)
-        Globals.main.showKeyboardOL = true
+    onCurrentKeyboardLayoutChanged: if (!!protocol && !!currentKeyboardLayout && keyboardLayouts.length > 0) {
+        Globals.main.beam.show = true;
+        Globals.main.beam.reason = "kb";
+    }
 
     readonly property var monitors: protocol?.monitors ?? []
     readonly property var windowList: protocol?.windowList ?? []
@@ -139,12 +141,12 @@ Singleton {
         target: root.currentInfo.config?.target ?? ""
     }
     BatchBinding {
+        enabled: root.isHyprland
         target: Mem.wm
         data: ({
-                bar_location: () => BarData.position,
-                bar_width: () => BarData.currentBarExclusiveSize,
-                terminal_opacity: () => Mem.env.TERMINAL_OPACITY,
-                rounding: () => Rounding.huge
+                "bar_location": () => BarData.position,
+                "bar_width": () => BarData.currentBarExclusiveSize,
+                "terminal_opacity": () => Mem.env.TERMINAL_OPACITY
             })
     }
 

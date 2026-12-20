@@ -7,13 +7,17 @@ Rectangle {
     property var target
     property bool active: false
     property bool dimAround: false
+    property bool haze: false
     readonly property var _G: Globals.common.states
     signal dismiss
 
-    visible: root.active && !!root.target && !Compositor.isHyprland
+    visible: opacity > 0 && !!target && !Compositor.isHyprland
+    opacity: active ? 1 : 0
     anchors.fill: parent
     color: dimAround ? Colors.methods.transparentize(Colors.colScrim, 0.5) : "transparent"
-    z: root.target ? root.target.z - 1 : -1
+    z: target ? target.z - 1 : -1
+
+    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
     onActiveChanged: {
         const name = panel.name;
@@ -44,7 +48,12 @@ Rectangle {
 
     MouseArea {
         anchors.fill: parent
-        enabled: root.visible
+        enabled: root.active
         onPressed: root.dismiss()
+    }
+
+    BottomHaze {
+        active: root.haze
+        height: Screen.height * 0.75
     }
 }

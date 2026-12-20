@@ -6,12 +6,14 @@ import qs.services
 
 BarGroup {
     id: root
+
     readonly property bool useBothWhenAvailable: Mem.options.bar.statusIcons.showTextWhenAvailable
-    readonly property Component batteryPopup: BatteryPopup {}
+    readonly property Component batteryPopup: VBatteryPopup {}
     readonly property Component bluetoothPopup: BluetoothPopup {}
     readonly property Component networkPopup: NetworkPopup {}
     readonly property Component tooltipComp: StyledToolTip {
         property var hoverTarget
+
         extraVisibleCondition: hoverTarget.containsMouse
     }
 
@@ -105,6 +107,7 @@ BarGroup {
         columns: verticalMode ? 1 : 4
         rowSpacing: verticalMode ? Padding.small : 0
         columnSpacing: verticalMode ? 0 : Padding.small
+
         Repeater {
             model: ScriptModel {
                 values: {
@@ -120,6 +123,7 @@ BarGroup {
                 required property var modelData
                 required property int index
                 readonly property int aPadding: useBg ? Padding.massive : Padding.small
+
                 useBg: root.active
                 implicitHeight: isVertical ? grid.implicitHeight + aPadding : root?.height - Padding.large
                 implicitWidth: !isVertical ? grid.implicitWidth + aPadding : root?.width - Padding.large
@@ -140,6 +144,7 @@ BarGroup {
 
                 MouseArea {
                     id: hoverArea
+
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: !!modelData.dialog ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -147,21 +152,19 @@ BarGroup {
                         if (modelData.dialog) {
                             Globals.main.dialogs.current = modelData.dialog;
                             Ipc.call(["sidebar", "reveal", "Notifs"]);
-                        } else
+                        } else {
                             modelData?.action() ?? null;
+                        }
                     }
-                    StyledLoader {
+
+                    Instantiator {
                         active: hoverArea.containsMouse && modelData.hoverItem !== null
-                        anchors.fill: parent
-                        asynchronous: true
-                        sourceComponent: modelData?.hoverItem && !modelData.tooltip ? modelData?.hoverItem : tooltipComp
-                        onLoaded: {
-                            if ("hoverTarget" in _item) {
-                                _item.hoverTarget = Qt.binding(() => hoverArea);
-                            }
-                            if (("content" in _item) && modelData.tooltip) {
-                                _item.content = Qt.binding(() => modelData.tooltip);
-                            }
+                        delegate: modelData?.hoverItem && !modelData.tooltip ? modelData.hoverItem : tooltipComp
+                        onObjectAdded: (index, obj) => {
+                            if ("hoverTarget" in obj)
+                                obj.hoverTarget = Qt.binding(() => hoverArea);
+                            if ("content" in obj && modelData.tooltip)
+                                obj.content = Qt.binding(() => modelData.tooltip);
                         }
                     }
                 }

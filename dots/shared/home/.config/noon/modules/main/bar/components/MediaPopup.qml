@@ -10,7 +10,7 @@ StyledPopup {
     extraVisibilityCondition: MediaPlayerService?.players?.length > 0 ?? false
     contentMargins: 10
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
         id: content
         spacing: 0
         Repeater {

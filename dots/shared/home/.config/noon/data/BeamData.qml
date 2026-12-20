@@ -389,11 +389,6 @@ Singleton {
             overlay: "ScreenShotOverlay",
             component: "ScreenShotContentView"
         },
-        "drop": {
-            dim: true,
-            radius: 64,
-            component: "DropContentView"
-        },
         "music": {
             dim: true,
             transparent: true,
@@ -401,21 +396,25 @@ Singleton {
             timeout: false,
             component: "MusicContentView"
         },
+        "kb": {
+            timeout: true,
+            component: "KbContentView"
+        },
         "hints": {
             dim: true,
-            radius: 48,
+            radius: Rounding.silly,
             timeout: false,
             component: "HintsContentView"
         },
         "weather": {
             dim: true,
-            radius: 48,
+            radius: Rounding.massive,
             timeout: false,
             component: "WeatherContentView"
         },
         "dlp": {
             dim: true,
-            radius: 40,
+            radius: Rounding.veryhuge,
             timeout: false,
             component: "DlpContentView"
         },
@@ -429,6 +428,26 @@ Singleton {
             dim: true,
             timeout: false,
             component: "QuickToolsContentView"
+        },
+        "dino": {
+            component: "DinoContentView",
+            dim: true,
+            timeout: false,
+            haze: true,
+            radius: Rounding.huge
+        },
+        "assure": {
+            component: "AssureContentView",
+            dim: true,
+            timeout: false,
+            haze: true,
+            radius: Rounding.huge
+        },
+        "ble": {
+            component: "BLEContentView",
+            dim: true,
+            timeout: false,
+            radius: Rounding.huge
         }
     }
 
@@ -554,6 +573,7 @@ Singleton {
             "ignoreRadiusComplement": true
         },
         "tertiary": {
+            "haze": true,
             "component": "TertiaryContentView",
             "canPin": true,
             "ignoreRadiusComplement": false,
@@ -562,8 +582,8 @@ Singleton {
     }
 
     function getDefaultBeamOptions() {
-        const current = Mem.options.beam.appearance?.theme ?? "default";
-        return availableDefaultThemes[(current ?? "default")];
+        const currentBeam = Mem.options.beam.appearance?.theme ?? "default";
+        return availableDefaultThemes[(currentBeam ?? "default")];
     }
     function splitTweakQuery(q) {
         const sep = q.indexOf("=");
