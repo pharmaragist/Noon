@@ -6,6 +6,7 @@ import Quickshell
 
 JsonAdapter {
     property JO appearance: JO {
+        property real frameScale: 0.5
         property real paddingScale: 1
         property string preset: "Hugged"
 
@@ -86,6 +87,14 @@ JsonAdapter {
 
         property JO time: JO {
             property bool use12HourFormat: true
+        }
+
+        property JO stt: JO {
+            property string modelName: "ggml-small.en-q5_1.bin"
+            property string language: "en"
+            property string vulkanDevice: "0"
+            property bool autoStartServer: true
+            property bool copyToClipboard: true
         }
 
         property JO weather: JO {

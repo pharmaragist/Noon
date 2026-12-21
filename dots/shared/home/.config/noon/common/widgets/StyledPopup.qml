@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 import qs.common
 import qs.data
 
@@ -8,6 +9,7 @@ BlobPanel {
 
     property Item hoverTarget: null
     property bool extraVisibilityCondition: true
+    property bool alternateVisibilityCondition: false
     property int contentMargins: 40
     property bool popupBackgroundBorders: true
     property color popupBackgroundColor: Colors.colLayer0
@@ -20,7 +22,7 @@ BlobPanel {
     targetScreen: hoverTarget?.QsWindow?.window?.screen ?? null
     length: (horiz ? (content?.implicitWidth ?? 0) : (content?.implicitHeight ?? 0)) + contentMargins
     depth: (horiz ? (content?.implicitHeight ?? 0) : (content?.implicitWidth ?? 0)) + contentMargins
-    active: !!hoverTarget && ((hoverTarget?.containsMouse ?? false) || hovered) && (extraVisibilityCondition ?? false)
+    active: !!hoverTarget && ((((hoverTarget?.containsMouse ?? false) || hovered) && extraVisibilityCondition) || alternateVisibilityCondition)
     lazy: true
     pos: {
         void active;

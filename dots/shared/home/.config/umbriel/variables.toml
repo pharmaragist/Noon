@@ -2,11 +2,11 @@
 
 [layout]
 mode = 'scrolling'
-gap = 12
+gap = 15
 
 [input.cursor]
-theme = 'GoogleDot-White'
-size = 25
+theme = 'MacOSX-Cursor'
+size = 29
 
 [overview]
 zoom = 0.75
@@ -14,7 +14,7 @@ background_blur = false
 shortcuts = false
 
 [appearance]
-border_width = 1
+border_width = 0
 corner_radius = 24
 
 [appearance.blur]

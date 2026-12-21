@@ -10,10 +10,11 @@ QtObject {
     property int barCount: 30
     property int framerate: 60
     property string input: "pulse"
+    property string source: "auto"
 
     property var _previousWeights: []
 
-    readonly property string _configText: `[general]\nbars = ${barCount}\nframerate = ${framerate}\n\n[input]\nmethod = ${input}\nsource = auto\n\n[output]\nmethod = raw\ndata_format = ascii\nascii_max_range = 1000\nraw_target = /dev/stdout\n`
+    readonly property string _configText: `[general]\nbars = ${barCount}\nframerate = ${framerate}\n\n[input]\nmethod = ${input}\nsource = ${source}\n\n[output]\nmethod = raw\ndata_format = ascii\nascii_max_range = 1000\nraw_target = /dev/stdout\n`
 
     function _resizeBuffers() {
         root.data = new Array(root.barCount).fill(0.0);
@@ -36,6 +37,7 @@ QtObject {
     }
     onFramerateChanged: _restartIfActive()
     onInputChanged: _restartIfActive()
+    onSourceChanged: _restartIfActive()
 
     property Process proc: Process {
         id: proc

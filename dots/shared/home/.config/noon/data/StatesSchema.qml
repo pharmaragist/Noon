@@ -4,6 +4,10 @@ JsonAdapter {
     property JO desktop: JO {
         property bool firstRun: true
 
+        property JO blobs: JO {
+            property var mobileData: ({})
+        }
+
         property JO shell: JO {
             property bool deload: false
         }
@@ -68,6 +72,7 @@ JsonAdapter {
         }
 
         property JO nightLight: JO {
+            property bool ringLightMode: false
             property bool enabled: false
             property int temperature: 3200
             property real gamma: 1
@@ -115,6 +120,10 @@ JsonAdapter {
         property list<string> _expanded: []
         property list<string> _pinned: []
         property var _sizes: ({})
+
+        property JO appearance: JO {
+            property int height: 800
+        }
 
         property var tabIndexCache: ({})
         property JO shelf: JO {

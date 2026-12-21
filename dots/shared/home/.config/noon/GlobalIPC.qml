@@ -16,6 +16,11 @@ NpcHandler {
         FirstRunService.init(true);
     }
 
+    //* toggle_stt runs local speach to text model and copy it to clipboard.
+    function toggle_stt() {
+        SttService.toggle()
+    }
+
     //* reload — hot-reload shell in place.
     function spawn_app(app: string, payload: string): void {
         NoonUtils.spawnApp(app);

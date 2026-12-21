@@ -163,7 +163,7 @@
 "Super+Shift+A" = { action = "spawn npc call sidebar reveal_aux AI", repeat = false }
 "Super+Shift+V" = { action = "spawn npc call sidebar reveal_aux History", repeat = false }
 "Super+Shift+Period" = { action = "spawn npc call sidebar reveal_aux Emojis", repeat = false }
-"Super+Shift+Grave" = { action = "spawn npc call sidebar reveal_aux Sounds", repeat = false }
+# "Super+Shift+Grave" = { action = "spawn npc call sidebar reveal_aux Sounds", repeat = false }
 "Super+Shift+Alt+Tab" = { action = "spawn npc call sidebar reveal_aux Widgets", repeat = false }
 "Super+Shift+Z" = { action = "spawn npc call sidebar reveal_aux Shelf", repeat = false }
 "Super+Shift+I" = { action = "spawn npc call sidebar reveal_aux Tweaks", repeat = false }
@@ -184,6 +184,7 @@
 "XF86AudioMute" = { action = "spawn wpctl set-mute @DEFAULT_SINK@ toggle", allow_when_locked = true, repeat = false }
 "XF86MonBrightnessUp" = { action = "spawn npc call global inc_brightness || brightnessctl set +5%", allow_when_locked = true }
 "XF86MonBrightnessDown" = { action = "spawn npc call global dec_brightness || brightnessctl set 5%-", allow_when_locked = true }
+"Super+Shift+grave" = { action = "spawn npc call global toggle_stt" }
 
 # Special
 "Super+Alt+S" = { action =  "window-move-to-scratchpad special" }

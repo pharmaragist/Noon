@@ -9,7 +9,8 @@ Singleton {
     readonly property int notificationPopupWidth: 420
     readonly property int toastWidth: 385
     readonly property int barElevation: Math.round(wm.gapsOut / 2)
-    readonly property int frameThickness: Math.round(wm.gapsOut / 2)
+    readonly property int frameThickness: Math.round(wm.gapsOut * frameScale)
+    readonly property real frameScale: Mem.options.appearance?.frameScale ?? 0.5
     readonly property int elevationMargin: frameThickness + Padding.huge
     readonly property size clipboardSize: Qt.size(320, 490)
     readonly property size gameLauncherItemSize: Qt.size(225, 360)

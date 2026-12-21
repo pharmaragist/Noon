@@ -20,11 +20,16 @@ Item {
     property real dimAround: 0
     property real gap: 8
     property bool snap: false
+    property bool frozen: false
+    property bool mobile: false
+    property bool free: false
+    property rect freeRect
+    property real peel: 0
     property real e: 0
     property real l: length
     property real curPos: pos
     property real p: open ? 1 : 0
-    property real floatT: floating ? 1 : 0
+    property real floatT: floating ? 1 : peel
 
     default property alias content: body.data
     readonly property alias hit: hitArea
@@ -92,17 +97,18 @@ Item {
         SAnim {}
     }
     Behavior on l {
-        enabled: root.e > 0
+        enabled: root.e > 0 && !root.frozen
         SAnim {}
     }
     Behavior on curPos {
-        enabled: root.e > 0
+        enabled: root.e > 0 && !root.frozen
         SAnim {}
     }
     Behavior on p {
         SAnim {}
     }
     Behavior on floatT {
+        enabled: !root.mobile
         SAnim {}
     }
 
@@ -111,7 +117,7 @@ Item {
 
         readonly property real start: root.floating && root.open ? root.m + root.gap : 0
         readonly property real size: root.open ? (root.floating ? root.depth : root.m + root.depth) : root.m
-        readonly property rect box: root.rectAt(start, size, true)
+        readonly property rect box: root.free ? root.freeRect : root.rectAt(start, size, true)
 
         x: box.x
         y: box.y
@@ -133,7 +139,7 @@ Item {
     Item {
         id: bulgeLayer
 
-        visible: root.e > 0 && root.ft < 1 && !root.sharp
+        visible: root.e > 0 && root.ft < 1 && !root.sharp && !root.free
         transformOrigin: Item.TopLeft
         rotation: ({
                 top: 0,
@@ -241,10 +247,10 @@ Item {
     }
 
     Item {
-        readonly property rect box: root.rectAt(root.m * (1 - root.ft) + root.near * root.ft, root.boxSize, true)
+        readonly property rect box: root.free ? root.freeRect : root.rectAt(root.m * (1 - root.ft) + root.near * root.ft, root.boxSize, true)
 
         visible: root.e > 0
-        clip: root.ft === 0 && root.pt < 1
+        clip: !root.free && root.ft === 0 && root.pt < 1
         x: box.x
         y: box.y
         width: box.width
@@ -252,8 +258,8 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            visible: root.e > 0 && (root.ft > 0 || root.sharp)
-            opacity: root.sharp ? 1 : root.ft
+            visible: root.e > 0 && (root.free || root.ft > 0 || root.sharp)
+            opacity: root.free || root.sharp ? 1 : root.ft
             radius: root.sharp ? 0 : root.maxR
             color: Colors.colLayer0
             layer.enabled: visible
@@ -272,10 +278,10 @@ Item {
             readonly property real bodyDepth: root.shownDepth
 
             clip: true
-            width: Math.round(root.horiz ? root.bodySpan : bodyDepth)
-            height: Math.round(root.horiz ? bodyDepth : root.bodySpan)
-            x: Math.round(root.ft === 0 && root.side === "left" ? root.e - bodyDepth : 0)
-            y: Math.round(root.ft === 0 && root.side === "top" ? root.e - bodyDepth : 0)
+            width: Math.round(root.free ? parent.width : root.horiz ? root.bodySpan : bodyDepth)
+            height: Math.round(root.free ? parent.height : root.horiz ? bodyDepth : root.bodySpan)
+            x: Math.round(!root.free && root.ft === 0 && root.side === "left" ? root.e - bodyDepth : 0)
+            y: Math.round(!root.free && root.ft === 0 && root.side === "top" ? root.e - bodyDepth : 0)
         }
     }
 }

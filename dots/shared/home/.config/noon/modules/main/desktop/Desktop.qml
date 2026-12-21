@@ -6,7 +6,6 @@ import qs.common.utils
 
 import "widgets"
 import "icons"
-import "dialogs"
 import "toasts"
 import "border"
 

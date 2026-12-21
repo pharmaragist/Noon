@@ -768,7 +768,7 @@ QtObject {
                     "name": "Visualizer Mode",
                     "type": "combobox",
                     "store": "beats",
-                    "values": ["Filled", "Bars", "Waveform", "CapsuleWaves", "LineGlow"],
+                    "values": ["Filled", "Bars", "Waveform", "CapsuleWaves", "LineGlow", "NeuralMist", "BottomGlow", "CloudOrb", "VoicePills", "WarmBars", "AmbientWash"],
                     "key": "options.visualizerMode"
                 }
             ]
@@ -791,6 +791,19 @@ QtObject {
                     "type": "text",
                     "key": "TERMINAL_OPACITY",
                     "hint": "refresh opacity by fish command"
+                }
+            ]
+        },
+        {
+            "section": "Misc",
+            "icon": "tune",
+            "items": [
+                {
+                    "icon": "assistant",
+                    "name": "Stt Model",
+                    "key": "services.stt.modelName",
+                    "type": "combobox",
+                    "values": SttService.availableModels
                 }
             ]
         },

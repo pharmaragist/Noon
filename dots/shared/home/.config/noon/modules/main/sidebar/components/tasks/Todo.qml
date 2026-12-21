@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.common
@@ -9,106 +8,205 @@ import qs.services
 SidebarItemContainer {
     id: root
 
-    property int editIndex: -1
+    property bool separateDone: true
+    property bool doneExpanded: false
     color: Colors.colLayer1
 
-    Component.onCompleted: NoonUtils.inlineTimer(() => {
-        TodoService.removeDone();
-    }, 1000)
-
     onContentFocusRequested: {
-        list.currentIndex = 0;
+        list.currentIndex = activeEntries.values.length > 0 ? 0 : -1;
         list.forceActiveFocus();
     }
 
-    StyledListView {
-        id: list
+    function _filter(onlyDone) {
+        const query = root.searchQuery.toLowerCase();
+        const seen = new Set();
+        const out = [];
+        const src = TodoService.list;
+
+        for (let i = 0; i < src.length; i++) {
+            const task = src[i];
+            if (!task)
+                continue;
+            const done = TodoService.isDone(task);
+            if (onlyDone !== null && done !== onlyDone)
+                continue;
+            if (query && !task.content.toLowerCase().includes(query))
+                continue;
+            if (seen.has(task.content))
+                continue;
+            seen.add(task.content);
+            out.push({ task, index: i });
+        }
+        return out;
+    }
+
+    ScriptModel {
+        id: activeEntries
+        values: root._filter(root.separateDone ? false : null)
+    }
+
+    ScriptModel {
+        id: doneEntries
+        values: root.separateDone ? root._filter(true) : []
+    }
+
+    ColumnLayout {
         anchors.fill: parent
         anchors.margins: Padding.large
-        clip: true
-        hinter.color: Colors.colLayer1
+        spacing: Padding.normal
 
-        highlightFollowsCurrentItem: true
-        highlightMoveDuration: 300
-        animateAppearance: true
-        animateMovement: true
-        popin: true
-        reuseItems: false
+        StyledListView {
+            id: list
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            spacing: 2
+            hinter.color: Colors.colLayer1
+            highlightFollowsCurrentItem: true
+            highlightMoveDuration: 300
+            animateAppearance: true
+            animateMovement: true
+            popin: true
+            reuseItems: false
+            model: activeEntries
 
-        spacing: 2
+            delegate: TodoCard {
+                required property var modelData
+                required property int index
 
-        model: ScriptModel {
-            id: filteredModel
-            values: TodoService.list.filter(task => task?.content.toLowerCase().includes(root.searchQuery.toLowerCase())).filter((task, idx, arr) => arr.findIndex(t => t.content === task.content) === idx)
-        }
+                width: list.width
+                task: modelData.task
+                todoIndex: modelData.index
+                isSelected: list.focus && index === list.currentIndex
+                isFirst: index === 0
+                isLast: index === list.count - 1
+            }
 
-        delegate: TodoItem {
-            required property var modelData
-            required property int index
-            readonly property bool isSelected: list.focus && index === list.currentIndex
-            count: list.count
-            taskData: modelData
-            anchors.right: parent?.right
-            anchors.left: parent?.left
-        }
+            Keys.onPressed: event => {
+                const entry = activeEntries.values[currentIndex] ?? null;
 
-        Keys.onPressed: event => {
-            const selectedItem = list.model.values[list.currentIndex];
-            const selectedItemIndex = list.currentIndex;
-            if (event.modifiers === Qt.ControlModifier && selectedItemIndex > -1) {
+                if (event.modifiers === Qt.ControlModifier) {
+                    switch (event.key) {
+                    case Qt.Key_N:
+                        addDialog.show = true;
+                        event.accepted = true;
+                        return;
+                    case Qt.Key_Delete:
+                        if (entry)
+                            TodoService.deleteItem(entry.index);
+                        event.accepted = true;
+                        return;
+                    }
+                }
+
                 switch (event.key) {
-                case Qt.Key_N:
-                    addDialog.show = true;
-                    event.accepted = true;
+                case Qt.Key_Slash:
+                    if (root.focus)
+                        root.searchFocusRequested();
                     break;
-                case Qt.Key_E:
-                    selectedItem.isEditing = !selectedItem.isEditing;
-                    event.accepted = true;
+                case Qt.Key_Up:
+                    if (currentIndex <= 0) {
+                        currentIndex = -1;
+                        root.searchFocusRequested();
+                    } else {
+                        currentIndex--;
+                    }
                     break;
-                case Qt.Key_Right:
-                    if (selectedItem.status < 3)
-                        TodoService.nextStatus(selectedItemIndex);
-                    event.accepted = true;
+                case Qt.Key_Down:
+                    if (currentIndex < count - 1)
+                        currentIndex++;
                     break;
-                case Qt.Key_Left:
-                    if (selectedItem.status > 0 && selectedItem.status <= 3)
-                        TodoService.previousStatus(selectedItemIndex);
-                    event.accepted = true;
+                case Qt.Key_Space:
+                case Qt.Key_Return:
+                case Qt.Key_Enter:
+                    if (entry)
+                        TodoService.toggle(entry.index);
                     break;
-                case Qt.Key_Delete:
-                    TodoService.deleteItem(selectedItemIndex);
-                    event.accepted = true;
+                case Qt.Key_Escape:
+                    root.dismiss();
                     break;
+                default:
+                    return;
+                }
+                event.accepted = true;
+            }
+        }
+
+        ColumnLayout {
+            visible: root.separateDone && doneEntries.values.length > 0
+            Layout.fillWidth: true
+            spacing: Padding.small
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Padding.small
+
+                RippleButton {
+                    Layout.fillWidth: true
+                    implicitHeight: 36
+                    buttonRadius: Rounding.large
+                    onClicked: root.doneExpanded = !root.doneExpanded
+                    contentItem: RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Padding.normal
+                        anchors.rightMargin: Padding.normal
+                        spacing: Padding.small
+
+                        Symbol {
+                            text: root.doneExpanded ? "expand_more" : "chevron_right"
+                            font.pixelSize: Fonts.sizes.normal
+                            color: Colors.colSubtext
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: `Done (${doneEntries.values.length})`
+                            color: Colors.colSubtext
+                            font.pixelSize: Fonts.sizes.small
+                        }
+                    }
+                }
+
+                RippleButton {
+                    implicitWidth: 32
+                    implicitHeight: 32
+                    buttonRadius: Rounding.full
+                    onClicked: TodoService.removeDone()
+                    contentItem: Symbol {
+                        anchors.centerIn: parent
+                        text: "delete_sweep"
+                        font.pixelSize: Fonts.sizes.normal
+                        color: Colors.colSubtext
+                    }
                 }
             }
-            if (event.key === Qt.Key_Slash && root.focus) {
-                root.searchFocusRequested();
-            } else if (event.key === Qt.Key_Up) {
-                if (currentIndex <= 0) {
-                    currentIndex = -1;
-                    root.searchFocusRequested();
-                } else {
-                    currentIndex--;
-                }
-            } else if (event.key === Qt.Key_Down) {
-                if (currentIndex < count - 1) {
-                    currentIndex++;
-                }
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (currentIndex >= 0) {
-                    TodoService.setStatus(selectedItemIndex, 3);
-                }
-            } else if (event.key === Qt.Key_Escape) {
-                root.dismiss();
-            } else
-                return;
 
-            event.accepted = true;
+            StyledListView {
+                id: doneList
+                visible: root.doneExpanded
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, 240)
+                clip: true
+                spacing: 2
+                animateMovement: true
+                model: doneEntries
+
+                delegate: TodoCard {
+                    required property var modelData
+                    required property int index
+
+                    width: doneList.width
+                    task: modelData.task
+                    todoIndex: modelData.index
+                    isFirst: index === 0
+                    isLast: index === doneList.count - 1
+                }
+            }
         }
     }
 
     PagePlaceholder {
-        shown: filteredModel.values.length === 0
+        shown: activeEntries.values.length === 0 && (!root.separateDone || doneEntries.values.length === 0)
         anchors.centerIn: parent
         icon: "add_task"
         shape: MaterialShape.Clover8Leaf

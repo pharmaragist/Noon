@@ -85,6 +85,8 @@ Singleton {
 
         // Python
         readonly property string rembg: python + "/bg_remover.py"
+        readonly property string stt: python + "/stt_engine.py"
+
 
         // Bash
         readonly property string deleteOpencodeSessions: bash + "/delete_opencode_sessions.sh"

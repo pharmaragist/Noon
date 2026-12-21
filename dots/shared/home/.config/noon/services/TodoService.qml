@@ -1,5 +1,6 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+
 import qs.common
 import Quickshell
 import QtQuick
@@ -7,127 +8,110 @@ import QtQuick
 Singleton {
     id: root
 
-    enum Status {
-        Todo,
-        InProgress,
-        FinalTouches,
-        Done
+    readonly property var store: Mem.todo
+    readonly property var list: store.tasks
+    readonly property var pending: list.filter(task => !isDone(task))
+    readonly property var done: list.filter(task => isDone(task))
+    readonly property real progress: list.length === 0 ? 0 : done.length / list.length
+
+    function isDone(task) {
+        return Boolean(task?.done ?? (task?.status === 3));
     }
 
-    readonly property var list: store.tasks
-    readonly property var store: Mem.todo
-    readonly property var statusNames: ["Not Started", "In Progress", "Final Touches", "Finished"]
-    readonly property var statusLabels: ["todo", "in_progress", "final_touches", "done"]
-
-    function _extractTags(text) {
-        var tags = [];
-        var cleaned = text.replace(/#(\w+)/g, function (_, tag) {
-            if (tags.indexOf(tag) === -1)
+    function _parse(text) {
+        const tags = [];
+        const content = text.replace(/#(\w+)/g, (_, tag) => {
+            if (!tags.includes(tag))
                 tags.push(tag);
             return "";
-        });
-        return {
-            tags: tags,
-            content: cleaned.replace(/\s+/g, " ").trim()
-        };
+        }).replace(/\s+/g, " ").trim();
+        return { content, tags };
     }
 
-    function _insertTask(desc, status, date, children, tags) {
-        return {
-            content: desc,
-            status: status,
-            due: date,
-            children: children || [],
-            tags: tags || []
-        };
-    }
-
-    function addTask(desc, status = TodoService.Status.Todo, date = DateTimeService.request("d/M"), children = []) {
-        var trimmed = desc.trim();
-        if (trimmed.length === 0)
+    function _update(index, patch) {
+        if (index < 0 || index >= store.tasks.length)
             return;
-        var parsed = _extractTags(trimmed);
-        var cleanDesc = parsed.content;
-        var tags = parsed.tags;
-        var updated = store.tasks.slice();
-        var match = cleanDesc.match(/\[([0-9]+)-([0-9]+)\]/);
+        const updated = store.tasks.slice();
+        updated[index] = Object.assign({}, updated[index], patch);
+        store.tasks = updated;
+    }
+
+    function addTask(desc, done = false, due = DateTimeService.request("d/M")) {
+        const trimmed = desc.trim();
+        if (!trimmed.length)
+            return;
+        const { content, tags } = _parse(trimmed);
+        const updated = store.tasks.slice();
+        const match = content.match(/\[([0-9]+)-([0-9]+)\]/);
+
         if (match) {
-            var start = parseInt(match[1], 10);
-            var end = parseInt(match[2], 10);
-            for (var i = start; i <= end; i++) {
-                updated.push(_insertTask(cleanDesc.replace(/\[[0-9]+-[0-9]+\]/, i), status, date, children, tags));
+            const start = parseInt(match[1], 10);
+            const end = parseInt(match[2], 10);
+            for (let i = start; i <= end; i++) {
+                updated.push({
+                    content: content.replace(/\[[0-9]+-[0-9]+\]/, i),
+                    done: Boolean(done),
+                    due,
+                    tags
+                });
             }
         } else {
-            updated.push(_insertTask(cleanDesc, status, date, children, tags));
+            updated.push({
+                content,
+                done: Boolean(done),
+                due,
+                tags
+            });
         }
         store.tasks = updated;
     }
 
     function editItem(index, newContent) {
-        if (index < 0 || index >= store.tasks.length || !newContent)
+        if (!newContent)
             return;
-        var parsed = _extractTags(newContent);
-        store.tasks[index].content = parsed.content;
-        store.tasks[index].tags = parsed.tags;
+        _update(index, _parse(newContent));
     }
 
-    function setStatus(index, status) {
-        if (index < 0 || index >= store.tasks.length || status < 0)
+    function setDone(index, done) {
+        _update(index, { done: Boolean(done) });
+    }
+
+    function toggle(index) {
+        if (index < 0 || index >= store.tasks.length)
             return;
-        store.tasks[index].status = status;
-    }
-
-    function nextStatus(index) {
-        if (index > -1 && index < list.length && list[index].status < TodoService.Status.Done) {
-            setStatus(index, list[index].status + 1);
-        }
-    }
-
-    function previousStatus(index) {
-        if (index > -1 && index < list.length && list[index].status > TodoService.Status.Todo) {
-            setStatus(index, list[index].status - 1);
-        }
+        setDone(index, !isDone(store.tasks[index]));
     }
 
     function deleteItem(index) {
         if (index < 0 || index >= store.tasks.length)
             return;
-        var updated = store.tasks.slice();
+        const updated = store.tasks.slice();
         updated.splice(index, 1);
         store.tasks = updated;
     }
 
     function removeDone() {
-        store.tasks = store.tasks.filter(item => item.status !== TodoService.Status.Done);
-    }
-
-    function getTasksByStatus(status) {
-        return list.filter(item => item.status === status);
+        store.tasks = store.tasks.filter(task => !isDone(task));
     }
 
     function getTasksByTag(tag) {
-        return list.filter(item => item.tags && item.tags.indexOf(tag) !== -1);
-    }
-
-    function getProgress() {
-        return list.filter(i => i.status === TodoService.Status.Done).length / list.length;
+        return list.filter(task => task.tags?.includes(tag));
     }
 
     function formatTasks() {
-        if (!list || list.length === 0)
+        if (!list?.length)
             return "No Current Tasks";
-        let output = "Current tasks:\n\n";
-        for (let s = TodoService.Status.Todo; s <= TodoService.Status.Done; s++) {
-            const tasks = getTasksByStatus(s);
-            if (tasks.length > 0) {
-                output += `## ${statusNames[s]} (${tasks.length})\n`;
-                tasks.forEach(task => {
-                    var tagStr = task.tags && task.tags.length > 0 ? " [" + task.tags.join(", ") + "]" : "";
-                    output += `${list.indexOf(task)}. ${task.content}${tagStr}\n`;
-                });
-                output += "\n";
-            }
-        }
-        return output;
+
+        const section = (title, items) => {
+            if (!items.length)
+                return "";
+            const lines = items.map(task => {
+                const tagStr = task.tags?.length ? ` [${task.tags.join(", ")}]` : "";
+                return `${list.indexOf(task)}. ${task.content}${tagStr}`;
+            });
+            return `## ${title} (${items.length})\n${lines.join("\n")}\n\n`;
+        };
+
+        return `Current tasks:\n\n${section("Pending", pending)}${section("Done", done)}`;
     }
 }

@@ -6,7 +6,7 @@ import qs.services
 
 StyledPopup {
     id: root
-    contentMargins: 0
+    contentMargins: 10
     closeDelay: 50
 
     StyledRect {
@@ -31,17 +31,6 @@ StyledPopup {
             topRadius: Rounding.verylarge
             height: Math.round(main.pct * main.height)
             color: main.pctInt > 0 && main.pctInt < 15 ? Colors.colError : main.pctInt >= 85 ? Colors.colSuccess : Colors.colPrimary
-
-            Behavior on height {
-                Anim {
-                    duration: 450
-                }
-            }
-            Behavior on color {
-                ColorAnimation {
-                    duration: 200
-                }
-            }
         }
 
         ColumnLayout {

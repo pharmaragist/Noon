@@ -38,7 +38,7 @@ Item {
     readonly property bool isResizing: overlayAllowed && ((panelWindow?.resizing ?? false) || settling)
     readonly property int targetWidth: panelWindow?.sidebarWidth ?? panelWindow?.baseWidth
     readonly property var focusItem: mainContentLoader._item?.mainLoader?.item
-    readonly property bool rtl: !!(panelWindow.rightMode ^ Mem.options.sidebar.navRail.reverse)
+    readonly property bool rtl: panelWindow.rightMode
     readonly property real railSpacing: SidebarData.getPadding(selectedCategory) ?? Padding.normal
     property bool auxVisible: false
     property bool settling: false

@@ -87,6 +87,7 @@ StyledPanel {
         }
 
         Rectangle {
+            z: -1
             anchors.fill: parent
             color: Colors.colScrim
             opacity: layer.dimLevel
@@ -116,6 +117,15 @@ StyledPanel {
             }
             function unregister(b) {
                 blobs = blobs.filter(x => x !== b);
+            }
+
+            Connections {
+                target: BarData
+                function onPositionChanged() {
+                    Exclusions._sharedBlobs = {};
+                    for (const b of [...layer.blobs])
+                        b.destroy();
+                }
             }
 
             anchors.fill: parent

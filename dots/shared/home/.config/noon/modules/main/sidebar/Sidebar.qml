@@ -10,7 +10,7 @@ Scope {
     Variants {
         model: MonitorsInfo.main
 
-        BlobPanel {
+        MobileBlobPanel {
             id: root
 
             required property var modelData
@@ -21,38 +21,48 @@ Scope {
             property int selectedTabIndex: 0
             property alias selectedCategory: content.selectedCategory
             property int dragWidth: 0
+            property int dragHeight: 0
             property bool resizing: false
             readonly property alias panelContent: content
-            readonly property bool rightMode: BarData.position !== "right"
+            readonly property bool rightMode: liveSide === "right"
             readonly property bool show: !hoverMode
-            readonly property bool resizable: show && !pinned && !immersed && SidebarData.isExpandable(selectedCategory)
+            readonly property bool canResize: show && !pinned && !immersed
+            readonly property bool canResizeWidth: canResize && SidebarData.isExpandable(selectedCategory)
             readonly property bool edgeHovered: rightMode ? Exclusions.rightHovered : Exclusions.leftHovered
             readonly property int screenW: panel?.width ?? 0
-            readonly property int maxWidth: screenW - 120
-            readonly property int auxWidth: content.auxVisible && !hoverMode ? SidebarData.currentSize(false, false, content.auxCategory) : 0
-            readonly property int baseWidth: SidebarData.currentSize(hoverMode, expanded, selectedCategory) + auxWidth
+            readonly property int maxWidth: screenW
+            readonly property int maxHeight: Math.max(300, (panel?.height ?? 0))
+            readonly property int auxWidth: content.auxVisible && show ? SidebarData.currentSize(false, false, content.auxCategory) : 0
             readonly property int sidebarWidth: {
                 if (immersed)
-                    return screenW - BarData.currentBarExclusiveSize;
+                    return screenW;
                 if (dragWidth > 0 && show && (resizing || !expanded))
-                    return clampWidth(dragWidth);
-                const saved = !expanded && show ? Mem.states.sidebar?._sizes?.[selectedCategory] : undefined;
-                return saved !== undefined ? clampWidth(saved) : Math.min(maxWidth, baseWidth);
+                    return clamp(dragWidth, Sizes.sidebar.minimum, maxWidth);
+                const saved = show && !expanded ? Mem.states.sidebar?._sizes?.[selectedCategory] : undefined;
+                return saved !== undefined ? clamp(saved, Sizes.sidebar.minimum, maxWidth) : Math.min(maxWidth, SidebarData.currentSize(hoverMode, expanded, selectedCategory) + auxWidth);
+            }
+            readonly property int sidebarHeight: {
+                if (immersed)
+                    return panel?.height ?? 0;
+                if (dragHeight > 0 && resizing)
+                    return clamp(dragHeight, 300, maxHeight);
+                const saved = Mem.states.sidebar?.appearance?.height;
+                return saved > 0 ? clamp(saved, 300, maxHeight) : 600;
             }
 
-            active: show || edgeHovered || content.hovered || hovered || immersed || content.width > sidebarWidth || PolkitService.flow !== null
-            closeDelay: 100
-            side: rightMode ? "right" : "left"
+            persistKey: "sidebar"
+            side: BarData.position !== "right" ? "right" : "left"
+            bannedSides: ["top", "bottom"]
+            movable: !immersed && !resizing
             targetScreen: modelData
-            dismissOnOutside: show && !pinned
-            snap: resizing
-            pos: 0
-            length: panel?.height ?? 0
+            length: sidebarHeight
             depth: sidebarWidth
-            style: Mem.options.sidebar.appearance?.style ?? "float"
+            closeDelay: 100
+            dismissOnOutside: show && !pinned
+            active: show || immersed || resizing || dragging || edgeHovered || hovered || content.hovered || content.width > sidebarWidth || PolkitService.flow !== null
 
-            function clampWidth(w) {
-                return Math.min(maxWidth, Math.max(Sizes.sidebar.minimum, w));
+            function clamp(v, lo, hi) {
+                return Math.min(hi, Math.max(lo, v));
             }
 
             function saveSize(w) {
@@ -64,14 +74,24 @@ Scope {
                 Mem.states.sidebar._sizes = sizes;
             }
 
-            function endResize(save) {
-                if (save && dragWidth > 0 && !expanded)
-                    saveSize(dragWidth);
-                dragWidth = 0;
-                resizing = false;
+            function saveHeight(h) {
+                Mem.states.sidebar.appearance.height = h ?? 600;
             }
 
-            function persist(key, on) {
+            function endResize(save) {
+                const w = dragWidth, h = dragHeight;
+                dragWidth = 0;
+                dragHeight = 0;
+                resizing = false;
+                if (!save)
+                    return;
+                if (w > 0 && !expanded)
+                    saveSize(w);
+                if (h > 0)
+                    saveHeight(h);
+            }
+
+            function remember(key, on) {
                 const rest = Mem.states.sidebar[key].filter(i => i !== selectedCategory);
                 Mem.states.sidebar[key] = on ? [...rest, selectedCategory] : rest;
             }
@@ -80,17 +100,19 @@ Scope {
                 if (pinned)
                     return;
                 hoverMode = true;
-                content.selectedCategory = "";
-            }
-
-            function detach(cat = selectedCategory) {
-                if (SidebarData.isDetachable(cat) && !isDetached())
-                    NoonUtils.spawnApp(SidebarData._get(cat)?.app ?? "Detached", {category: cat});
-                hide();
+                selectedCategory = "";
             }
 
             function isDetached() {
                 return SidebarData.detachedContent.includes(selectedCategory);
+            }
+
+            function detach(cat = selectedCategory) {
+                if (SidebarData.isDetachable(cat) && !isDetached())
+                    NoonUtils.spawnApp(SidebarData._get(cat)?.app ?? "Detached", {
+                        category: cat
+                    });
+                hide();
             }
 
             function reveal_content() {
@@ -104,21 +126,21 @@ Scope {
 
             onDismissed: hide()
             onPinnedChanged: if (Mem.options.sidebar.behavior.rememberPinned)
-                persist("_pinned", pinned)
+                remember("_pinned", pinned)
             onExpandedChanged: {
                 if (!resizing)
                     dragWidth = 0;
                 if (Mem.options.sidebar.behavior.rememberExpanded)
-                    persist("_expanded", expanded);
+                    remember("_expanded", expanded);
             }
             onSelectedCategoryChanged: {
                 dragWidth = 0;
                 if (!SidebarData.isImmersive(selectedCategory))
                     immersed = false;
                 if (Mem.options.sidebar.behavior.rememberPinned)
-                    pinned = Mem.states.sidebar._pinned.indexOf(selectedCategory) !== -1;
+                    pinned = Mem.states.sidebar._pinned.includes(selectedCategory);
                 if (Mem.options.sidebar.behavior.rememberExpanded)
-                    expanded = Mem.states.sidebar._expanded.indexOf(selectedCategory) !== -1;
+                    expanded = Mem.states.sidebar._expanded.includes(selectedCategory);
             }
 
             property Binding sidebarBinding: Binding {
@@ -139,15 +161,33 @@ Scope {
             property NpcHandler ipc: NpcHandler {
                 target: "sidebar"
 
-                function reveal_aux(cat: string) { content.toggleAux(cat); }
-                function dismiss_aux() { content.closeAux(); }
-                function reveal(cat: string) { content.changeContent(cat); }
-                function reveal_no(index: int) { content.changeContent(Object.keys(SidebarData?.registry)[index]); }
-                function pin() { root.pinned = true; }
-                function unpin() { root.pinned = false; }
-                function toggle_pin() { root.pinned = !root.pinned; }
-                function toggle_expand() { root.expanded = !root.expanded; }
-                function hide() { root.hide(); }
+                function reveal(cat: string) {
+                    content.changeContent(cat);
+                }
+                function reveal_no(index: int) {
+                    content.changeContent(Object.keys(SidebarData?.registry)[index]);
+                }
+                function reveal_aux(cat: string) {
+                    content.toggleAux(cat);
+                }
+                function dismiss_aux() {
+                    content.closeAux();
+                }
+                function pin() {
+                    root.pinned = true;
+                }
+                function unpin() {
+                    root.pinned = false;
+                }
+                function toggle_pin() {
+                    root.pinned = !root.pinned;
+                }
+                function toggle_expand() {
+                    root.expanded = !root.expanded;
+                }
+                function hide() {
+                    root.hide();
+                }
             }
 
             Item {
@@ -159,41 +199,45 @@ Scope {
                     selectedTabIndex: root.selectedTabIndex
                 }
 
-                StyledRect {
+                MouseArea {
+                    property point startPos
+                    property int startW
+                    property int startH
+
                     z: 999
-                    visible: root.resizable
-                    width: 5
-                    height: root.resizing ? 60 : 35
-                    radius: 10
-                    bouncy: true
-                    color: root.resizing ? content.colors.colOnSurface : content.colors.colOutline
-                    x: root.rightMode ? Padding.verysmall : parent.width - width - Padding.verysmall
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    MouseArea {
-                        property real startX
-                        property int startWidth
-
-                        anchors.fill: parent
-                        cursorShape: Qt.SizeHorCursor
-                        preventStealing: true
-                        onPressed: m => {
-                            startX = mapToGlobal(m.x, m.y).x;
-                            startWidth = root.sidebarWidth;
-                            root.resizing = true;
+                    visible: root.canResize
+                    width: 20
+                    height: 20
+                    x: root.rightMode ? 0 : parent.width - width
+                    anchors.bottom: parent.bottom
+                    cursorShape: root.canResizeWidth
+                        ? (root.rightMode ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor)
+                        : Qt.SizeVerCursor
+                    preventStealing: true
+                    onPressed: m => {
+                        startPos = mapToGlobal(m.x, m.y);
+                        startW = root.sidebarWidth;
+                        startH = root.sidebarHeight;
+                        root.resizing = true;
+                    }
+                    onPositionChanged: m => {
+                        if (!pressed)
+                            return;
+                        const pos = mapToGlobal(m.x, m.y);
+                        if (root.canResizeWidth) {
+                            const dx = pos.x - startPos.x;
+                            const cat = root.selectedCategory;
+                            root.dragWidth = root.clamp(startW + (root.rightMode ? -dx : dx), Sizes.sidebar.minimum, root.maxWidth);
+                            root.expanded = root.dragWidth >= (SidebarData.currentSize(false, false, cat) + SidebarData.currentSize(false, true, cat)) / 2;
                         }
-                        onPositionChanged: m => {
-                            if (!pressed)
-                                return;
-                            const dx = mapToGlobal(m.x, m.y).x - startX;
-                            root.dragWidth = root.clampWidth(startWidth + (root.rightMode ? -dx : dx));
-                            const base = SidebarData.currentSize(false, false, root.selectedCategory);
-                            const exp = SidebarData.currentSize(false, true, root.selectedCategory);
-                            root.expanded = root.dragWidth >= (base + exp) / 2;
-                        }
-                        onReleased: root.endResize(true)
-                        onCanceled: root.endResize(false)
-                        onDoubleClicked: root.saveSize(undefined)
+                        root.dragHeight = root.clamp(startH + (pos.y - startPos.y), 300, root.maxHeight);
+                    }
+                    onReleased: root.endResize(true)
+                    onCanceled: root.endResize(false)
+                    onDoubleClicked: {
+                        if (root.canResizeWidth)
+                            root.saveSize(undefined);
+                        root.saveHeight(undefined);
                     }
                 }
             }

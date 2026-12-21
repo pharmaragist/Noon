@@ -1,58 +1,31 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.SystemTray
-import Quickshell.Widgets
 import qs.common
 import qs.common.widgets
-import qs.data
 
-Item {
+BarGroup {
     id: root
 
-    property var bar
-    property int iconSize: BarData.currentBarExclusiveSize / 3
-    property bool verticalMode: BarData.position === "left" || BarData.position === "right"
-    readonly property var model: SystemTray.items
-
-    implicitHeight: verticalMode ? content.implicitHeight + Padding.huge : parent.height
-    implicitWidth: verticalMode ? parent.width : content.implicitWidth + Padding.huge
-    states: [
-        State {
-            when: verticalMode
-
-            PropertyChanges {
-                target: content
-                rows: -1
-                columns: 1
-            }
-        },
-        State {
-            when: !verticalMode
-
-            PropertyChanges {
-                target: content
-                rows: 1
-                columns: -1
-            }
-        }
-    ]
+    readonly property int iconSize: Math.floor(barSize / 2.5)
+    implicitHeight: content.implicitHeight + Padding.large
+    implicitWidth: content.implicitWidth + Padding.large
 
     GridLayout {
         id: content
 
         anchors.centerIn: parent
-        rowSpacing: Padding.large
-        columnSpacing: Padding.large
+        rowSpacing: Padding.verylarge
+        columnSpacing: Padding.verylarge
+        rows: vertical ? -1 : 1
+        columns: !vertical ? -1 : 1
 
         Repeater {
-            model: root.model
-            Layout.row: root.verticalMode ? 1 : -1
+            model: SystemTray.items
 
             SysTrayItem {
-                required property SystemTrayItem modelData
-
+                required property var modelData
                 implicitSize: root.iconSize
-                item: modelData
             }
         }
     }

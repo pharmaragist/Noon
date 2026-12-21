@@ -10,7 +10,7 @@ import "modes"
 Variants {
     model: MonitorsInfo.focused
 
-    BlobPanel {
+    MobileBlobPanel {
         id: root
 
         required property var modelData
@@ -23,13 +23,14 @@ Variants {
         readonly property url contentSource: Qt.resolvedUrl("modes/" + (mode?.component ?? "ContentViewItem") + ".qml")
 
         active: reveal
-        side: topMode ? "top" : "bottom"
+        // side: topMode ? "top" : "bottom"
         targetScreen: modelData
         dismissOnOutside: Globals.main.beam.show && !Globals.main.beam.pinned && (Globals.main.beam?.payload?.canDismiss ?? true)
-        length: Math.max(0, Math.max(stack.width, popup.visible ? popup.width : 0))
-        depth: Math.max(0, contentCol.implicitHeight)
+        depth: Math.max(0, Math.max(stack.width, popup.visible ? popup.width : 0))
+        length: Math.max(0, contentCol.implicitHeight)
         style: Mem.options.beam.appearance?.style ?? "bulge"
         dimAround: mode?.dim ? 0.5 : 0
+        persistKey: "beam"
 
         function loadContent() {
             if (!reveal || contentSource.toString() === "" || contentSource === _lastContent)

@@ -78,6 +78,20 @@ Singleton {
     onGammaChanged: root.scheduleApply()
     onAutoEnabledChanged: root.sync()
 
+    Connections {
+        target: state
+        function onRingLightModeChanged() {
+            if (state.ringLightMode) {
+                Mem.looks.mode = "light"
+                Mem.wm.gaps_out = 100
+                Mem.options.appearance.frameScale = 0.85
+            } else {
+                Mem.looks.mode = "dark"
+                Mem.wm.gaps_out = 15
+                Mem.options.appearance.frameScale = 0.5
+            }
+        }
+    }
     Process {
         id: gammastep
 

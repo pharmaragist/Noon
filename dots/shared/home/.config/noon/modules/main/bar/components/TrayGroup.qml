@@ -9,9 +9,8 @@ import qs.data
 
 StyledPopup {
     id: root
-    required property var panel
-    property alias shown: root.active
-    contentItem: GridLayout {
+
+    GridLayout {
         implicitHeight: 80
         implicitWidth: 80
         anchors.centerIn: parent
@@ -24,7 +23,6 @@ StyledPopup {
             SysTrayItem {
                 required property SystemTrayItem modelData
 
-                item: modelData
                 implicitWidth: 34
                 implicitHeight: 34
             }

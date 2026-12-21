@@ -72,4 +72,8 @@ Scope {
         enabled: root.osdActive
         BrightnessOSD {}
     }
+
+    WidgetLoader {
+        VoiceOSD {}
+    }
 }

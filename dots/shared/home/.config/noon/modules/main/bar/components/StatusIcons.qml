@@ -28,7 +28,7 @@ BarGroup {
             icon: "radio_button_checked",
             visible: RecordingService.isRecording,
             dialog: "Record",
-            tooltip: "Recording"
+            tooltip: "Recording " + RecordingService.getFormattedDuration()
         },
         {
             id: "mute",
@@ -41,7 +41,7 @@ BarGroup {
             icon: BatteryService?.materialIcon ?? "",
             mode: Mem?.options?.bar?.statusIcons?.batteryMode,
             text: root.batText,
-            hoverItem: (vertical ? "V" : "") + "BatteryPopup"
+            hoverItem: (root.vertical ? "V" : "") + "BatteryPopup"
         },
         {
             id: "silent",
