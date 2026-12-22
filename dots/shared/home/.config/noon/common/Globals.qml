@@ -21,7 +21,14 @@ Singleton {
 
     readonly property QtObject common: QtObject {
         readonly property QtObject toasts: QtObject {
-            property var data: []
+            property var data: [
+                {
+                    id: 0,
+                    content: "new toast",
+                    status: "error",
+                    title: "Quickshell"
+                }
+            ]
         }
         readonly property QtObject states: QtObject {
             property var panelData: ({})

@@ -1,163 +1,130 @@
+import QtQuick
+import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
-import qs.services
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-import Quickshell
 
 Item {
-    id: root
+    id: toast
+
     required property var modelData
     required property int index
-    required property Item list
-    implicitHeight: Math.max(75, contentColumn.implicitHeight + Padding.massive * 2)
-
-    Component.onCompleted: {
-        timeout.restart();
-        let sound = () => {
-            switch (root.state) {
-            case "error":
-                return "dialog-error";
-            case "success":
-                return "complete";
-            case "warning":
-                return "dialog-warning";
-            default:
-                return "device-added";
-            }
-        };
-        NoonUtils.playSound(sound);
-    }
-
-    state: modelData?.status ?? "normal"
-
-    states: [
-        State {
-            name: "error"
-            PropertyChanges {
-                target: shape
-                color: Colors.colErrorContainer
-                colSymbol: Colors.colOnErrorContainer
-                shape: MaterialShape.Shape.Cookie9Sided
-            }
-            PropertyChanges {
-                target: bg
-                color: Colors.colError
-            }
-            PropertyChanges {
-                target: title
-                color: Colors.colErrorContainer
-            }
-        },
-        State {
-            name: "success"
-            PropertyChanges {
-                target: shape
-                color: Colors.colSuccessContainer
-                colSymbol: Colors.colOnSuccessContainer
-                shape: MaterialShape.Shape.Cookie9Sided
-            }
-            PropertyChanges {
-                target: bg
-                color: Colors.colSuccess
-            }
-            PropertyChanges {
-                target: title
-                color: Colors.colSuccessContainer
-            }
-        },
-        State {
-            name: "warning"
-            PropertyChanges {
-                target: shape
-                color: Colors.colTertiary
-                colSymbol: Colors.colOnTertiary
-                shape: MaterialShape.Shape.Cookie12Sided
-            }
-            PropertyChanges {
-                target: bg
-                color: Colors.colTertiaryContainer
-            }
-        },
-        State {
-            name: "normal"
-            PropertyChanges {
-                target: shape
-                color: Colors.colPrimaryContainer
-                colSymbol: Colors.colOnPrimaryContainer
-                shape: MaterialShape.Shape.Cookie6Sided
-            }
-            PropertyChanges {
-                target: bg
-                color: Colors.colLayer2
-            }
-        }
-    ]
-
-    PanelRect {
-        id: bg
-        anchors.fill: parent
-        enableBorders: false
-        color: Colors.colLayer2
-        radius: Rounding.huge
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: Padding.massive
-            anchors.rightMargin: Padding.massive
-            spacing: Padding.normal
-
-            MaterialShapeWrappedSymbol {
-                id: shape
-                shape: MaterialShape.Shape[(modelData.shape || "Clover4Leaf")]
-                text: modelData.icon
-                iconSize: 24
-                implicitSize: 48
-                fill: 1
-            }
-
-            ColumnLayout {
-                id: contentColumn
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignLeft
-                spacing: Padding.tiny
-                StyledText {
-                    id: title
-                    text: modelData.message
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignLeft
-                    font: Fonts.request("title", "normal")
-                }
-                StyledText {
-                    text: modelData.title
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignLeft
-                    color: root.state === "normal" ? Colors.colSubtext : Colors.methods.adaptToAccent(Colors.colSurfaceContainer, title.color)
-                    font: Fonts.request("main", "normal")
-                }
-            }
+    readonly property string status: modelData?.status ?? "normal"
+    readonly property var style: {
+        switch (status) {
+        case "error":
+            return {
+                accent: Colors.colError,
+                badge: Colors.colErrorContainer,
+                symbol: Colors.colOnErrorContainer,
+                shape: "Cookie9Sided",
+                sound: "dialog-error"
+            };
+        case "success":
+            return {
+                accent: Colors.colSuccess,
+                badge: Colors.colSuccessContainer,
+                symbol: Colors.colOnSuccessContainer,
+                shape: "Cookie9Sided",
+                sound: "complete"
+            };
+        case "warning":
+            return {
+                accent: Colors.colTertiary,
+                badge: Colors.colTertiaryContainer,
+                symbol: Colors.colOnTertiaryContainer,
+                shape: "Cookie12Sided",
+                sound: "dialog-warning"
+            };
+        default:
+            return {
+                accent: Colors.colOnPrimaryContainer,
+                badge: Colors.colPrimaryContainer,
+                symbol: Colors.colOnPrimaryContainer,
+                shape: "Cookie6Sided",
+                sound: "device-added"
+            };
         }
     }
-    Timer {
-        id: timeout
-        interval: root.state === "error" ? 4000 : 2500
-        onTriggered: dismiss()
-    }
+
     function dismiss() {
         Globals.common.toasts.data = Globals.common.toasts.data.filter(item => item.id !== modelData.id);
     }
 
-    MouseArea {
-        z: 999
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        hoverEnabled: true
-        onClicked: dismiss()
-        onEntered: timeout.running = false
-        onExited: timeout.running = true
+    implicitHeight: Math.max(75, content.implicitHeight + Padding.massive * 2)
+    Component.onCompleted: NoonUtils.playSound(style.sound)
+
+    Timer {
+        interval: toast.status === "error" ? 4000 : 2500
+        running: !mouse.containsMouse
+        onTriggered: toast.dismiss()
     }
-    StyledRectangularShadow {
-        target: bg
+
+    Rectangle {
+        visible: toast.index > 0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: root.side === "top" ? parent.top : undefined
+        anchors.bottom: root.side === "top" ? undefined : parent.bottom
+        anchors.leftMargin: Padding.massive
+        anchors.rightMargin: Padding.massive
+        height: 1
+        color: Colors.colOutline
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Padding.massive
+        anchors.rightMargin: Padding.massive
+        spacing: Padding.normal
+
+        Rectangle {
+            visible: toast.status !== "normal"
+            Layout.preferredWidth: 3
+            Layout.preferredHeight: 32
+            Layout.alignment: Qt.AlignVCenter
+            radius: width / 2
+            color: toast.style.accent
+        }
+
+        MaterialShapeWrappedSymbol {
+            color: toast.style.badge
+            colSymbol: toast.style.symbol
+            shape: MaterialShape.Shape[toast.modelData.shape || toast.style.shape]
+            text: toast.modelData.icon
+            iconSize: 24
+            implicitSize: 48
+            fill: 1
+        }
+
+        ColumnLayout {
+            id: content
+
+            Layout.fillWidth: true
+            spacing: Padding.tiny
+
+            StyledText {
+                Layout.fillWidth: true
+                text: toast.modelData.message
+                wrapMode: Text.Wrap
+                color: Colors.colOnLayer2
+                font: Fonts.request("title", "normal")
+            }
+            StyledText {
+                Layout.fillWidth: true
+                text: toast.modelData.title
+                wrapMode: Text.Wrap
+                color: Colors.colSubtext
+                font: Fonts.request("main", "normal")
+            }
+        }
+    }
+
+    MouseArea {
+        id: mouse
+
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: toast.dismiss()
     }
 }

@@ -76,8 +76,4 @@ Scope {
     WidgetLoader {
         BuddyOSD {}
     }
-//
-//     WidgetLoader {
-//         VoiceOSD {}
-//     }
 }

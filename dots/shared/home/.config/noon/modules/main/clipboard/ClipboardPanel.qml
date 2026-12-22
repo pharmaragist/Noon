@@ -3,41 +3,46 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-BlobPanel {
-    id: root
+Variants {
+    model: MonitorsInfo.focused
 
-    active: Globals.main.clipboard.mode.length > 0
-    side: "right"
-    dismissOnOutside: true
-    length: Sizes.clipboardSize?.height ?? 0
-    depth: Sizes.clipboardSize?.width ?? 0
-    pos: (panel?.height ?? 0) - length
-    lazy: true
+    BlobPanel {
+        id: root
 
-    onOpened: Qt.callLater(() => {
-        contentWrap.forceActiveFocus();
-        content.currentItem?.focusView();
-    })
-    onDismissed: content.dismiss()
+        targetScreen: modelData
+        active: Globals.main.clipboard.mode.length > 0
+        side: "right"
+        dismissOnOutside: true
+        length: Sizes.clipboardSize?.height ?? 0
+        depth: Sizes.clipboardSize?.width ?? 0
+        pos: (panel?.height ?? 0) - length
+        lazy: true
 
-    FocusScope {
-        id: contentWrap
+        onOpened: Qt.callLater(() => {
+            contentWrap.forceActiveFocus();
+            content.currentItem?.focusView();
+        })
+        onDismissed: content.dismiss()
 
-        Keys.onPressed: event => {
-            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_F) {
-                content.showSearchBar = !content.showSearchBar;
-                content.searchInput.forceActiveFocus();
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Escape) {
-                content.dismiss();
-                event.accepted = true;
+        FocusScope {
+            id: contentWrap
+
+            Keys.onPressed: event => {
+                if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_F) {
+                    content.showSearchBar = !content.showSearchBar;
+                    content.searchInput.forceActiveFocus();
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Escape) {
+                    content.dismiss();
+                    event.accepted = true;
+                }
             }
-        }
 
-        ClipboardContent {
-            id: content
+            ClipboardContent {
+                id: content
 
-            anchors.fill: parent
+                anchors.fill: parent
+            }
         }
     }
 }

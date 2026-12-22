@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 
+import qs.data
 import qs.common
 import qs.common.utils
 
@@ -13,6 +14,7 @@ Scope {
     id: root
 
     WidgetLoader {
+        reloadOn: BarData.position
         Border {}
     }
 
