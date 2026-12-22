@@ -162,7 +162,6 @@ Item {
             content: root
             selectedCategory: root.selectedCategory
             colors: root?.colors
-            radius: panelWindow.appearanceMode > 0 ? panelWindow.rounding : 0
         }
 
         Item {
@@ -195,7 +194,7 @@ Item {
                         asynchronous: SidebarData.isAsync(root.selectedCategory)
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
-                        width: row.mainW
+                        width: root.panelWindow.immersed && SidebarData.isImmersive(root.selectedCategory) ? row.width - row.auxW : row.mainW
                         x: root.rtl ? row.width - width : 0
                         sourceComponent: SidebarData.detachedContent.includes(root.selectedCategory) ? placeholder : content
                         onLoaded: if (ready) {
@@ -245,20 +244,6 @@ Item {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    ActionsMenu {
-        id: actionsMenu
-
-        panelWindow: panelWindow
-
-        Connections {
-            target: rail
-
-            function onShowContextMenu(category, globalX, globalY) {
-                actionsMenu.show(category, globalX, globalY);
             }
         }
     }

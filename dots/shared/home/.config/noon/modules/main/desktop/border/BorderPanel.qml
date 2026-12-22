@@ -90,7 +90,7 @@ StyledPanel {
             z: -1
             anchors.fill: parent
             color: Colors.colScrim
-            opacity: layer.dimLevel
+            opacity: Globals.main.editMode ? 0.6 : layer.dimLevel
             visible: opacity > 0
         }
 

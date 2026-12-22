@@ -36,7 +36,7 @@
   "theme": {
     "mode": "dark",
     "light": "Noon (High Contrast)",
-    "dark": "Noon (High Contrast)",
+    "dark": "Material You",
   },
   "status_bar": {
     "experimental.show": false,

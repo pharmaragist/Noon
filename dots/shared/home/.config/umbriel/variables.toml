@@ -2,7 +2,7 @@
 
 [layout]
 mode = 'scrolling'
-gap = 15
+gap = 22
 
 [input.cursor]
 theme = 'MacOSX-Cursor'
@@ -49,4 +49,4 @@ blur = false
 tearing = false
 
 [include.optional]
-files = ["core/animations/standard.toml"]
+files = ["core/animations/bouncy.toml"]

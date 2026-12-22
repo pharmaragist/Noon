@@ -16,6 +16,11 @@ Scope {
             NoonUtils.playSound(sound);
         }
         //* toggle_expose — show/hide the expose window overview.
+        function toggle_editMode() {
+            Globals.main.editMode = !Globals.main.editMode;
+        }
+
+        //* toggle_expose — show/hide the expose window overview.
         function toggle_expose() {
             Globals.main.exposeView = !Globals.main.exposeView;
         }

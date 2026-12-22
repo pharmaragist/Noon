@@ -15,58 +15,33 @@ SidebarItemContainer {
     readonly property ListModel itemsModel: ListModel {}
 
     function syncModel() {
-        const raw = tweaksData?.tweaks.filter(i => (i.visible ?? true)) ?? [];
-        const data = root.currentCategory.length > 0 ? raw.filter(cat => cat.section === root.currentCategory) : raw;
-
-        const q = searchQuery ? searchQuery.toLowerCase() : "";
+        const q = debouncedQuery?.toLowerCase() ?? "";
         const matches = s => typeof s === "string" && s.toLowerCase().includes(q);
-        const itemsBySection = {};
-        const result = [];
-
-        for (let i = 0; i < data.length; i++) {
-            const entry = data[i];
-            const visibleItems = entry.items.filter(item => (item.visible ?? true));
-
-            if (!q || matches(entry.section)) {
-                result.push(entry);
-                itemsBySection[entry.section] = visibleItems;
+        const items = {};
+        let n = 0;
+        for (const entry of tweaksData?.tweaks ?? []) {
+            if (!(entry.visible ?? true) || currentCategory && entry.section !== currentCategory)
                 continue;
-            }
-
-            const matched = visibleItems.filter(item => {
-                const mComboBox = item?.values?.some(v => matches(v)) || false;
-                return mComboBox || matches(item.name) || matches(item.type) || matches(item.store);
-            });
-            if (matched.length > 0) {
-                result.push(entry);
-                itemsBySection[entry.section] = matched;
-            }
-        }
-
-        root._filteredItems = itemsBySection;
-
-        const minLen = Math.min(itemsModel.count, result.length);
-        for (let i = 0; i < minLen; i++) {
-            const entry = result[i];
-            const row = itemsModel.get(i);
-            const nextSection = entry.section ?? "";
-            const nextIcon = entry.icon ?? "";
-            if (row.section !== nextSection)
-                itemsModel.setProperty(i, "section", nextSection);
-            if (row.icon !== nextIcon)
-                itemsModel.setProperty(i, "icon", nextIcon);
-        }
-        for (let i = minLen; i < result.length; i++) {
-            itemsModel.append({
-                section: result[i].section ?? "",
-                icon: result[i].icon ?? ""
+            let found = entry.items.filter(i => i.visible ?? true);
+            if (q && !matches(entry.section))
+                found = found.filter(i => [i.name, i.hint, i.type, i.store, ...(i.values ?? [])].some(matches));
+            if (q && !found.length && !matches(entry.section))
+                continue;
+            items[entry.section] = found;
+            itemsModel.set(n++, {
+                section: entry.section ?? "",
+                icon: entry.icon ?? ""
             });
         }
-        if (itemsModel.count > result.length)
-            itemsModel.remove(result.length, itemsModel.count - result.length);
+        if (itemsModel.count > n)
+            itemsModel.remove(n, itemsModel.count - n);
+        _filteredItems = items;
     }
 
-    onCurrentCategoryChanged: syncModel()
+    onCurrentCategoryChanged: {
+        syncModel();
+        list.positionViewAtBeginning();
+    }
     onDebouncedQueryChanged: syncModel()
     Component.onCompleted: syncModel()
 
@@ -97,127 +72,105 @@ SidebarItemContainer {
             animateAppearance: false
             reuseItems: false
             spacing: Padding.veryhuge
-            model: itemsModel
+            model: root.itemsModel
 
-            delegate: StyledRect {
-                id: sectionDelegate
-                required property int index
+            delegate: ColumnLayout {
+                id: section
                 required property string section
                 required property string icon
 
-                anchors.right: parent?.right
-                anchors.left: parent?.left
-                implicitHeight: sectionContent.implicitHeight + Padding.massive
-                radius: Rounding.veryhuge
-                color: "transparent"
+                width: ListView.view.width
+                spacing: 3
 
-                ColumnLayout {
-                    id: sectionContent
-                    spacing: 3
-                    anchors.fill: parent
-                    anchors.margins: Padding.large
+                StyledRect {
+                    implicitWidth: header.implicitWidth + Padding.huge * 2
+                    implicitHeight: 40
+                    radius: Rounding.huge
+                    color: Colors.colPrimaryContainer
+                    Layout.margins: Padding.large
+                    Layout.leftMargin: Padding.large + Padding.normal
+                    Layout.bottomMargin: Padding.normal
 
-                    StyledRect {
-                        id: sectionHeaderBackground
-                        implicitWidth: children[0]?.implicitWidth + (Padding.huge * 2)
-                        implicitHeight: 40
-                        radius: Rounding.huge
-                        color: Colors.colPrimaryContainer
-                        Layout.leftMargin: Padding.normal
-                        Layout.bottomMargin: Padding.normal
+                    RowLayout {
+                        id: header
+                        anchors.centerIn: parent
+                        spacing: Padding.small
 
-                        RowLayout {
-                            anchors.centerIn: parent
-                            spacing: Padding.small
-
-                            Symbol {
-                                id: backArrow
-                                icon: "arrow_back"
-                                iconSize: 18
-                                color: Colors.colOnPrimaryContainer
-                                visible: root.currentCategory.length > 0
-                            }
-
-                            Symbol {
-                                icon: sectionDelegate.icon
-                                iconSize: 20
-                                color: Colors.colOnPrimaryContainer
-                                Layout.alignment: Qt.AlignVCenter
-                            }
-
-                            StyledText {
-                                text: sectionDelegate.section
-                                color: Colors.colOnPrimaryContainer
-                                font: Fonts.request("title", "normal")
-                                Layout.alignment: Qt.AlignVCenter
-                            }
+                        Symbol {
+                            id: backArrow
+                            visible: !!root.currentCategory
+                            icon: "arrow_back"
+                            iconSize: 18
+                            color: Colors.colOnPrimaryContainer
                         }
+                        Symbol {
+                            icon: section.icon
+                            iconSize: 20
+                            color: Colors.colOnPrimaryContainer
+                        }
+                        StyledText {
+                            text: section.section
+                            font: Fonts.request("title", "normal")
+                            color: Colors.colOnPrimaryContainer
+                        }
+                    }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: mouse => {
-                                if (root.currentCategory.length > 0) {
-                                    const pos = mapToItem(backArrow, mouse.x, mouse.y);
-                                    if (pos.x >= -4 && pos.x < backArrow.width + 4 && pos.y >= -4 && pos.y < backArrow.height + 4) {
-                                        root.currentCategory = "";
-                                        root.showCategories = false;
-                                        return;
-                                    }
-                                    root.currentCategory = "";
-                                    root.showCategories = true;
-                                    return;
-                                }
-
-                                if (root.showCategories) {
-                                    if (sectionDelegate.section.length > 0) {
-                                        root.currentCategory = sectionDelegate.section;
-                                        root.showCategories = false;
-                                    }
-                                    return;
-                                }
-
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: mouse => {
+                            if (root.currentCategory) {
+                                root.showCategories = mapToItem(backArrow, mouse.x, mouse.y).x >= backArrow.width + 4;
+                                root.currentCategory = "";
+                            } else if (root.showCategories) {
+                                root.showCategories = false;
+                                root.currentCategory = section.section;
+                            } else {
                                 root.showCategories = true;
                             }
                         }
                     }
+                }
 
-                    Repeater {
-                        id: itemsRepeater
-                        model: !root.showCategories ? (root._filteredItems[sectionDelegate.section] ?? []) : []
+                Repeater {
+                    id: items
+                    model: root.showCategories ? [] : root._filteredItems[section.section] ?? []
 
-                        delegate: SettingsItem {
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            count: itemsRepeater.count
-                            color: Colors.colSurfaceContainerHigh
+                    delegate: SettingsItem {
+                        required property var modelData
+                        required property int index
 
-                            icon: modelData?.icon ?? "settings"
-                            name: modelData?.name ?? ""
-                            description: modelData?.hint ?? ""
-                            widget: modelData?.widget
-                            widgetProps: modelData?.widgetProps
-                            key: modelData?.key ?? ""
-                            type: modelData?.type ?? "switch"
-                            store: modelData?.store ?? false
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Padding.large
+                        Layout.rightMargin: Padding.large
+                        count: items.count
+                        color: Colors.colSurfaceContainerHigh
+                        colors: root.colors
 
-                            canRefresh: modelData?.canRefresh ?? false
-                            reloadOnChange: modelData?.reloadOnChange ?? false
-                            refreshAction: () => modelData?.refreshAction?.() ?? null
-                            releaseAction: () => modelData?.releaseAction?.() ?? null
-                            actionIcon: modelData?.actionIcon ?? ""
-
-                            minValue: modelData?.minValue ?? 0.0
-                            maxValue: modelData?.maxValue ?? 100.0
-                            actionName: modelData?.actionName ?? ""
-                            stepValue: modelData?.stepValue ?? 0.1
-
-                            values: modelData?.values ?? []
-                            fillHeight: modelData?.fillHeight ?? false
-                            colors: root.colors
-                        }
+                        icon: modelData.icon ?? "settings"
+                        name: modelData.name ?? ""
+                        description: modelData.hint ?? ""
+                        key: modelData.key ?? ""
+                        type: modelData.type ?? "switch"
+                        store: modelData.store ?? "options"
+                        widget: modelData.widget
+                        widgetProps: modelData.widgetProps
+                        values: modelData.values ?? []
+                        minValue: modelData.minValue ?? 0
+                        maxValue: modelData.maxValue ?? 100
+                        stepValue: modelData.stepValue ?? 0.1
+                        actionName: modelData.actionName ?? ""
+                        actionIcon: modelData.actionIcon ?? ""
+                        canRefresh: modelData.canRefresh ?? false
+                        reloadOnChange: modelData.reloadOnChange ?? false
+                        fillHeight: modelData.fillHeight ?? false
+                        refreshAction: () => modelData.refreshAction?.()
+                        releaseAction: () => modelData.releaseAction?.()
                     }
+                }
+
+                Item {
+                    implicitHeight: Padding.large
                 }
             }
         }

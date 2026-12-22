@@ -1,13 +1,11 @@
-import QtQuick.Layouts
 import QtQuick
+import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
 import qs.services
-import Quickshell
 
 StyledRect {
     id: root
-    enabled: true
 
     property bool _expanded: false
     property string icon: ""
@@ -32,287 +30,253 @@ StyledRect {
     property var widgetProps: null
     property var releaseAction: null
     property int count: -1
-    readonly property var configValue: getConfigValue()
+    readonly property var base: Mem[store || "options"] ?? Mem.options
+    readonly property var configValue: key ? key.split(".").reduce((o, k) => o?.[k], base) : undefined
+    readonly property bool isActive: ["spin", "slider", "sliderStops"].includes(type) ? configValue > minValue : !!configValue
+    readonly property int contentHeight: type === "widget" ? custom._item?.implicitHeight ?? 0 : (row.item?.controlHeight ?? 0) + Padding.huge
 
-    readonly property var typeMap: ({
-            "spin": {
-                source: "StyledSpinBox",
-                isActive: () => root.configValue > root.minValue,
-                props: {
-                    from: root.minValue,
-                    to: root.maxValue,
-                    value: root.configValue
-                }
-            },
-            "slider": {
-                source: "StyledSlider",
-                isActive: () => root.configValue > root.minValue,
-                width: 120,
-                props: {
-                    from: root.minValue,
-                    to: root.maxValue,
-                    value: root.configValue
-                }
-            },
-            "sliderStops": {
-                source: "StyledSliderStops",
-                isActive: () => root.configValue > root.minValue,
-                width: 120,
-                props: {
-                    from: root.minValue,
-                    to: root.maxValue,
-                    value: root.configValue,
-                    step: root.stepValue
-                }
-            },
-            "combobox": {
-                source: "StyledComboBox",
-                width: 165,
-                props: {
-                    _model: root.values,
-                    currentIndex: Math.max(0, root.values.findIndex(v => (v?.name ?? v) === root.configValue))
-                }
-            },
-            "text": {
-                source: "MaterialTextField",
-                width: 165,
-                props: {
-                    implicitHeight: 47,
-                    placeholderText: root.textPlaceholder,
-                    text: String(root.configValue ?? "")
-                }
-            },
-            "field": {
-                source: "StyledTextField",
-                fillHeight: true,
-                fillWidth: true,
-                props: {
-                    height: 400,
-                    wrapMode: Text.Wrap,
-                    background: null,
-                    font: Fonts.request("main", "large"),
-                    placeholderText: root.textPlaceholder,
-                    text: root.configValue ?? ""
-                }
-            },
-            "switch": {
-                source: "StyledSwitch",
-                props: {
-                    checked: !!root.configValue
-                }
-            },
-            "action": {
-                source: "RippleButtonWithIcon",
-                props: {
-                    releaseAction: () => root.releaseAction(),
-                    materialIcon: root.actionIcon
-                }
-            },
-            "widget": {}
-        })
-
-    readonly property var currentType: typeMap[type] || typeMap["switch"]
-    readonly property bool isActive: currentType.isActive ? currentType.isActive() : !!root.configValue
-    readonly property bool hideTitle: type === "field"
-    readonly property var base: Mem[(store || "options")] ?? Mem.options
-
-    readonly property int contentHeight: {
-        if (type === "widget")
-            return customWidgetLoader?._item?.implicitHeight;
-        else
-            return defaultWidgetLoader?.contentHeight ?? defaultWidgetLoader?._item?.implicitHeight;
-    }
-    topRadius: getRadius(root.index, "top")
-    bottomRadius: getRadius(root.index, "bottom")
-
-    Layout.fillWidth: true
-    Layout.fillHeight: fillHeight
-    Layout.preferredHeight: (fillHeight && component) ? component.implicitHeight + 2 * Padding.normal : Math.max(80, contentHeight)
-
-    color: !enabled ? colors.colLayer2Disabled : colors.colLayer2
-
-    function getRadius(index, side) {
-        return index === (side === "top" ? 0 : count - 1) ? Rounding.verylarge : Rounding.verytiny + 1;
-    }
-    function getConfigValue() {
-        if (key === "" || !Mem)
-            return undefined;
-        return key.split('.').reduce((cur, k) => cur?.[k], base);
+    function setConfigValue(value) {
+        if (!key || value === undefined || value === configValue)
+            return;
+        const parts = key.split("."), last = parts.pop();
+        parts.reduce((o, k) => o[k] || (o[k] = {}), base)[last] = value;
+        if (reloadOnChange)
+            reloadPrompt.restart();
     }
 
-    function startReloadDialog() {
-        NoonUtils.requestDialog("assure", {
+    property Timer reloadPrompt: Timer {
+        interval: 600
+        onTriggered: NoonUtils.requestDialog("assure", {
             title: "Restart",
             description: "For changes to take Effect",
             acceptText: "Accept",
-                                    onAccepted: () => NoonUtils.reload()
-        });
+            onAccepted: () => NoonUtils.reload()
+        })
     }
 
-    function setConfigValue(value) {
-        if (key === "" || !Mem)
-            return;
-        const parts = key.split('.');
-        const target = parts.slice(0, -1).reduce((cur, k) => cur[k] || (cur[k] = {}), base);
-
-        target[parts[parts.length - 1]] = value;
-
-        if (reloadOnChange)
-            startReloadDialog();
+    function controlProps() {
+        const range = {
+            from: () => minValue,
+            to: () => maxValue,
+            value: () => configValue
+        };
+        switch (type) {
+        case "spin":
+        case "slider":
+            return range;
+        case "sliderStops":
+            return Object.assign(range, {
+                step: () => stepValue
+            });
+        case "combobox":
+            return {
+                _model: () => values,
+                currentIndex: () => Math.max(0, values.findIndex(v => (v?.name ?? v) === configValue))
+            };
+        case "text":
+            return {
+                implicitHeight: () => 47,
+                placeholderText: () => textPlaceholder,
+                text: () => String(configValue ?? "")
+            };
+        case "field":
+            return {
+                height: () => 400,
+                wrapMode: () => Text.Wrap,
+                background: () => null,
+                font: () => Fonts.request("main", "large"),
+                placeholderText: () => textPlaceholder,
+                text: () => configValue ?? ""
+            };
+        case "action":
+            return {
+                releaseAction: () => () => root.releaseAction?.(),
+                materialIcon: () => actionIcon
+            };
+        default:
+            return {
+                checked: () => !!configValue
+            };
+        }
     }
 
-    StyledLoader {
-        id: defaultWidgetLoader
+    topRadius: root.index === 0 ? Rounding.verylarge : Rounding.verytiny + 1
+    bottomRadius: root.index === count - 1 ? Rounding.verylarge : Rounding.verytiny + 1
+    Layout.fillWidth: true
+    Layout.fillHeight: fillHeight
+    Layout.preferredHeight: Math.max(80, contentHeight)
+    color: enabled ? colors.colLayer2 : colors.colLayer2Disabled
 
-        enabled: root.type !== "widget"
-        visible: enabled
-        shown: enabled
-
+    MouseArea {
         anchors.fill: parent
-        readonly property int contentHeight: _item?.currentItem?.implicitHeight + Padding.huge
-        sourceComponent: Item {
-            readonly property alias currentItem: mainLoader._item
+        enabled: root.type === "switch" || root.type === "action"
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: {
+            feedback.restart();
+            row.item?.animateIcon();
+            if (root.type === "action")
+                root.releaseAction?.();
+            else
+                root.setConfigValue(!root.configValue);
+        }
+    }
 
-            anchors.fill: parent
+    Loader {
+        id: row
 
-            Connections {
-                target: mainLoader?._item
-                ignoreUnknownSignals: true
+        active: root.type !== "widget"
+        visible: active
+        anchors {
+            left: parent.left
+            right: parent.right
+            verticalCenter: parent.verticalCenter
+            margins: Padding.veryhuge
+        }
+        sourceComponent: RowLayout {
+            readonly property real controlHeight: control._item?.implicitHeight ?? 0
+            spacing: Padding.huge
 
-                function onClicked() {
-                    feedbackAnimation.start();
-                    iconAnimation.start();
-                    root.getConfigValue();
-                    root.setConfigValue(this.target?.checked);
-                }
+            function animateIcon() {
+                spin.restart();
+            }
 
-                function onMoved() {
-                    root.setConfigValue(this.target?.value);
-                }
+            StyledRect {
+                visible: root.type !== "field"
+                Layout.preferredWidth: 45
+                Layout.preferredHeight: 45
+                radius: Rounding.full
+                color: root.isActive ? root.colors.colPrimary : root.colors.colSurfaceContainerHighest
 
-                function onValueChanged() {
-                    root.setConfigValue(this.target?.value);
-                }
-
-                function onEditingFinished() {
-                    root.setConfigValue(this.target?.text);
-                }
-
-                function onCurrentIndexChanged() {
-                    const val = root.values[this.target?.currentIndex];
-                    root.setConfigValue(val?.name ?? val ?? "");
+                Symbol {
+                    id: symbol
+                    anchors.centerIn: parent
+                    fill: 1
+                    font.pixelSize: 20
+                    text: root.icon
+                    color: root.isActive ? root.colors.colOnPrimary : root.colors.colOnLayer3
+                    Behavior on color {
+                        CAnim {}
+                    }
+                    RotationAnimator on rotation {
+                        id: spin
+                        running: false
+                        from: 0
+                        to: 360
+                        duration: 250
+                        easing.type: Easing.OutQuad
+                    }
                 }
             }
 
-            RowLayout {
-                spacing: Padding.huge
+            ColumnLayout {
+                visible: root.type !== "field"
+                Layout.fillWidth: true
+                Layout.rightMargin: Padding.huge
 
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Padding.veryhuge
-                anchors.rightMargin: Padding.veryhuge
-
-                StyledRect {
-                    visible: !root.hideTitle
-                    Layout.preferredHeight: 45
-                    Layout.preferredWidth: 45
-                    radius: Rounding.full
-                    color: root.isActive ? colors.colPrimary : colors.colSurfaceContainerHighest
-
-                    Symbol {
-                        id: iconSymbol
-                        fill: 1
-                        font.pixelSize: 20
-                        text: root.icon
-                        color: root.isActive ? colors.colOnPrimary : colors.colOnLayer3
-                        anchors.centerIn: parent
-                        Behavior on color {
-                            CAnim {}
-                        }
-
-                        SequentialAnimation {
-                            id: iconAnimation
-                            RotationAnimator {
-                                target: iconSymbol
-                                from: 0
-                                to: 360
-                                duration: 250
-                                easing.type: Easing.OutQuad
-                            }
-                        }
-                    }
-                }
-
-                ColumnLayout {
-                    visible: !root.hideTitle
+                StyledText {
                     Layout.fillWidth: true
-                    Layout.rightMargin: Padding.huge
-                    StyledText {
-                        text: root.name
-                        color: colors.colOnLayer2
-                        font.pixelSize: Fonts.sizes.normal
-                        truncate: true
-                        Layout.fillWidth: true
-                    }
-                    StyledText {
-                        visible: !!text && !root._expanded
-                        text: root.description.trim()
-                        color: colors.colSubtext
-                        font.pixelSize: Fonts.sizes.small
-                        truncate: true
-                        Layout.fillWidth: true
-                    }
+                    text: root.name
+                    truncate: true
+                    color: root.colors.colOnLayer2
+                    font.pixelSize: Fonts.sizes.normal
                 }
-
-                StyledLoader {
-                    id: mainLoader
-                    source: sanitizeSource("", root.currentType.source)
-                    Layout.fillWidth: root.currentType.fillWidth ?? false
-                    Layout.minimumWidth: root.currentType.width ?? 0
-                    Layout.alignment: Qt.AlignVCenter
-                    Layout.fillHeight: root.fillHeight
-                    onLoaded: {
-                        if ("enabled" in item)
-                            item.enabled = Qt.binding(() => root.enabled);
-                        const props = root.currentType.props || {};
-                        Object.keys(props).forEach(prop => {
-                            if (prop in item)
-                                item[prop] = Qt.binding(() => props[prop]);
-                        });
-                    }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: !!text && !root._expanded
+                    text: root.description.trim()
+                    truncate: true
+                    color: root.colors.colSubtext
+                    font.pixelSize: Fonts.sizes.small
                 }
+            }
 
-                StyledLoader {
-                    id: refreshLoader
-                    Layout.leftMargin: -Padding.normal
-                    shown: root.canRefresh
-                    sourceComponent: RippleButtonWithIcon {
-                        materialIcon: "refresh"
-                        colBackground: Colors.colSurfaceContainerHighest
-                        implicitSize: 45
-                        releaseAction: () => root.refreshAction()
-                    }
+            StyledLoader {
+                id: control
+
+                property bool ready: false
+                source: sanitizeSource("", ({
+                        spin: "StyledSpinBox",
+                        slider: "StyledSlider",
+                        sliderStops: "StyledSliderStops",
+                        combobox: "StyledComboBox",
+                        text: "MaterialTextField",
+                        field: "StyledTextField",
+                        action: "RippleButtonWithIcon"
+                    })[root.type] ?? "StyledSwitch")
+                Layout.fillWidth: root.type === "field"
+                Layout.fillHeight: root.fillHeight
+                Layout.minimumWidth: ({
+                        slider: 120,
+                        sliderStops: 120,
+                        combobox: 165,
+                        text: 165
+                    })[root.type] ?? 0
+                onSourceChanged: ready = false
+                onLoaded: {
+                    const props = root.controlProps();
+                    for (const p in props)
+                        if (p in item)
+                            item[p] = Qt.binding(props[p]);
+                    if ("enabled" in item)
+                        item.enabled = Qt.binding(() => root.enabled);
+                    ready = true;
+                }
+            }
+
+            Loader {
+                active: root.canRefresh
+                visible: active
+                Layout.leftMargin: -Padding.normal
+                sourceComponent: RippleButtonWithIcon {
+                    materialIcon: "refresh"
+                    colBackground: Colors.colSurfaceContainerHighest
+                    implicitSize: 45
+                    releaseAction: () => root.refreshAction?.()
+                }
+            }
+
+            Connections {
+                target: control._item
+                enabled: control.ready
+                ignoreUnknownSignals: true
+
+                function onClicked() {
+                    feedback.restart();
+                    spin.restart();
+                    root.setConfigValue(control._item.checked);
+                }
+                function onMoved() {
+                    root.setConfigValue(control._item.value);
+                }
+                function onValueChanged() {
+                    root.setConfigValue(control._item.value);
+                }
+                function onEditingFinished() {
+                    root.setConfigValue(control._item.text);
+                }
+                function onCurrentIndexChanged() {
+                    const v = root.values[control._item.currentIndex];
+                    root.setConfigValue(v?.name ?? v ?? "");
                 }
             }
         }
     }
 
     StyledLoader {
-        id: customWidgetLoader
-        anchors.fill: parent
+        id: custom
 
+        anchors.fill: parent
         enabled: !!root.widget && root.type === "widget"
         visible: enabled
         shown: enabled
-
-        source: sanitizeSource("", root?.widget)
+        source: sanitizeSource("", root.widget)
         binds: if (!!root.widgetProps)
             root.widgetProps
     }
 
     SequentialAnimation {
-        id: feedbackAnimation
+        id: feedback
+
         ScaleAnimator {
             target: root
             from: 1

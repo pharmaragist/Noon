@@ -143,9 +143,7 @@ JsonAdapter {
             property string style: "Bitchy"
         }
         property JO appearance: JO {
-            property int animationDuration: 300
             property string theme: "default"
-            property bool enableEmblem: true
             property string style: "float"
         }
         property JO behavior: JO {
@@ -198,9 +196,7 @@ JsonAdapter {
         }
 
         property JO navRail: JO {
-            property string style: "float"
             property string indicatorStyle: "button"
-            property bool showNavTitles: false
             property bool reverse: false
         }
 
@@ -211,7 +207,6 @@ JsonAdapter {
             property bool showSliders: true
             property bool showVolumeInputSlider: false
             property bool alternateListStripes: true
-            property bool bouncy: false
         }
     }
 

@@ -1,16 +1,11 @@
 import QtQuick
 import qs.common
+import qs.common.widgets
 import qs.data
 import qs.services
 
 BlobPanel {
     id: root
-
-    component SAnim: SpringAnimation {
-        spring: 4
-        damping: 0.4
-        epsilon: 0.25
-    }
 
     property real contentWidth: horiz ? length : depth
     property real contentHeight: horiz ? depth : length
@@ -18,9 +13,12 @@ BlobPanel {
     property real resistance: 0.25
     property real cornerSnap: 40
     property string persistKey: ""
-    property bool movable: true
+    property bool fullScreen: false
+    property bool movable: editMode
+    property int hoverCursorShape: Qt.OpenHandCursor
     property var docked: Mem.states.desktop.blobs.mobileData?.[persistKey] ?? null
     property var bannedSides: []
+    readonly property bool editMode: Globals.main?.editMode ?? false
     readonly property var allowedSides: ["top", "right", "bottom", "left"].filter(s => !bannedSides.includes(s))
     readonly property string wantedSide: docked?.side ?? side
     readonly property string dockSide: allowedSides.includes(wantedSide) ? wantedSide : allowedSides[0] ?? wantedSide
@@ -39,10 +37,13 @@ BlobPanel {
     readonly property bool dockHoriz: dockSide === "top" || dockSide === "bottom"
 
     function restAlong() {
+        if (!blob || !blob.parent)
+            return;
+        if (fullScreen)
+            return 0;
         const span = dockHoriz ? blob.parent.width : blob.parent.height;
         return isNaN(along) ? Math.round((span - blob.length) / 2) : clamp(along, dockHoriz, blob.length, 0);
     }
-
     function dockPoint() {
         const p = blob.parent, a = restAlong(), d = blob.m + (style === "float" ? gap : 0);
         if (dockHoriz)
@@ -70,10 +71,10 @@ BlobPanel {
         b.mobile = true;
         b.frozen = true;
         b.side = Qt.binding(() => root.dockSide);
-        b.length = Qt.binding(() => Math.round(root.dockHoriz ? root.contentWidth : root.contentHeight));
-        b.depth = Qt.binding(() => Math.round((root.dockHoriz ? root.contentHeight : root.contentWidth) + root.stretch));
+        b.length = Qt.binding(() => Math.round(root.fullScreen ? (root.dockHoriz ? b.parent?.width : b.parent?.height) ?? 0 : root.dockHoriz ? root.contentWidth : root.contentHeight));
+        b.depth = Qt.binding(() => Math.round(root.fullScreen ? (root.dockHoriz ? b.parent?.height : b.parent?.width) ?? 0 : (root.dockHoriz ? root.contentHeight : root.contentWidth) + root.stretch));
         b.pos = Qt.binding(() => Math.round(root.restAlong() + root.tug));
-        b.gap = Qt.binding(() => root.style === "float" ? root.gap : 0);
+        b.gap = Qt.binding(() => !root.fullScreen && root.style === "float" ? root.gap : 0);
         b.snap = Qt.binding(() => root.snap || root.dragging || root.detached);
         b.freeRect = Qt.binding(() => Qt.rect(Math.round(root.fx), Math.round(root.fy), Math.round(root.mix(root.origin.width, root.contentWidth)), Math.round(root.mix(root.origin.height, root.contentHeight))));
         b.peel = Qt.binding(() => root.peel);
@@ -219,13 +220,13 @@ BlobPanel {
 
     property Component hoverCursor: HoverHandler {
         enabled: root.movable
-        cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        cursorShape: root.dragging ? Qt.ClosedHandCursor : root.hoverCursorShape
     }
 
     property Component mover: DragHandler {
         property point start
         property point last
-        enabled: root.movable
+        enabled: root.movable && !root.fullScreen
         target: null
         onActiveChanged: {
             if (!active)

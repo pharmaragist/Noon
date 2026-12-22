@@ -22,6 +22,7 @@ Singleton {
     readonly property var beats: beatsView.data
     readonly property var pkgs: pkgsView.data
     readonly property var wm: wmView.data
+    readonly property var buddy: buddyView.data
     readonly property var env: envView.data
 
 
@@ -101,5 +102,12 @@ Singleton {
         parentDir: "user/"
         fileName: "wm"
         WmSchema {}
+    }
+
+    readonly property ConfigFileView buddyView: ConfigFileView {
+        state: false
+        parentDir: "user/"
+        fileName: "buddy"
+        BuddySchema {}
     }
 }

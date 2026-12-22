@@ -593,11 +593,6 @@ QtObject {
                     "type": "combobox"
                 },
                 {
-                    "icon": "edgesensor_high",
-                    "name": "Bouncy",
-                    "key": "sidebar.appearance.bouncy"
-                },
-                {
                     "icon": "tune",
                     "name": "ToolBar Style",
                     "key": "sidebar.appearance.toolbarStyle",
@@ -623,23 +618,10 @@ QtObject {
                     "key": "sidebar.behavior.rememberTabIndex"
                 },
                 {
-                    "icon": "tune",
-                    "name": "Navigation Rail Style",
-                    "key": "sidebar.navRail.style",
-                    "values": ["sidebar", "clear", "bulge", "sharp", "float"],
-                    "type": "combobox"
-                },
-                {
                     "icon": "width",
                     "name": "Swap Navigation Side",
                     "hint": "Sets nav to the outer side of sidebar",
                     "key": "sidebar.navRail.reverse"
-                },
-                {
-                    "icon": "text_fields",
-                    "name": "Show Nav Titles",
-                    "hint": "Show text labels on nav rail buttons",
-                    "key": "sidebar.navRail.showNavTitles"
                 },
                 {
                     "icon": "text_fields",
@@ -798,6 +780,12 @@ QtObject {
             "section": "Misc",
             "icon": "tune",
             "items": [
+                {
+                    "icon": "smart_toy",
+                    "name": "Buddy",
+                    "store": "buddy",
+                    "key": "options.enabled"
+                },
                 {
                     "icon": "assistant",
                     "name": "Stt Model",

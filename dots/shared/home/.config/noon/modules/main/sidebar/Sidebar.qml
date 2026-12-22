@@ -23,43 +23,45 @@ Scope {
             property int dragWidth: 0
             property int dragHeight: 0
             property bool resizing: false
+
             readonly property alias panelContent: content
             readonly property bool rightMode: liveSide === "right"
             readonly property bool show: !hoverMode
             readonly property bool canResize: show && !pinned && !immersed
             readonly property bool canResizeWidth: canResize && SidebarData.isExpandable(selectedCategory)
             readonly property bool edgeHovered: rightMode ? Exclusions.rightHovered : Exclusions.leftHovered
-            readonly property int screenW: panel?.width ?? 0
-            readonly property int maxWidth: screenW
-            readonly property int maxHeight: Math.max(300, (panel?.height ?? 0))
+            readonly property int minHeight: 300
+            readonly property int defaultHeight: 600
+            readonly property int maxWidth: panel?.width ?? 0
+            readonly property int maxHeight: Math.max(minHeight, panel?.height ?? 0)
             readonly property int auxWidth: content.auxVisible && show ? SidebarData.currentSize(false, false, content.auxCategory) : 0
             readonly property int sidebarWidth: {
-                if (immersed)
-                    return screenW;
                 if (dragWidth > 0 && show && (resizing || !expanded))
                     return clamp(dragWidth, Sizes.sidebar.minimum, maxWidth);
                 const saved = show && !expanded ? Mem.states.sidebar?._sizes?.[selectedCategory] : undefined;
-                return saved !== undefined ? clamp(saved, Sizes.sidebar.minimum, maxWidth) : Math.min(maxWidth, SidebarData.currentSize(hoverMode, expanded, selectedCategory) + auxWidth);
+                if (saved !== undefined)
+                    return clamp(saved, Sizes.sidebar.minimum, maxWidth);
+                return Math.min(maxWidth, SidebarData.currentSize(hoverMode, expanded, selectedCategory) + auxWidth);
             }
             readonly property int sidebarHeight: {
-                if (immersed)
-                    return panel?.height ?? 0;
                 if (dragHeight > 0 && resizing)
-                    return clamp(dragHeight, 300, maxHeight);
+                    return clamp(dragHeight, minHeight, maxHeight);
                 const saved = Mem.states.sidebar?.appearance?.height;
-                return saved > 0 ? clamp(saved, 300, maxHeight) : 600;
+                return saved > 0 ? clamp(saved, minHeight, maxHeight) : defaultHeight;
             }
 
             persistKey: "sidebar"
+            fullScreen: immersed
             side: BarData.position !== "right" ? "right" : "left"
             bannedSides: ["top", "bottom"]
-            movable: !immersed && !resizing
+            movable: !immersed && !resizing && editMode
             targetScreen: modelData
             length: sidebarHeight
             depth: sidebarWidth
             closeDelay: 100
             dismissOnOutside: show && !pinned
-            active: show || immersed || resizing || dragging || edgeHovered || hovered || content.hovered || content.width > sidebarWidth || PolkitService.flow !== null
+            active: show || immersed || resizing || dragging || edgeHovered || hovered || content.hovered || content.width > sidebarWidth || PolkitService.flow !== null || editMode
+            style: Mem.options.sidebar.appearance?.style ?? "bulge"
 
             function clamp(v, lo, hi) {
                 return Math.min(hi, Math.max(lo, v));
@@ -75,11 +77,12 @@ Scope {
             }
 
             function saveHeight(h) {
-                Mem.states.sidebar.appearance.height = h ?? 600;
+                Mem.states.sidebar.appearance.height = h ?? defaultHeight;
             }
 
             function endResize(save) {
-                const w = dragWidth, h = dragHeight;
+                const w = dragWidth;
+                const h = dragHeight;
                 dragWidth = 0;
                 dragHeight = 0;
                 resizing = false;
@@ -210,10 +213,9 @@ Scope {
                     height: 20
                     x: root.rightMode ? 0 : parent.width - width
                     anchors.bottom: parent.bottom
-                    cursorShape: root.canResizeWidth
-                        ? (root.rightMode ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor)
-                        : Qt.SizeVerCursor
+                    cursorShape: root.canResizeWidth ? (root.rightMode ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor) : Qt.SizeVerCursor
                     preventStealing: true
+
                     onPressed: m => {
                         startPos = mapToGlobal(m.x, m.y);
                         startW = root.sidebarWidth;
@@ -227,10 +229,12 @@ Scope {
                         if (root.canResizeWidth) {
                             const dx = pos.x - startPos.x;
                             const cat = root.selectedCategory;
-                            root.dragWidth = root.clamp(startW + (root.rightMode ? -dx : dx), Sizes.sidebar.minimum, root.maxWidth);
-                            root.expanded = root.dragWidth >= (SidebarData.currentSize(false, false, cat) + SidebarData.currentSize(false, true, cat)) / 2;
+                            const nextW = startW + (root.rightMode ? -dx : dx);
+                            const threshold = (SidebarData.currentSize(false, false, cat) + SidebarData.currentSize(false, true, cat)) / 2;
+                            root.dragWidth = root.clamp(nextW, Sizes.sidebar.minimum, root.maxWidth);
+                            root.expanded = root.dragWidth >= threshold;
                         }
-                        root.dragHeight = root.clamp(startH + (pos.y - startPos.y), 300, root.maxHeight);
+                        root.dragHeight = root.clamp(startH + (pos.y - startPos.y), root.minHeight, root.maxHeight);
                     }
                     onReleased: root.endResize(true)
                     onCanceled: root.endResize(false)

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import qs.common
 import qs.common.utils
 import qs.common.widgets
@@ -14,26 +13,27 @@ Variants {
         id: root
 
         required property var modelData
+        readonly property var beam: Globals.main.beam
         readonly property var contentMap: BeamData?.contentMap ?? ({})
-        readonly property bool topMode: false
-        readonly property bool reveal: Globals.main.beam.show || Globals.main.beam.pinned
-        property string revealReason: "default"
-        property url _lastContent: ""
+        readonly property bool reveal: beam.show || beam.pinned || editMode
+        readonly property bool canDismiss: beam.payload?.canDismiss ?? true
         readonly property var mode: contentMap[revealReason]
         readonly property url contentSource: Qt.resolvedUrl("modes/" + (mode?.component ?? "ContentViewItem") + ".qml")
 
+        property string revealReason: "default"
+        property url _lastContent: ""
+
         active: reveal
-        // side: topMode ? "top" : "bottom"
         targetScreen: modelData
-        dismissOnOutside: Globals.main.beam.show && !Globals.main.beam.pinned && (Globals.main.beam?.payload?.canDismiss ?? true)
-        depth: Math.max(0, Math.max(stack.width, popup.visible ? popup.width : 0))
-        length: Math.max(0, contentCol.implicitHeight)
+        dismissOnOutside: beam.show && !beam.pinned && canDismiss
+        depth: Math.max(0, stack.implicitWidth)
+        length: Math.max(0, stack.implicitHeight)
         style: Mem.options.beam.appearance?.style ?? "bulge"
         dimAround: mode?.dim ? 0.5 : 0
         persistKey: "beam"
 
         function loadContent() {
-            if (!reveal || contentSource.toString() === "" || contentSource === _lastContent)
+            if (!reveal || !contentSource.toString() || contentSource === _lastContent)
                 return;
             _lastContent = contentSource;
             stack.currentItem ? stack.replace(contentSource) : stack.push(contentSource);
@@ -42,9 +42,8 @@ Variants {
         function applyContent(item) {
             if (!item)
                 return;
-            if (Globals.main.beam.show && "focusItem" in item)
+            if (beam.show && "focusItem" in item)
                 item.focusItem.forceActiveFocus();
-            item.popup = popup;
             if (!(mode?.when ?? false) || !mode?.target)
                 return;
             const parts = mode.target.split(".");
@@ -53,96 +52,96 @@ Variants {
         }
 
         function hide() {
-            if (Globals.main.beam?.payload?.canDismiss ?? true)
-                Globals.main.beam.show = false;
+            if (canDismiss)
+                beam.show = false;
         }
 
         function openMode(reason) {
             const target = reason || "default";
             if (!(contentMap[target]?.enabled ?? true))
                 return;
-            Globals.main.beam.reason = target;
-            Globals.main.beam.show = true;
+            beam.reason = target;
+            beam.show = true;
         }
 
         onRevealChanged: {
             if (!reveal)
                 return;
-            revealReason = Globals.main.beam.reason || "default";
+            revealReason = beam.reason || "default";
             loadContent();
         }
         onContentSourceChanged: loadContent()
         onDismissed: hide()
         onOpened: applyContent(stack.currentItem)
 
-        property Connections beamWatch: Connections {
-            target: Globals.main.beam
-            function onReasonChanged() {
-                if (root.reveal)
-                    root.revealReason = Globals.main.beam.reason || "default";
-            }
-        }
+        FocusScope {
+            id: content
 
-        property Connections clearWatch: Connections {
-            target: root.blob
-            function onEChanged() {
-                if (!root.blob || root.blob.open || root.blob.e !== 0)
-                    return;
-                stack.clear();
-                root._lastContent = "";
-                root.revealReason = "default";
-                Globals.main.beam.reason = "default";
-            }
-        }
-
-        property Connections exclusionsWatch: Connections {
-            target: Exclusions
-
-            function onEdgeWheel(side, wheel) {
-                if (side !== root.side)
-                    return;
-                wheel.accepted = true;
-                if (wheel.angleDelta.y === 0)
-                    return;
-                const openWheel = root.topMode ? wheel.angleDelta.y > 0 : wheel.angleDelta.y < 0;
-                if (wheel.modifiers === Qt.ControlModifier)
-                    root.openMode(openWheel ? "appearance" : "default");
-                else if (openWheel)
-                    root.openMode(Globals.main.beam.reason);
-                else
-                    root.hide();
+            Timer {
+                id: autoHideTimer
+                interval: 4000
+                running: root.beam.show && (root.revealReason === "default" ? BeamData.query.length === 0 : (root.mode?.timeout ?? true))
+                onTriggered: root.hide()
             }
 
-            function onEdgeDropped(side, drop) {
-                if (side !== root.side || !drop?.hasUrls || drop.urls.length === 0)
-                    return;
-                const urls = drop.urls.map(u => u.toString());
-                if (urls[0].startsWith("file://"))
-                    Mem.states.sidebar.shelf.filePaths = [...Mem.states.sidebar.shelf.filePaths, ...urls];
-                else
-                    NoonUtils.runDownloader(urls[0]);
+            Connections {
+                target: root.blob
+
+                function onEChanged() {
+                    if (!root.blob || root.blob.open || root.blob.e !== 0)
+                        return;
+                    stack.clear();
+                    root._lastContent = "";
+                    root.revealReason = "default";
+                    root.beam.reason = "default";
+                }
             }
-        }
 
-        property Timer autoHideTimer: Timer {
-            interval: 4000
-            running: Globals.main.beam.show && (root.revealReason === "default" ? BeamData.query.length === 0 : (root.mode?.timeout ?? true))
-            onTriggered: root.hide()
-        }
+            Connections {
+                target: root.beam
 
-        ColumnLayout {
-            id: contentCol
+                function onReasonChanged() {
+                    if (root.reveal)
+                        root.revealReason = root.beam.reason || "default";
+                }
+            }
+
+            Connections {
+                target: Exclusions
+
+                function onEdgeWheel(side, wheel) {
+                    const delta = wheel.angleDelta.y;
+                    if (side !== root.liveSide || !delta)
+                        return;
+                    wheel.accepted = true;
+                    const open = (side === "top") === (delta > 0);
+                    open ? root.openMode(root.beam.reason) : root.hide();
+                }
+
+                function onEdgeDropped(side, drop) {
+                    if (side !== root.liveSide || !drop?.hasUrls || !drop.urls.length)
+                        return;
+                    const urls = drop.urls.map(u => u.toString());
+                    if (urls[0].startsWith("file://"))
+                        Mem.states.sidebar.shelf.filePaths = [...Mem.states.sidebar.shelf.filePaths, ...urls];
+                    else
+                        NoonUtils.runDownloader(urls[0]);
+                }
+            }
 
             BeamPopup {
                 id: popup
-                reveal: root.reveal && root.revealReason === "default" && BeamData.activeHint.length > 0
+                anchorItem: content
+                side: root.liveSide ?? root.dockSide
+                inhibit: root.dragging || root.detached
+                reveal: root.reveal
             }
 
             StyledStackView {
                 id: stack
-                Layout.alignment: Qt.AlignBottom
-                Layout.preferredWidth: Math.max(0, currentItem?.contentItem?.width ?? currentItem?.implicitWidth ?? 0)
-                Layout.preferredHeight: Math.max(0, currentItem?.contentItem?.height ?? currentItem?.implicitHeight ?? 0)
+                anchors.centerIn: parent
+                implicitWidth: Math.max(0, currentItem?.contentItem?.width ?? currentItem?.implicitWidth ?? 0)
+                implicitHeight: Math.max(0, currentItem?.contentItem?.height ?? currentItem?.implicitHeight ?? 0)
                 onCurrentItemChanged: root.applyContent(currentItem)
             }
         }

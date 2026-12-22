@@ -1,13 +1,14 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
-import qs.data
 import qs.common
 import qs.common.widgets
 
 Singleton {
     id: root
+
     property var borders: null
     property var table: ({
             right: 0,
@@ -37,10 +38,14 @@ Singleton {
     signal cornerWheel(string corner, var wheel)
 
     function setHovered(side, value) {
-        root[side + "Hovered"] = value;
+        const key = side + "Hovered";
+        if (root[key] !== value)
+            root[key] = value;
     }
 
     function reserve(side, value) {
+        if (root.table[side] === value)
+            return;
         root.table = Object.assign({}, root.table, {
             [side]: value
         });
@@ -51,12 +56,13 @@ Singleton {
 
         delegate: StyledPanel {
             id: panel
+
             required property string modelData
             readonly property bool vertical: modelData === "left" || modelData === "right"
             readonly property int reserved: root.table[modelData] ?? 0
             readonly property int size: Math.max(1, root.triggers[modelData] ?? 0)
 
-            visible: reserved > 0 || root.triggers[modelData] > 0
+            visible: reserved > 0 || (root.triggers[modelData] ?? 0) > 0
             _layer: "Overlay"
             exclusionMode: reserved > 0 ? ExclusionMode.Normal : ExclusionMode.Ignore
             exclusiveZone: reserved

@@ -1,55 +1,82 @@
 import QtQuick
 import QtQuick.Layouts
-import qs.common
-import qs.common.utils
-import qs.common.widgets
+import QtQuick.Effects
+import Quickshell
 import qs.data
+import qs.common
+import qs.common.widgets
 
-RowLayout {
+PopupWindow {
     id: root
 
+    required property var anchorItem
+    property string side: "right"
     property bool reveal: false
+    property bool inhibit: false
+    readonly property var hostWindow: anchorItem ? (anchorItem.QsWindow?.window ?? null) : null
     readonly property bool isPlugin: BeamData?.config?.isPlugin ?? false
-    readonly property bool shown: reveal && hintText.length > 0
-    readonly property string hintText: BeamData.activeHint ?? ""
+    readonly property bool shown: !inhibit && reveal && hintText.length > 0 && root.hostWindow !== null
+    readonly property string hintText: BeamData.getHint() ?? ""
     readonly property var appEntry: BeamData.suggestedApp
 
-    visible: shown
-    spacing: Padding.verylarge
-    Layout.fillWidth: true
-    Layout.margins: Padding.huge
-    Layout.maximumHeight: Math.max(120, Math.min(600, popupText.contentHeight + Padding.massive * 2))
+    visible: root.shown || bg.opacity > 0
+    color: "transparent"
 
-    StyledIconImage {
-        Layout.leftMargin: Padding.huge
-        _source: root.appEntry?.icon ?? ""
-        visible: BeamData.activeState === "launch"
-        implicitSize: 64
-    }
+    implicitWidth: Math.max(65, anchorItem?.width - Padding.huge)
+    implicitHeight: 80 //Math.max(65, Math.min(500, popupText?.contentHeight))
 
-    StyledFlickable {
-        Layout.fillHeight: true
-        Layout.fillWidth: true
-        contentHeight: popupText.implicitHeight
-        clip: true
+    anchor.item: root.anchorItem
+    anchor.edges: side === "top" ? Edges.Bottom : Edges.Top
+    anchor.gravity: anchor.edges
 
-        StyledTextArea {
-            id: popupText
+    anchor.margins.top: side === "bottom" ? -Padding.normal : 0
+    anchor.margins.bottom: side === "top" ? -Padding.normal : 0
 
-            width: parent.width
-            wrapMode: Text.Wrap
-            color: Colors.colOnLayer0
-            textFormat: Text.PlainText
-            text: root.hintText
-            font: Fonts.request("reading", 24)
-            horizontalAlignment: Text.AlignLeft
-            readOnly: true
-            selectByMouse: false
-            selectByKeyboard: false
+    Rectangle {
+        id: bg
+        anchors.fill: parent
 
-            SyntaxHighlighter {
-                textEdit: popupText
-                _definition: root.isPlugin ? "bash" : "plaintext"
+        radius: Rounding.huge
+        color: Colors.colLayer0
+        opacity: root.shown ? 1 : 0
+        scale: root.shown ? 1 : 0.92
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Colors.colShadow
+            shadowBlur: 0.75
+            blurMax: 16
+            shadowVerticalOffset: 3
+            shadowOpacity: 0.28
+        }
+
+        Behavior on opacity {
+            Anim {}
+        }
+        Behavior on scale {
+            Anim {}
+        }
+
+        RowLayout {
+            id: row
+            anchors.fill: parent
+            anchors.margins: Padding.large
+            spacing: Padding.veryhuge
+
+            StyledIconImage {
+                Layout.leftMargin: Padding.huge
+                _source: root.appEntry?.icon ?? ""
+                visible: BeamData.activeState === "launch"
+                implicitSize: 48
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                truncate: true
+                text: root.hintText ?? ""
+                color: Colors.colOnSurface
+                font: Fonts.request("banner", 26)
             }
         }
     }

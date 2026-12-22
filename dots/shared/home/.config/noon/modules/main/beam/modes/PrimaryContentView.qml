@@ -15,7 +15,7 @@ ContentViewItem {
 
     RowLayout {
         id: content
-        width: Math.max(BeamData.activeHint?.length, inputField.text.length) > 18 ? 1000 : 450
+        width: 500
         height: 70
         anchors.centerIn: parent
         spacing: Padding.normal
@@ -35,7 +35,6 @@ ContentViewItem {
 
         Item {
             id: icon
-            visible: Mem.options.beam.appearance?.enableEmblem ?? true
             Layout.preferredWidth: 36
             Layout.preferredHeight: 36
             Layout.leftMargin: Padding.gigantic

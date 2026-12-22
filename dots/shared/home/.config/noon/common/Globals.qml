@@ -33,6 +33,7 @@ Singleton {
         property var sidebarTempItem
         property var lock
 
+        property bool editMode: false
         property bool locked: false
         property bool exposeView: false
         property bool showKeyboardOL: false
