@@ -9,11 +9,7 @@ QuickToggleButton {
     id: root
 
     visible: Mem.store.misc.systemCommands.indexOf("easyeffects") !== -1
-    Component.onCompleted: NoonUtils.isProcRunning("easyeffects", _ => {
-        if (root && !!_)
-            root.toggled = _;
-    })
-
+    toggled: EqService.ready && EqService.connected
     buttonName: "EasyEffects"
     buttonIcon: "graphic_eq"
     onClicked: {

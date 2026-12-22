@@ -33,8 +33,7 @@ Item {
     StyledLoader {
         readonly property var styles: ({
                 "button": buttonComponent,
-                "pill": pillComponent,
-                "badge": badgeComponent
+                "pill": pillComponent
             })
         anchors.fill: parent
         sourceComponent: styles[root?.style] ?? buttonComponent
@@ -47,11 +46,11 @@ Item {
                 anchors.margins: Padding.tiny
                 width: 5
                 radius: Rounding.small
-                color: root?.colors.colSecondaryContainer
+                color: root?.colors.colPrimary
 
-                readonly property real baseH: Math.max(1, root?.height - Padding.large)
+                readonly property real baseH: Math.max(1, root?.height - Padding.huge)
                 readonly property real boom: baseH * 1.6
-                readonly property real boomPad: Math.max(Padding.large, baseH * 0.6)
+                readonly property real boomPad: Math.max(Padding.huge, baseH * 0.6)
                 property real ext: 0
 
                 height: baseH + ext
@@ -70,33 +69,6 @@ Item {
                         duration: Animations.durations.large
                     }
                 }
-            }
-        }
-
-        readonly property Component badgeComponent: Item {
-            RoundCorner {
-                corner: RoundCorner.BottomRight
-                size: Rounding.verylarge
-                color: bg.color
-                anchors.bottom: bg.top
-                anchors.left: root?.rightMode ? undefined : bg.left
-                anchors.right: !root?.rightMode ? undefined : bg.right
-            }
-            StyledRect {
-                id: bg
-                anchors.left: root?.rightMode ? undefined : parent.left
-                anchors.right: !root?.rightMode ? undefined : parent.right
-                anchors.margins: Padding.tiny
-                anchors.verticalCenter: parent.verticalCenter
-
-                width: target.width - Padding.large
-                bottomRightRadius: root?.rightMode ? Rounding.verylarge : rightRadius
-                bottomLeftRadius: !root?.rightMode ? Rounding.verylarge : leftRadius
-
-                height: (target.width / 2) + Padding.small
-                rightRadius: !root?.rightMode ? Rounding.verylarge : 0
-                leftRadius: root?.rightMode ? Rounding.verylarge : 0
-                color: root?.colors.colSecondaryContainer
             }
         }
 

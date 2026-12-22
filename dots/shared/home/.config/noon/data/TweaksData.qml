@@ -596,7 +596,7 @@ QtObject {
                     "icon": "tune",
                     "name": "ToolBar Style",
                     "key": "sidebar.appearance.toolbarStyle",
-                    "values": ["tab", "tool"],
+                    "values": ["primary", "secondary", "tertiary"],
                     "type": "combobox"
                 },
                 {
@@ -627,7 +627,7 @@ QtObject {
                     "icon": "text_fields",
                     "name": "Navigation Rail Indicator Style",
                     "key": "sidebar.navRail.indicatorStyle",
-                    "values": ["shape", "pill", "badge", "button"],
+                    "values": ["pill", "button"],
                     "type": "combobox"
                 },
                 {

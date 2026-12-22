@@ -6,7 +6,7 @@ import "pages"
 RedunduntMultiViewPanel {
     id: root
     path: Qt.resolvedUrl("./")
-    lazy: false
+
     tabButtonList: [
         {
             "icon": "list",

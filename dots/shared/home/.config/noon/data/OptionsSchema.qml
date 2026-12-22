@@ -202,7 +202,7 @@ JsonAdapter {
 
         property JO appearance: JO {
             property string style: "float"
-            property string toolbarStyle: "tool"
+            property string toolbarStyle: "tertiary"
             property real itemListScale: 1
             property bool showSliders: true
             property bool showVolumeInputSlider: false
@@ -227,7 +227,7 @@ JsonAdapter {
         property list<string> customResolutions: []
 
         property JO branding: JO {
-            property string logo: "symbol"
+            property string logo: "distro"
             property string materialSymbol: "auto_awesome"
 
             property JO distroInfo: JO {

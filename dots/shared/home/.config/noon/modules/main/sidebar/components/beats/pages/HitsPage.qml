@@ -28,7 +28,7 @@ StyledRect {
     }
 
     function playFrom(track) {
-        const items = grid._model || [];
+        const items = grid.model.values || [];
         const urls = items.map(t => t && t.url).filter(u => !!u);
         const at = Math.max(0, urls.indexOf(track && track.url));
         BeatsService.playFiles(urls.slice(at).concat(urls.slice(0, at)));
@@ -58,13 +58,15 @@ StyledRect {
         cellWidth: width / columns
         cellHeight: cellWidth
         reuseItems: false
-        _model: {
-            if (root.isSearching)
-                return BeatsService.searchResults;
-            else if (Mem.states.services.beats.shuffleHits)
-                return BeatsService.hits.sort(() => Math.random() - 0.5);
-            else
-                return BeatsService.hits;
+        model: ScriptModel {
+            values: {
+                if (root.isSearching)
+                    return BeatsService.searchResults;
+                else if (Mem.states.services.beats.shuffleHits)
+                    return BeatsService.hits.sort(() => Math.random() - 0.5);
+                else
+                    return BeatsService.hits;
+            }
         }
         delegate: TrackItem {
             id: delegated

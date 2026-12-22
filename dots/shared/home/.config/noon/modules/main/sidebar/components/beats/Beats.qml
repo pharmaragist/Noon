@@ -38,6 +38,7 @@ RedunduntMultiViewPanel {
         {
             "icon": "graphic_eq",
             "name": "Eq",
+            "visible": (EqService.ready && EqService.connected),
             "component": "pages/Eq"
         },
     ]

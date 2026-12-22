@@ -28,35 +28,7 @@ Item {
             topMargin: Padding.normal
         }
 
-        RowLayout {
-            Layout.fillWidth: true
-
-            DateUptime {}
-            ButtonGroup {
-                GroupButtonWithIcon {
-                    baseSize: 40
-                    buttonRadius: 20
-                    materialIcon: "settings"
-                    materialIconFill: 1
-                    altAction: () => {
-                        NoonUtils.execDetached([Mem.wm.editor, Paths.shellConfigs + "/options.json"]);
-                        Ipc.call(["sidebar", "hide"]);
-                    }
-                    releaseAction: () => {
-                        Ipc.call(["sidebar", "hide"]);
-                        Qt.callLater(() => Ipc.call(["apps", "settings"]));
-                    }
-                }
-
-                GroupButtonWithIcon {
-                    baseSize: 40
-                    buttonRadius: 20
-                    materialIcon: "power_settings_new"
-                    materialIconFill: 1
-                    releaseAction: () => Ipc.call(["sidebar", "reveal", "Session"])
-                }
-            }
-        }
+        DateUptime {}
 
         Group {
             visible: Mem.options.sidebar.appearance.showSliders ?? false
@@ -171,13 +143,14 @@ Item {
 
     component DateUptime: RowLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: 45
+        Layout.minimumHeight: 50
         spacing: 0
 
         ShellLogo {
-            Layout.topMargin: -Padding.normal
-            implicitSize: 45
-            Layout.alignment: Qt.AlignHCenter | Qt.AlignBottom
+            Layout.leftMargin: Padding.large
+            implicitSize: 50
+            fill: 1
+            Layout.alignment: Qt.AlignVCenter
         }
 
         ColumnLayout {

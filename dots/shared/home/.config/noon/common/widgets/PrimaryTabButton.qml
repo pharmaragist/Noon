@@ -1,105 +1,69 @@
-import qs.common
-import qs.common.widgets
-import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Quickshell.Widgets
+import Qt5Compat.GraphicalEffects
+import qs.common
+import qs.common.widgets
 
 TabButton {
     id: button
+
     property string buttonText
     property string buttonIcon
     property real minimumWidth: 110
     property bool selected: false
-    property int tabContentWidth: contentItem.children[0].implicitWidth
-    property int rippleDuration: 1200
-    height: buttonBackground.height
-    implicitWidth: Math.max(tabContentWidth, buttonBackground.implicitWidth, minimumWidth)
     property var colors: Colors
-    property color colBackground: Colors.methods.transparentize(colors.colLayer0, 1) || "transparent"
+    property color colBackground: Colors.methods.transparentize(colors.colLayer0, 1)
     property color colBackgroundHover: colors.colLayer1Hover
     property color colRipple: colors.colLayer1Active
     property color colActive: colors.colPrimary
     property color colInactive: colors.colOnLayer1
+    readonly property int tabContentWidth: contentItem.implicitWidth
 
-    component RippleAnim: Anim {}
+    implicitWidth: Math.max(tabContentWidth, minimumWidth)
+    implicitHeight: 50
+    focusPolicy: Qt.NoFocus
 
-    MouseArea {
-        anchors.fill: parent
+    onPressed: {
+        fade.stop();
+        ripple.x = pressX;
+        ripple.y = pressY;
+        ripple.opacity = 1;
+        grow.to = 2 * Math.hypot(Math.max(pressX, width - pressX), Math.max(pressY, height - pressY));
+        grow.restart();
+    }
+    onReleased: fade.restart()
+    onCanceled: fade.restart()
+
+    HoverHandler {
         cursorShape: Qt.PointingHandCursor
-        onPressed: event => {
-            const {
-                x,
-                y
-            } = event;
-            const stateY = buttonBackground.y;
-            rippleAnim.x = x;
-            rippleAnim.y = y - stateY;
-
-            const dist = (ox, oy) => ox * ox + oy * oy;
-            const stateEndY = stateY + buttonBackground.height;
-            rippleAnim.radius = Math.sqrt(Math.max(dist(0, stateY), dist(0, stateEndY), dist(width, stateY), dist(width, stateEndY)));
-
-            rippleFadeAnim.complete();
-            rippleAnim.restart();
-        }
-        onReleased: event => {
-            button.click();
-            rippleFadeAnim.restart();
-        }
     }
 
-    RippleAnim {
-        id: rippleFadeAnim
+    Anim {
+        id: grow
+        target: ripple
+        property: "size"
+        from: 0
+    }
+
+    Anim {
+        id: fade
         target: ripple
         property: "opacity"
         to: 0
     }
 
-    SequentialAnimation {
-        id: rippleAnim
-
-        property real x
-        property real y
-        property real radius
-
-        PropertyAction {
-            target: ripple
-            property: "x"
-            value: rippleAnim.x
-        }
-        PropertyAction {
-            target: ripple
-            property: "y"
-            value: rippleAnim.y
-        }
-        PropertyAction {
-            target: ripple
-            property: "opacity"
-            value: 1
-        }
-        ParallelAnimation {
-            RippleAnim {
-                target: ripple
-                properties: "implicitWidth,implicitHeight"
-                from: 0
-                to: rippleAnim.radius * 2
-            }
-        }
-    }
-
     background: Rectangle {
-        id: buttonBackground
+        id: bg
+
         radius: Rounding.small
-        implicitHeight: 50
-        color: (button.hovered ? button.colBackgroundHover : button.colBackground)
-        layer.enabled: true
+        color: button.hovered ? button.colBackgroundHover : button.colBackground
+        layer.enabled: ripple.visible
         layer.effect: OpacityMask {
             maskSource: Rectangle {
-                width: buttonBackground.width
-                height: buttonBackground.height
-                radius: buttonBackground.radius
+                width: bg.width
+                height: bg.height
+                radius: bg.radius
             }
         }
 
@@ -109,20 +73,22 @@ TabButton {
 
         Item {
             id: ripple
-            width: ripple.implicitWidth
-            height: ripple.implicitHeight
-            opacity: 0
-            visible: width > 0 && height > 0
 
-            Behavior on opacity {
-                Anim {}
+            property real size: 0
+            width: size
+            height: size
+            opacity: 0
+            visible: opacity > 0 && size > 0
+            transform: Translate {
+                x: -ripple.size / 2
+                y: -ripple.size / 2
             }
 
             RadialGradient {
                 anchors.fill: parent
                 gradient: Gradient {
                     GradientStop {
-                        position: 0.0
+                        position: 0
                         color: button.colRipple
                     }
                     GradientStop {
@@ -131,42 +97,37 @@ TabButton {
                     }
                     GradientStop {
                         position: 0.5
-                        color: Qt.rgba(button.colRipple.r, button.colRipple.g, button.colRipple.b, 0)
+                        color: Qt.alpha(button.colRipple, 0)
                     }
                 }
-            }
-
-            transform: Translate {
-                x: -ripple.width / 2
-                y: -ripple.height / 2
             }
         }
     }
 
     contentItem: Item {
-        anchors.centerIn: buttonBackground
+        implicitWidth: content.implicitWidth
+
         ColumnLayout {
+            id: content
             anchors.centerIn: parent
             spacing: Padding.tiny
+
             Symbol {
-                visible: buttonIcon?.length > 0
                 Layout.alignment: Qt.AlignHCenter
-                horizontalAlignment: Text.AlignHCenter
-                text: buttonIcon
-                font.pixelSize: Fonts.sizes.huge ?? 25
-                fill: selected ? 1 : 0
-                color: selected ? button.colActive : button.colInactive
+                visible: !!button.buttonIcon
+                text: button.buttonIcon
+                fill: button.selected ? 1 : 0
+                font.pixelSize: Fonts.sizes.huge
+                color: button.selected ? button.colActive : button.colInactive
                 Behavior on color {
                     CAnim {}
                 }
             }
             StyledText {
-                id: buttonTextWidget
                 Layout.alignment: Qt.AlignHCenter
-                horizontalAlignment: Text.AlignHCenter
+                text: button.buttonText
                 font.pixelSize: Fonts.sizes.small
-                color: selected ? button.colActive : button.colInactive
-                text: buttonText
+                color: button.selected ? button.colActive : button.colInactive
                 Behavior on color {
                     CAnim {}
                 }

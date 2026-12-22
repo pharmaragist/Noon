@@ -1,145 +1,37 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
-import QtQuick.Effects
 import qs.common
 import qs.common.widgets
 import qs.services
 
 SidebarItemContainer {
     id: root
-    objectName: "RedunduntMultiViewPanel"
-    property bool lazy: true
-    property bool _pendingFocus: false
-    readonly property int totalTabs: tabButtonList.length
-    property var _currentChild: null
-    property int padding: 0
-    readonly property var item: _currentChild
+
     required property var tabButtonList
     required property string path
+    readonly property var _list: tabButtonList.filter(i => (i?.visible ?? true))
+    property bool _pendingFocus: false
+    property int padding: 0
+    readonly property int totalTabs: _list.length
+    readonly property var tab: _list[selectedTabIndex]
+    readonly property string source: tab ? path + tab.component + ".qml" : ""
+    readonly property var item: stack.currentItem
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: padding
-        spacing: Padding.normal
-
-        StyledLoader {
-            readonly property string currentMode : Mem.options.sidebar.appearance.toolbarStyle.toLowerCase().toString();
-            Layout.fillWidth: currentMode !== "tool"
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: Padding.large
-            sourceComponent: {
-                let map = {
-                    "tool": toolBarComponent,
-                    "tab": tabBarComponent
-                };
-                return map[currentMode] ?? toolbarComponent;
-            }
-
-            Component {
-                id: tabBarComponent
-                PrimaryTabBar {
-                    colors: root.colors
-                    tabButtonList: root.tabButtonList
-                    currentIndex: root.selectedTabIndex
-                    externalTrackedTab: root.selectedTabIndex
-                    onCurrentIndexChanged: root.selectedTabIndex = currentIndex
-                }
-            }
-            Component {
-                id: toolBarComponent
-
-                Toolbar {
-                    colors: root.colors
-                    ToolbarTabBar {
-                        id: tabBar
-                        colors: root.colors
-                        Layout.alignment: Qt.AlignHCenter
-                        tabButtonList: root.tabButtonList
-                        currentIndex: root.selectedTabIndex
-                        onCurrentIndexChanged: root.selectedTabIndex = currentIndex
-                    }
-                }
-            }
-        }
-
-        StyledSwipeView {
-            id: swipeView
-
-            Layout.topMargin: Padding.huge
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            currentIndex: root.selectedTabIndex
-            onCurrentIndexChanged: root.selectedTabIndex = currentIndex
-            spacing: Padding.normal
-            clip: root.clip
-            radius: root.radius
-
-            Repeater {
-                model: tabButtonList.map(item => item.component)
-                StyledLoader {
-                    required property var modelData
-                    required property int index
-                    readonly property var listData: root.tabButtonList.find(item => item.component === modelData)
-                    active: root.lazy ? root.selectedTabIndex === index : true
-                    source: root.path + modelData + ".qml"
-                    asynchronous: root.lazy && index > 0
-                    onLoaded: {
-                        const preloadTable = listData?.preloadTable;
-                        const preload = listData?.preload;
-                        const preloadData = listData?.preloadData;
-                        if (preloadTable) {
-                            for (const prop in preloadTable) {
-                                if ((prop in _item) && (prop in root)) {
-                                    const targetProp = prop;
-                                    _item[targetProp] = Qt.binding(() => root[targetProp]);
-                                }
-                            }
-                        } else if (preload && (preload in _item) && preloadData !== undefined) {
-                            _item[preload] = Qt.binding(() => listData.preloadData);
-                        }
-                        if ("container" in _item)
-                            _item.container = Qt.binding(() => root);
-
-                        if (root.selectedTabIndex === index)
-                            root._currentChild = _item;
-
-                        if (root._pendingFocus && root.selectedTabIndex === index) {
-                            root._pendingFocus = false;
-                            _item.contentFocusRequested();
-                        }
-                    }
-                }
-            }
-            Keys.onPressed: event => {
-                if (event.modifiers === Qt.ControlModifier) {
-                    switch (event.key) {
-                    case Qt.Key_PageDown:
-                        Mem.states.sidebar.apis.selectedTab = Math.min(Mem.states.sidebar.apis.selectedTab + 1, root.tabButtonList.length - 1);
-                        event.accepted = true;
-                        break;
-                    case Qt.Key_PageUp:
-                        Mem.states.sidebar.apis.selectedTab = Math.max(Mem.states.sidebar.apis.selectedTab - 1, 0);
-                        event.accepted = true;
-                        break;
-                    case Qt.Key_Tab:
-                        Mem.states.sidebar.apis.selectedTab = (Mem.states.sidebar.apis.selectedTab + 1) % root.tabButtonList.length;
-                        event.accepted = true;
-                        break;
-                    case Qt.Key_Backtab:
-                        Mem.states.sidebar.apis.selectedTab = (Mem.states.sidebar.apis.selectedTab - 1 + root.tabButtonList.length) % root.tabButtonList.length;
-                        event.accepted = true;
-                        break;
-                    case Qt.Key_O:
-                        root.expandRequested();
-                        event.accepted = true;
-                        break;
-                    }
-                }
-            }
-        }
+    function focusContent() {
+        _pendingFocus = !item;
+        item?.contentFocusRequested?.();
     }
+
+    function selectTab(index) {
+        selectedTabIndex = Math.max(0, Math.min(index, totalTabs - 1));
+    }
+
+    onSourceChanged: source ? stack.replace(null, Qt.resolvedUrl(source)) : stack.clear()
+    onItemChanged: if (_pendingFocus && item)
+        focusContent()
+    onSelectedTabIndexChanged: if (selectedTabIndex >= 0)
+        Qt.callLater(focusContent)
+    onContentFocusRequested: focusContent()
 
     Connections {
         target: root.item
@@ -152,19 +44,104 @@ SidebarItemContainer {
             root.dismiss();
         }
     }
-    onSelectedTabIndexChanged: {
-        if (root.selectedTabIndex < 0)
-            return;
-        root._currentChild = null;
-        if (root.item && "contentFocusRequested" in root.item)
-            root.item.contentFocusRequested();
-        else
-            root._pendingFocus = true;
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: root.padding
+        spacing: Padding.normal
+
+        StyledLoader {
+            readonly property string style: Mem.options.sidebar.appearance.toolbarStyle.toLowerCase()
+
+            Layout.fillWidth: style !== "tertiary"
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Padding.large
+            sourceComponent: {
+                return {
+                    "primary": primaryComponent,
+                    "secondary": secondaryComponent,
+                    "tertiary": tertiaryComponent
+                }[style];
+            }
+        }
+
+        StyledStackView {
+            id: stack
+
+            Layout.topMargin: Padding.huge
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+
+            onCurrentItemChanged: {
+                const page = currentItem, tab = root.tab;
+                if (!page || !tab)
+                    return;
+                if (tab.preloadTable) {
+                    for (const prop in tab.preloadTable)
+                        if (prop in page && prop in root)
+                            page[prop] = Qt.binding(() => root[prop]);
+                } else if (tab.preload && tab.preload in page && tab.preloadData !== undefined) {
+                    page[tab.preload] = Qt.binding(() => tab.preloadData);
+                }
+                if ("container" in page)
+                    page.container = Qt.binding(() => root);
+            }
+
+            Keys.onPressed: event => {
+                if (!(event.modifiers & Qt.ControlModifier))
+                    return;
+                const i = root.selectedTabIndex, n = root.totalTabs;
+                if (event.key === Qt.Key_PageDown)
+                    root.selectTab(i + 1);
+                else if (event.key === Qt.Key_PageUp)
+                    root.selectTab(i - 1);
+                else if (event.key === Qt.Key_Tab)
+                    root.selectTab((i + 1) % n);
+                else if (event.key === Qt.Key_Backtab)
+                    root.selectTab((i - 1 + n) % n);
+                else if (event.key === Qt.Key_O)
+                    root.expandRequested();
+                else
+                    return;
+                event.accepted = true;
+            }
+        }
     }
-    onContentFocusRequested: {
-        if (root.item && "contentFocusRequested" in root.item)
-            root.item.contentFocusRequested();
-        else
-            root._pendingFocus = true;
+    Component {
+        id: secondaryComponent
+        SecondaryTabBar {
+            colors: root.colors
+            tabButtonList: root._list
+            currentIndex: root.selectedTabIndex
+            externalTrackedTab: root.selectedTabIndex
+            onCurrentIndexChanged: root.selectedTabIndex = currentIndex
+        }
+    }
+    Component {
+        id: primaryComponent
+
+        PrimaryTabBar {
+            colors: root.colors
+            tabButtonList: root._list
+            currentIndex: root.selectedTabIndex
+            externalTrackedTab: root.selectedTabIndex
+            onCurrentIndexChanged: root.selectedTabIndex = currentIndex
+        }
+    }
+    Component {
+        id: tertiaryComponent
+
+        Toolbar {
+            colors: root.colors
+
+            ToolbarTabBar {
+                colors: root.colors
+                Layout.alignment: Qt.AlignHCenter
+                tabButtonList: root._list
+                currentIndex: root.selectedTabIndex
+                onCurrentIndexChanged: root.selectedTabIndex = currentIndex
+            }
+        }
     }
 }
