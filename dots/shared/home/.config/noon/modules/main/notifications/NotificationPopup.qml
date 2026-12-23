@@ -50,7 +50,7 @@ Scope {
                     hint: false
                     verticalLayoutDirection: root.liveSide === "top" ? ListView.TopToBottom : ListView.BottomToTop
                     reuseItems: false
-                    spacing: Padding.small
+                    spacing: 0
                     _model: root.model
                     delegate: NotificationPopupGroup {
                         required property int index
@@ -59,6 +59,16 @@ Scope {
                         notificationGroup: Notifications.popupGroupsByAppName[modelData]
                         anchors.left: parent?.left
                         anchors.right: parent?.right
+
+                        Rectangle {
+                            visible: index > 0
+                            anchors.top: root.liveSide === "top" ? parent.top : undefined
+                            anchors.bottom: root.liveSide === "top" ? undefined : parent.bottom
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            implicitWidth: 300
+                            height: 1
+                            color: Colors.colOutline
+                        }
                     }
                 }
             }

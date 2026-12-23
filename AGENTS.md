@@ -1,75 +1,29 @@
-# AGENTS.md — Noon coding style
+# AGENTS.md — Noon
 
-Coding style and conventions for Noon (Quickshell/QML shell at `~/.config/noon`). This covers the shell source, not plugins. GPLv3-compatible code.
+Quickshell/QML shell at `~/.config/noon` (GPLv3).
 
-## Formatting
+## Context & Grounding
+- Assume nothing. Never guess APIs, props, tokens, or files.
+- Always track full context before changing code.
+- Use the `graphify` graph to discover real widgets, services, assets, and dependencies.
+- If needed context exists, access it directly. If you cannot access it, ask—never fabricate.
 
-Enforced via `~/.config/noon/qmlformat.ini`:
+## Code
+- 4 spaces, Unix LF, col 110, `ObjectsSpacing` (`qmlformat.ini`).
+- Clear, clean, small, efficient. No comments, bloat, or defensive boilerplate.
+- Deletion > addition. Reuse existing `qs.common.widgets`, `qs.services`, and helpers before creating.
 
-- 4-space indent, no tabs.
-- Unix newlines.
-- Max column width 110.
-- ObjectsSpacing enabled (`qmlformat` with the repo config).
+## Tokens (verify in source)
+- Use only defined singleton tokens (`Padding`, `Rounding`, `Colors`, `Fonts`). Never invent names.
+- Enable `tnum: 1` on dynamic numeric readouts.
 
-## Imports
+## UI & Motion
+- Flat, low-noise, horizontal first. Bare icons beside labels—no nested cards or icon bg circles.
+- Bottom-align sibling controls. Match controls to data types.
+- Place scroll/edge fade overlays after their target (`z: 1`, `anchors.fill: parent`).
+- Match explicit panel size math to `anchors.margins`. Guard reactive writes against unchanged values.
+- Prefer GPU-friendly props (`Translate`, `opacity`, `scale`) and mutate models in place.
 
-Allowed QML imports:
-
-```
-import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-import QtQuick.Effects
-import Qt5Compat.GraphicalEffects
-import QtQuick.Shapes
-import QtMultimedia
-import Qt.labs.platform
-import Qt.labs.folderlistmodel
-
-import Quickshell
-import Quickshell.Wayland
-import Quickshell.Hyprland
-import Quickshell.Io
-import Quickshell.Widgets
-
-import qs.common
-import qs.common.widgets
-import qs.common.utils
-import qs.common.functions
-import qs.services
-```
-
-## Design tokens (scaled by user preference)
-
-- Spacing via `Padding.*` (`tiny: 2` … `massive: 20`).
-- Corner radii via `Rounding.*` (`verytiny: 2` … `silly: 32`, `full: 999`).
-- Colors via `Colors.*`: `Colors.t(c, amt)` to transparentize, layer system `colLayer0`–`colLayer4` (with `*Hover`/`*Active`/`colOnLayer*`), M3 palette at `Colors.m3.*`.
-- Typography via `Fonts.request(name, size, props)`; default `Fonts.request("main", "small")` (16px).
-<!--- Motion via `Animations.*` durations (`verysmall: 100` … `massive: 1500`) and curves (`standard`, `standardAccel`, `standardDecel`, `emphasized`) applied as `Easing.BezierSpline` / `easing.bezierCurve`.-->
-
-## Prefer existing components over raw QML
-
-Use `qs.common.widgets` (in `common/widgets/`) before reaching for raw QtQuick:
-
-- Layout: `RLayout`, `CLayout`, `Spacer`, `Separator`.
-- Primitives: `StyledRect`, `StyledText`, `StyledIconImage`, `StyledDropShadow`, `StyledBlurEffect`.
-- Inputs: `StyledTextField`, `StyledSlider`, `StyledSwitch`, `StyledComboBox`, `StyledSpinBox`, `StyledCheckbox`, `StyledRadioButton`, `StyledTextArea`.
-- Buttons: `RippleButton` (props: `toggled`, `buttonText`, `colBackground`/`Hover`/`Toggled`, `downAction`/`releaseAction`/`altAction`), `FloatingActionButton`, `MenuButton`, `GroupButton`, `SegmentedButtonGroup`, toolbar/tab buttons.
-- Data/containers: `StyledListView`, `StyledGridView`, `StyledFlickable`, `StyledSwipeView`, `StyledStackView`, `StyledLoader` (`shown`, `binds`, `reload()`), `StyledPopup`, `StyledMenu`, `StyledMenuItem`, `StyledToolTip`, `StyledScrollBar`, `FocusHandler`, `HoverHandler`, dialogs (`WindowDialog`, `CenterDialog`, `SidebarDialog`, `BottomDialog`).
-- Icons: `Symbol` (Material Symbols, props `icon`, `iconSize`, `fill` 0–1). Shapes: `MaterialShape`, `MaterialCookie` (`sides`, `implicitSize`, `color`).
-
-## Utilities
-
-- Helper functions via `.methods`: `Colors.methods` → `ColorUtils` (`transparentize`, `mix`, `applyAlpha`, `getReadableColOn`, `isValidColor`); `Fonts.methods` → `TextUtils` (`capitalizeFirstLetter`, `format`, `friendlyTimeForSeconds`, `toTitleCase`, `wordWrap`, `getDomain`); `Paths.methods` → `FileUtils` (`trim`, `fileExists`, `readFile`, `mkdir`, `copyItem`, `moveItem`).
-- Services from `qs.services` (in `services/`): `WallpaperService`, `AudioService`, `MprisController`, `Notifications`, `ClipboardService`, `PluginsManager`, `NetworkService`, `BluetoothService`, `BatteryService`, `CalendarService`, `DateTimeService`, `WeatherService`, `HyprlandService`, `TimerService`, `ResourcesService`, `SysInfoService`, `EmojisService`, and more.
-- `NoonUtils.*`: `toast(...)`, `notify(content, title)`, `playSound(sound)`, `execDetached(command, log?)`, `iconPath(icon, fallback)`, `openFile(path)`, `deleteFile(path)`, `setHyprKey(key, value)`, `requestDialog(dialog, data)`, `inlineTimer(callback, delay)`.
-- Persistence: `PluginFileView { id; fileName }` → reactive JSON auto-persisted at `~/.local/state/noon/plugins/<fileName>.json`. Extends `ConfigFileView` (`fileName`, `data`, `path`, `contentChanged`).
-
-## Read-only state
-
-- `Mem.*` is read-only: `Mem.options`, `Mem.states`, `Mem.looks` (`mode`, `isBright`), `Mem.wm`, `Mem.ready`. Never write to it; use `PluginFileView` for persistent data.
-
-## Known rules of thumb
-
-- When unsure about a component or service, check the real source code by fuzzy searching
-- Deletion over addition, boring over clever, fewest files possible.
+## State
+- Shell source reads/writes `Mem.*` (`ConfigFileView`).
+- `PluginFileView` is plugins-only; plugins treat `Mem.*` as read-only.

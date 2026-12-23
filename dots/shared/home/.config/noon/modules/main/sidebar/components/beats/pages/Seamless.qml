@@ -1,187 +1,148 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell.Services.Mpris
 import qs.common
 import qs.common.widgets
 import qs.services
-import Qt5Compat.GraphicalEffects
 
 import "../"
 import "../home"
 import "../home/seamless"
 
-SidebarItemContainer {
+BeatsPageContainer {
     id: root
 
-    readonly property bool playing: MediaPlayerService.player?.playbackState === MprisPlaybackState.Playing
-    readonly property bool displayingLyrics: activeLyrics.showContent && Mem.beats.options.showLyrics
-    readonly property var colors: MediaPlayerService?.colors ?? Colors
+    Item {
+        id: content
 
-    Keys.onPressed: event => {
-        const ctrl = event.modifiers & Qt.ControlModifier;
-        const shift = event.modifiers & Qt.ShiftModifier;
-        const player = MediaPlayerService.player;
-        const audio = AudioService?.sink?.audio;
+        readonly property color baseColor: root.colors.colPrimaryContainer
+        property color topColor: root.displayingLyrics ? Qt.darker(baseColor, 1.5) : baseColor
+        property real gradientReach: root.displayingLyrics ? 0.0 : 0.35
 
-        if (ctrl && shift) {
-            switch (event.key) {
-            case Qt.Key_R:
-                BeatsService.fetchLyrics(MediaPlayerService.artist || "", MediaPlayerService.title || "");
-                break;
-            case Qt.Key_Right:
-                player?.canControl && player.next();
-                break;
-            case Qt.Key_Left:
-                player?.canControl && player.previous();
-                break;
-            case Qt.Key_S:
-                player && (player.shuffle = !player.shuffle);
-                break;
-            default:
-                return;
-            }
-        } else if (ctrl && event.key === Qt.Key_R) {
-            MediaPlayerService.cycleRepeat();
-        } else {
-            switch (event.key) {
-            case Qt.Key_Up:
-                audio && (audio.volume = Math.min(1.0, audio.volume + 0.05));
-                break;
-            case Qt.Key_Down:
-                audio && (audio.volume = Math.max(0.0, audio.volume - 0.05));
-                break;
-            case Qt.Key_Space:
-                player?.togglePlaying();
-                break;
-            case Qt.Key_Right:
-                player?.canSeek && player.length && (player.position = Math.min(player.length, player.position + 10));
-                break;
-            case Qt.Key_Left:
-                player?.canSeek && player.length && (player.position = Math.max(0, player.position - 10));
-                break;
-            default:
-                return;
-            }
-        }
-        event.accepted = true;
-    }
-
-    RLayout {
-        spacing: Padding.huge
         anchors.fill: parent
+        clip: true
 
-        Item {
-            id: content
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+        Behavior on topColor {
+            CAnim {}
+        }
 
-            readonly property color baseColor: root.colors.colPrimaryContainer
-            property color topColor: root.displayingLyrics ? Qt.darker(baseColor, 1.5) : baseColor
-            property real gradientReach: root.displayingLyrics ? 0.0 : 0.7
+        Behavior on gradientReach {
+            Anim {}
+        }
 
-            Behavior on topColor {
-                CAnim {}
-            }
-
-            Behavior on gradientReach {
-                Anim {}
-            }
+        Rectangle {
+            z: 0
+            anchors.fill: parent
+            visible: !!MediaPlayerService.player
+            color: Colors.colLayer0
 
             Rectangle {
-                visible: !!MediaPlayerService.player
                 anchors.fill: parent
-                z: 0
                 gradient: Gradient {
                     GradientStop {
                         position: 0.0
-                        color: content.topColor
+                        color: Colors.methods.transparentize(content.topColor, 0.55)
                     }
                     GradientStop {
                         position: content.gradientReach
-                        color: content.topColor
+                        color: Colors.methods.transparentize(content.baseColor, 0.65)
+                    }
+                    GradientStop {
+                        position: 0.8
+                        color: Colors.methods.transparentize(content.baseColor, 0.92)
                     }
                     GradientStop {
                         position: 1.0
-                        color: content.baseColor
+                        color: "transparent"
                     }
                 }
             }
+        }
 
-            LiveLyrics {
-                id: activeLyrics
-                anchors.margins: Padding.huge
-                z: 999
-            }
+        StyledLoader {
+            id: bigCover
 
-            StyledLoader {
-                id: bigCover
-                z: 1
-                anchors {
-                    top: parent.top
-                    left: parent.left
-                    right: parent.right
-                }
-                height: parent?.height / 1.4
-                fade: true
-                active: !root.displayingLyrics && !!MediaPlayerService.player
-                visible: !root.displayingLyrics && !!MediaPlayerService.player
+            z: 1
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: parent.height * 0.72
+            fade: true
+            active: !root.displayingLyrics && !!MediaPlayerService.player
 
-                sourceComponent: Item {
+            sourceComponent: Item {
+                anchors.fill: parent
+
+                BlurredImage {
                     anchors.fill: parent
-
-                    StyledImage {
-                        anchors.fill: parent
-                        source: MediaPlayerService?.artUrl ?? ""
-                        sourceSize: Qt.size(width, height)
-                        layer.enabled: true
-                        layer.effect: OpacityMask {
-                            maskSource: fadeMask
-                        }
+                    source: MediaPlayerService?.artUrl ?? ""
+                    sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                    tint: true
+                    tintLevel: 0.21
+                    layer.enabled: true
+                    layer.effect: OpacityMask {
+                        maskSource: fadeMask
                     }
+                }
 
-                    Rectangle {
-                        id: fadeMask
-                        anchors.fill: parent
-                        visible: false
-                        layer.enabled: true
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0.0
-                                color: Qt.rgba(1, 1, 1, 1)
-                            }
-                            GradientStop {
-                                position: 0.65
-                                color: Qt.rgba(1, 1, 1, 1)
-                            }
-                            GradientStop {
-                                position: 0.85
-                                color: Qt.rgba(1, 1, 1, 0)
-                            }
-                            GradientStop {
-                                position: 1.0
-                                color: Qt.rgba(1, 1, 1, 0)
-                            }
+                Rectangle {
+                    id: fadeMask
+
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: true
+                    gradient: Gradient {
+                        GradientStop {
+                            position: 0.0
+                            color: Qt.rgba(1, 1, 1, 1)
+                        }
+                        GradientStop {
+                            position: 0.5
+                            color: Qt.rgba(1, 1, 1, 1)
+                        }
+                        GradientStop {
+                            position: 0.95
+                            color: Qt.rgba(1, 1, 1, 0)
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: Qt.rgba(1, 1, 1, 0)
                         }
                     }
                 }
             }
+        }
 
-            ColumnLayout {
-                z: 999
-                spacing: Padding.massive
-                height: parent.height * 0.36
-                anchors {
-                    bottom: parent.bottom
-                    left: parent.left
-                    right: parent.right
-                    margins: Padding.massive
-                }
+        LiveLyrics {
+            id: activeLyrics
 
-                PlayerSelector {}
+            z: 2
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: controlsCol.top
+            anchors.margins: Padding.huge
+            anchors.bottomMargin: Padding.normal
+        }
 
-                MediaPlayerControls {
-                    hasLyrics: root.displayingLyrics
-                }
+        ColumnLayout {
+            id: controlsCol
+
+            z: 3
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Padding.massive
+            spacing: Padding.large
+
+            PlayerSelector {
+                Layout.fillWidth: true
+            }
+
+            MediaPlayerControls {
+                Layout.fillWidth: true
+                hasLyrics: root.displayingLyrics
             }
         }
     }

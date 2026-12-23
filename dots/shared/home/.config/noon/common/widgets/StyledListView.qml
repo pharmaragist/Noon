@@ -63,7 +63,9 @@ ListView {
     }
 
     MouseArea {
-        visible: Mem.options.interactions.scrolling.fasterTouchpadScroll
+        propagateComposedEvents: true
+        scrollGestureEnabled: enabled
+        enabled: root.fasterInteractions
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
         onWheel: function (wheelEvent) {

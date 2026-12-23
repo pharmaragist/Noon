@@ -10,6 +10,7 @@ SidebarItemContainer {
 
     property bool separateDone: true
     property bool doneExpanded: false
+    property string activeDrawerKey: ""
     color: Colors.colLayer1
 
     onContentFocusRequested: {
@@ -35,7 +36,10 @@ SidebarItemContainer {
             if (seen.has(task.content))
                 continue;
             seen.add(task.content);
-            out.push({ task, index: i });
+            out.push({
+                task,
+                index: i
+            });
         }
         return out;
     }
@@ -60,16 +64,13 @@ SidebarItemContainer {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            spacing: 2
-            hinter.color: Colors.colLayer1
-            highlightFollowsCurrentItem: true
-            highlightMoveDuration: 300
+            popin: false
             animateAppearance: true
             animateMovement: true
-            popin: true
-            reuseItems: false
+            spacing: 2
+            hinter.color: Colors.colLayer1
+            fasterInteractions: false
             model: activeEntries
-
             delegate: TodoCard {
                 required property var modelData
                 required property int index
@@ -77,13 +78,18 @@ SidebarItemContainer {
                 width: list.width
                 task: modelData.task
                 todoIndex: modelData.index
-                isSelected: list.focus && index === list.currentIndex
+                isSelected: list.activeFocus && list.currentIndex === index
                 isFirst: index === 0
                 isLast: index === list.count - 1
+                activeDrawerKey: root.activeDrawerKey
+                onRequestDrawerOpen: root.activeDrawerKey = itemKey
+                onRequestDrawerClose: if (root.activeDrawerKey === itemKey)
+                    root.activeDrawerKey = ""
             }
 
             Keys.onPressed: event => {
                 const entry = activeEntries.values[currentIndex] ?? null;
+                const item = currentItem;
 
                 if (event.modifiers === Qt.ControlModifier) {
                     switch (event.key) {
@@ -94,6 +100,16 @@ SidebarItemContainer {
                     case Qt.Key_Delete:
                         if (entry)
                             TodoService.deleteItem(entry.index);
+                        event.accepted = true;
+                        return;
+                    case Qt.Key_Right:
+                        if (item?.canSwipeRight)
+                            item.snap(item.rightRevealProgress > 0.1 ? 0 : item.revealWidth);
+                        event.accepted = true;
+                        return;
+                    case Qt.Key_Left:
+                        if (item?.canSwipeLeft)
+                            item.snap(item.leftRevealProgress > 0.1 ? 0 : -item.revealWidth);
                         event.accepted = true;
                         return;
                     }
@@ -116,14 +132,27 @@ SidebarItemContainer {
                     if (currentIndex < count - 1)
                         currentIndex++;
                     break;
-                case Qt.Key_Space:
                 case Qt.Key_Return:
                 case Qt.Key_Enter:
+                    if (item?.leftRevealProgress > 0.6) {
+                        item.leftAction();
+                        item.resetDrawer();
+                    } else if (item?.rightRevealProgress > 0.6) {
+                        item.rightAction();
+                        item.resetDrawer();
+                    } else if (entry) {
+                        TodoService.toggle(entry.index);
+                    }
+                    break;
+                case Qt.Key_Space:
                     if (entry)
                         TodoService.toggle(entry.index);
                     break;
                 case Qt.Key_Escape:
-                    root.dismiss();
+                    if (item?.isOpen)
+                        item.snap(0);
+                    else
+                        root.dismiss();
                     break;
                 default:
                     return;
@@ -194,12 +223,16 @@ SidebarItemContainer {
                 delegate: TodoCard {
                     required property var modelData
                     required property int index
-
-                    width: doneList.width
+                    anchors.left: parent?.left
+                    anchors.right: parent?.right
                     task: modelData.task
                     todoIndex: modelData.index
                     isFirst: index === 0
                     isLast: index === doneList.count - 1
+                    activeDrawerKey: root.activeDrawerKey
+                    onRequestDrawerOpen: root.activeDrawerKey = itemKey
+                    onRequestDrawerClose: if (root.activeDrawerKey === itemKey)
+                        root.activeDrawerKey = ""
                 }
             }
         }

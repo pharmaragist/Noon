@@ -3,7 +3,6 @@ import qs.common
 import qs.common.widgets
 import qs.common.functions
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
@@ -15,22 +14,30 @@ Item {
     property var messageData
     property var messageInputField
     property bool enableMouseSelection: false
-    property bool renderMarkdown: true
+    property bool renderMarkdown: false
     readonly property bool editing: actionBar.editing
+    readonly property string contentText: root.messageData?.content ?? ""
+    readonly property var attachments: root.messageData?.attachments ?? []
 
     anchors.left: parent?.left
     anchors.right: parent?.right
     clip: true
     height: Math.max(contentCol.implicitHeight + Padding.silly, 55)
 
-    HoverHandler {
-        id: hovered
+    function iconForExt(ext) {
+        if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(ext))
+            return "image";
+        if (["pdf", "md", "txt", "doc", "docx"].includes(ext))
+            return "description";
+        if (["zip", "tar", "gz", "7z"].includes(ext))
+            return "folder_zip";
+        return "draft";
     }
 
     ColumnLayout {
         id: contentCol
-        anchors.right: parent.right
         anchors.left: parent.left
+        anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         spacing: Padding.normal
 
@@ -57,26 +64,15 @@ Item {
                 spacing: Padding.normal
 
                 Repeater {
-                    model: root.messageData?.attachments ?? []
+                    model: root.attachments
 
                     delegate: StyledRect {
                         id: fileCard
                         required property var modelData
-                        readonly property string path: String(modelData ?? "")
-                        readonly property string fileName: FileUtils.fileNameForPath(path)
-                        readonly property string extension: {
-                            const idx = fileCard.fileName.lastIndexOf(".");
-                            return idx > 0 ? fileCard.fileName.slice(idx + 1).toLowerCase() : "";
-                        }
-                        readonly property string iconName: {
-                            const ext = fileCard.extension;
-                            if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(ext))
-                                return "image";
-                            if (["pdf", "md", "txt", "doc", "docx"].includes(ext))
-                                return "description";
-                            if (["zip", "tar", "gz", "7z"].includes(ext))
-                                return "folder_zip";
-                            return "draft";
+                        readonly property string fileName: FileUtils.fileNameForPath(String(modelData ?? ""))
+                        readonly property string ext: {
+                            const idx = fileName.lastIndexOf(".");
+                            return idx > 0 ? fileName.slice(idx + 1).toLowerCase() : "";
                         }
 
                         Layout.fillWidth: true
@@ -98,7 +94,7 @@ Item {
 
                                 Symbol {
                                     anchors.centerIn: parent
-                                    icon: fileCard.iconName
+                                    icon: root.iconForExt(fileCard.ext)
                                     iconSize: 17
                                     fill: 1
                                 }
@@ -115,9 +111,10 @@ Item {
                                     color: Colors.colOnLayer3
                                     truncate: true
                                 }
+
                                 StyledText {
-                                    visible: fileCard.extension.length > 0
-                                    text: fileCard.extension.toUpperCase()
+                                    visible: fileCard.ext.length > 0
+                                    text: fileCard.ext.toUpperCase()
                                     font.pixelSize: Fonts.sizes.verysmall
                                     color: Colors.colSubtext
                                 }
@@ -126,16 +123,10 @@ Item {
                     }
                 }
 
-                MessageTextBlock {
+                Loader {
+                    id: bodyLoader
                     Layout.fillWidth: true
-                    focus: root.editing
-                    editing: root.editing
-                    renderMarkdown: root.renderMarkdown
-                    enableMouseSelection: root.enableMouseSelection
-                    segmentContent: root.messageData?.content ?? ""
-                    messageData: root.messageData
-                    done: root.messageData?.done ?? false
-                    forceDisableChunkSplitting: root.messageData?.content?.includes("```") ?? true
+                    sourceComponent: (root.editing || root.enableMouseSelection) ? editBody : viewBody
                 }
             }
         }
@@ -146,6 +137,37 @@ Item {
             Layout.rightMargin: Padding.massive
             messageIndex: root.messageIndex
             messageData: root.messageData
+        }
+    }
+
+    Component {
+        id: viewBody
+
+        Text {
+            font: Fonts.request("reading", Fonts.sizes.verylarge * Mem.states.sidebar.apis.fontScale)
+            color: Colors.colOnLayer2
+            wrapMode: Text.Wrap
+            renderType: Text.NativeRendering
+            textFormat: Text.PlainText
+            text: root.contentText
+        }
+    }
+
+    Component {
+        id: editBody
+
+        TextEdit {
+            focus: root.editing
+            readOnly: !root.editing
+            selectByMouse: true
+            font: Fonts.request("reading", Fonts.sizes.verylarge * Mem.states.sidebar.apis.fontScale)
+            color: Colors.colOnLayer2
+            selectedTextColor: Colors.m3.m3onSecondaryContainer
+            selectionColor: Colors.colSecondaryContainer
+            wrapMode: TextEdit.Wrap
+            renderType: Text.NativeRendering
+            textFormat: TextEdit.PlainText
+            text: root.contentText
         }
     }
 }

@@ -82,6 +82,15 @@ SidebarItemContainer {
                 const tests = ["Inline: $$E = mc^2$$", "Quadratic: $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$", "Integral: $$\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)$$", "Matrix: $$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$", "Summation: $$\\sum_{k=1}^{n} \\frac{1}{k} \\approx \\ln(n) + \\gamma$$", "Greek: $$\\alpha \\beta \\gamma \\delta \\epsilon \\theta \\pi \\sigma \\omega \\phi \\psi \\mu$$", "Limit: $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$", "Trig: $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$", "Nested fraction: $$\\frac{1 + \\frac{1}{x}}{1 - \\frac{1}{x}}$$", "Piecewise: $$f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$", "Decorations: $$\\hat{a} \\; \\bar{b} \\; \\vec{c} \\; \\dot{d} \\; \\ddot{e}$$", "Binomial: $$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$$", "Text in math: $$\\text{area} = \\pi r^2 \\quad \\text{for } r \\ge 0$$", "Set builder: $$\\{ x \\in \\mathbb{R} \\mid |x| < 1 \\}$$"];
                 tests.forEach(t => Harness.addMessage(t, "ai"));
             }
+        },
+        {
+            name: "test_md",
+            description: qsTr("Tests Both latex and md"),
+            execute: () => {
+                Harness.clearMessages();
+                const tests = ["# Heading 1\n## Heading 2\n### Heading 3\n#### Heading 4", "Formatting: **bold**, *italic*, ***bold italic***, __underline bold__, ~~strike~~, `inline_code`, and a [link](https://example.com).", "Unordered:\n- First item with **bold**\n- Second item with `code_var`\n- Third item with $$E = mc^2$$\n\nOrdered:\n1. Step one\n2. Step two\n3. Step three", "> Simple blockquote line\n> Second line with **bold** and $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$\n\n---\n\nText after horizontal rule.", "| Name | Formula | Status |\n| --- | --- | --- |\n| Energy | $$E = mc^2$$ | **ok** |\n| Trig | $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$ | `verified` |\n| Limit | $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$ | *done* |", "Code fence test:\n```qml\nTextEdit {\n    textFormat: TextEdit.RichText\n    color: Colors.colOnLayer1\n}\n```", "HTML escape test: `a < b && c > d` and plain x < y > z & w", "Integral: $$\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)$$", "Matrix: $$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$", "Summation: $$\\sum_{k=1}^{n} \\frac{1}{k} \\approx \\ln(n) + \\gamma$$", "Greek: $$\\alpha \\beta \\gamma \\delta \\epsilon \\theta \\pi \\sigma \\omega \\phi \\psi \\mu$$", "Nested fraction: $$\\frac{1 + \\frac{1}{x}}{1 - \\frac{1}{x}}$$", "Piecewise: $$f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$", "Decorations: $$\\hat{a} \\; \\bar{b} \\; \\vec{c} \\; \\dot{d} \\; \\ddot{e}$$", "Binomial: $$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$$", "Text in math: $$\\text{area} = \\pi r^2 \\quad \\text{for } r \\ge 0$$", "Set builder: $$\\{ x \\in \\mathbb{R} \\mid |x| < 1 \\}$$", "Multi formula in one line: $$a^2 + b^2 = c^2$$ and $$e^{i\\pi} + 1 = 0$$ with **bold** between."];
+                tests.forEach(t => Harness.addMessage(t, "ai"));
+            }
         }
     ]
 

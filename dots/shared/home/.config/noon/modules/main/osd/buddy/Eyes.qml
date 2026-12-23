@@ -9,8 +9,8 @@ import "moods.js" as Moods
 Item {
     id: root
 
-    property real eyeSize: Mem.buddy.options.eyeSize
-    property real eyeGap: Mem.buddy.options.eyeGap
+    property real eyeSize: Math.round(Mem.buddy.options.size / 4)
+    property real eyeGap: Math.round(Mem.buddy.options.size / 13.75)
     property real valence: 0
     property real arousal: 0
     property real gazeX: 0

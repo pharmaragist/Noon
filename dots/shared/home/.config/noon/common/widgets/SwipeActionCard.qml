@@ -186,7 +186,6 @@ StyledRect {
 
         MouseArea {
             anchors.fill: parent
-            z: 999
             cursorShape: Qt.PointingHandCursor
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton

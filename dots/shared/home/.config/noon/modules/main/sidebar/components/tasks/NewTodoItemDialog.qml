@@ -13,7 +13,7 @@ BottomDialog {
     floating: true
     enableStagedReveal: false
     bottomAreaReveal: true
-    hoverHeight: 50
+    hoverHeight: 150
     color: Colors.colLayer2
     hint: false
 

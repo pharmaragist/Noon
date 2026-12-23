@@ -1,10 +1,11 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
 import qs.services
 
-StyledRect {
+SwipeActionCard {
     id: root
 
     required property var task
@@ -12,34 +13,60 @@ StyledRect {
     property bool isSelected: false
     property bool isFirst: true
     property bool isLast: true
-
-    signal editRequested(int index, string content)
+    property bool editing: false
 
     readonly property bool isDone: TodoService.isDone(task)
     readonly property bool hasDue: task.due !== -1 && Boolean(task.due)
-    readonly property bool showActions: hover.hovered || isSelected
 
-    implicitHeight: Math.max(52, row.implicitHeight + Padding.normal * 2)
-    color: hover.hovered || isSelected ? Colors.colLayer3 : Colors.colLayer2
-    topRadius: isFirst ? Rounding.large : Rounding.verysmall
-    bottomRadius: isLast ? Rounding.large : Rounding.verysmall
+    implicitHeight: Math.max(52, (content?.implicitHeight ?? 0) + Padding.normal * 2)
+    itemKey: String(todoIndex)
+    enableGestures: !editing
+    color: isSelected || editing ? Colors.colLayer3 : Colors.colLayer2
+    radius: isFirst || isLast ? Rounding.large : Rounding.verysmall
 
-    Behavior on color {
-        ColorAnimation {
-            duration: 120
-        }
+    leftActionIcon: "edit"
+    leftActionColor: Colors.m3.m3primary
+    leftActionIconColor: Colors.m3.m3onPrimary
+    toggleLeftFillOnClick: false
+    leftAction: () => root.startEdit()
+
+    rightActionIcon: "delete"
+    rightActionColor: Colors.colError
+    rightActionIconColor: Colors.colOnError
+    rightAction: () => TodoService.deleteItem(root.todoIndex)
+
+    clickAction: () => {
+        if (!root.editing)
+            TodoService.setDone(root.todoIndex, !root.isDone);
     }
 
-    HoverHandler {
-        id: hover
+    function startEdit() {
+        root.editing = true;
+        Qt.callLater(() => content?.focusEditor());
     }
 
-    RowLayout {
+    contentItem: RowLayout {
         id: row
-        anchors.fill: parent
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: Padding.normal
         anchors.rightMargin: Padding.normal
         spacing: Padding.small
+
+        function focusEditor() {
+            editInput.text = root.task.content;
+            editInput.forceActiveFocus();
+            editInput.cursorPosition = editInput.length;
+        }
+
+        function commitEdit() {
+            const next = editInput.text.trim();
+            if (next && next !== root.task.content)
+                TodoService.editItem(root.todoIndex, next);
+            root.editing = false;
+        }
 
         StyledCheckBox {
             checked: root.isDone
@@ -47,6 +74,7 @@ StyledRect {
         }
 
         StyledText {
+            visible: !root.editing
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: root.task.content
@@ -58,8 +86,35 @@ StyledRect {
             })
         }
 
+        TextArea {
+            id: editInput
+
+            visible: root.editing
+            Layout.fillWidth: true
+            padding: 0
+            wrapMode: TextEdit.Wrap
+            selectByMouse: true
+            color: Colors.colOnLayer1
+            selectionColor: Colors.colPrimaryContainer
+            selectedTextColor: Colors.colOnPrimaryContainer
+            font: Fonts.request("main", "normal", {
+                hintingPreference: Font.PreferNoHinting
+            })
+            background: null
+
+            Keys.onPressed: event => {
+                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
+                    event.accepted = true;
+                    row.commitEdit();
+                } else if (event.key === Qt.Key_Escape) {
+                    event.accepted = true;
+                    root.editing = false;
+                }
+            }
+        }
+
         StyledRect {
-            visible: root.hasDue && !root.showActions
+            visible: root.hasDue && !root.isSelected && !root.editing
             height: 22
             width: dueText.implicitWidth + Padding.normal * 2
             radius: Rounding.full
@@ -75,37 +130,6 @@ StyledRect {
                         tnum: 1
                     }
                 })
-            }
-        }
-
-        RowLayout {
-            visible: root.showActions
-            spacing: 0
-
-            RippleButton {
-                implicitWidth: 30
-                implicitHeight: 30
-                buttonRadius: Rounding.full
-                onClicked: root.editRequested(root.todoIndex, root.task.content)
-                contentItem: Symbol {
-                    anchors.centerIn: parent
-                    text: "edit"
-                    font.pixelSize: Fonts.sizes.small
-                    color: Colors.colOnLayer1
-                }
-            }
-
-            RippleButton {
-                implicitWidth: 30
-                implicitHeight: 30
-                buttonRadius: Rounding.full
-                onClicked: TodoService.deleteItem(root.todoIndex)
-                contentItem: Symbol {
-                    anchors.centerIn: parent
-                    text: "close"
-                    font.pixelSize: Fonts.sizes.small
-                    color: Colors.colOnLayer1
-                }
             }
         }
     }

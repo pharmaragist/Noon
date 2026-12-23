@@ -99,7 +99,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Padding.huge
         height: ch.implicitHeight
-        visible: root.mouseOriented
+        visible: root.mouseOriented && root.hint && !root.show
         opacity: root.show ? 0 : 1
 
         MouseArea {
@@ -115,7 +115,6 @@ Item {
             id: ch
 
             anchors.centerIn: parent
-            visible: root.hint
             opacity: 0.6
             spacing: 0
 
@@ -147,7 +146,6 @@ Item {
         anchors.rightMargin: Padding.large
         height: root.targetHeight
         visible: bgShift.y < height
-        // bouncy: false
         topRadius: Rounding.verylarge
         bottomRadius: root.floating ? topRadius : 0
         color: root.colors.colLayer2

@@ -3,9 +3,9 @@ import qs.common
 import qs.common.widgets
 import qs.common.functions
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import "render_utils.js" as RenderUtils
 
 ColumnLayout {
     id: root
@@ -14,7 +14,7 @@ ColumnLayout {
     property bool renderMarkdown: false
     property bool enableMouseSelection: false
     property string segmentContent: ""
-    property var messageData: {}
+    property var messageData: ({})
     property bool done: true
     property bool thinking: false
     property bool forceDisableChunkSplitting: false
@@ -24,85 +24,58 @@ ColumnLayout {
 
     property var _formulaMap: ({})
 
+    readonly property var mdTheme: ({
+            baseSize: root.font.pixelSize > 0 ? root.font.pixelSize : 14,
+            mono: Fonts.family.mono,
+            fg: root.thinking ? Colors.colSubtext : Colors.colOnLayer1,
+            sub: Colors.colSubtext,
+            heading: Colors.colOnLayer1,
+            link: Colors.colPrimary,
+            accent: Colors.colPrimary,
+            codeBg: Colors.colLayer2,
+            codeFg: Colors.colPrimary,
+            quoteBg: Colors.colLayer2,
+            border: Colors.colLayer3,
+            headerBg: Colors.colLayer2
+        })
+
     Layout.fillWidth: true
-    spacing: 0
+    spacing: Padding.small
 
-    function linkMediaPaths(text) {
-        return text.replace(/(^|\s)(\/[^\s:*?"'<>|()\[\]]+\.(png|jpe?g|gif|webp|bmp|svg))/g, (m, pre, p) => `${pre}![](${p})`);
+    function updateShownText() {
+        shownText = RenderUtils.processText(segmentContent, LatexService, _formulaMap);
     }
 
-    function processText(input) {
-        if (!input)
-            return "";
-
-        const parts = input.split(/(\$\$[\s\S]*?\$\$)/g);
-        let result = "";
-        for (let i = 0; i < parts.length; i++) {
-            const p = parts[i];
-            if (p.startsWith("$$") && p.endsWith("$$")) {
-                const formula = p.slice(2, -2).trim();
-                if (formula) {
-                    const [hash, ready] = LatexService.requestRender(formula);
-                    if (!hash) {
-                        result += `$$${formula}$$`;
-                        continue;
-                    }
-                    const imagePath = `${LatexService.latexOutputPath}/${hash}.png`;
-                    if (_formulaMap[hash] !== undefined) {
-                        result += `![formula](${_formulaMap[hash]})`;
-                    } else {
-                        _formulaMap[hash] = imagePath;
-                        if (ready)
-                            result += `![formula](${imagePath})`;
-                    }
-                }
-            } else {
-                try {
-                    result += linkMediaPaths(p);
-                } catch (e) {
-                    result += p;
-                }
-            }
-        }
-        return result;
-    }
-
-    function computeChunks() {
-        if (!root.shownText)
-            return [];
-        return root.fadeChunkSplitting ? root.shownText.split(/\n\n(?= {0,2})|\n(?= {0,2}[-\*])/g).filter(line => line.trim() !== "") : [root.shownText];
-    }
-
-    onEditingChanged: {
-        shownText = processText(segmentContent);
-    }
+    onEditingChanged: updateShownText()
 
     onSegmentContentChanged: {
-        if (segmentContent) {
+        if (!segmentContent) {
             _formulaMap = ({});
-            shownText = processText(segmentContent);
+            shownText = "";
+            return;
         }
+        updateShownText();
     }
 
-    onShownTextChanged: {
-        chunksModel.values = computeChunks();
-    }
-
-    onFadeChunkSplittingChanged: {
-        chunksModel.values = computeChunks();
-    }
+    onShownTextChanged: chunksModel.values = RenderUtils.computeChunks(shownText, fadeChunkSplitting)
+    onFadeChunkSplittingChanged: chunksModel.values = RenderUtils.computeChunks(shownText, fadeChunkSplitting)
 
     Timer {
         id: _refreshTimer
         interval: 50
-        onTriggered: root.shownText = root.processText(root.segmentContent)
+        onTriggered: root.updateShownText()
     }
 
     Connections {
         target: LatexService
-        function onRenderFinished(hash) {
-            if (root._formulaMap[hash] !== undefined)
+        function onRenderFinished(hash, imagePath) {
+            const entry = root._formulaMap[hash];
+            if (entry !== undefined) {
+                if (imagePath)
+                    entry.path = imagePath;
+                entry.ready = true;
                 _refreshTimer.start();
+            }
         }
     }
 
@@ -114,28 +87,28 @@ ColumnLayout {
             values: []
         }
 
-        delegate: TextArea {
-            id: textArea
-
+        delegate: Loader {
             required property int index
             required property string modelData
-
             Layout.fillWidth: true
-            readOnly: !editing
-            selectByMouse: enableMouseSelection || editing
+            property string chunkText: modelData
+            sourceComponent: root.editing ? editComp : viewComp
+        }
+    }
+
+    Component {
+        id: viewComp
+
+        Text {
+            readonly property string chunkText: parent ? parent.chunkText : ""
+
+            width: parent ? parent.width : 0
             renderType: Text.NativeRendering
             font: root.font
-            selectedTextColor: Colors.m3.m3onSecondaryContainer
-            selectionColor: Colors.colSecondaryContainer
-            wrapMode: TextEdit.Wrap
+            wrapMode: Text.Wrap
             color: root.thinking ? Colors.colSubtext : Colors.colOnLayer1
-            textFormat: renderMarkdown ? TextEdit.MarkdownText : TextEdit.PlainText
-            text: modelData
-
-            onTextChanged: {
-                if (root.editing)
-                    segmentContent = text;
-            }
+            textFormat: root.renderMarkdown ? Text.RichText : Text.PlainText
+            text: root.renderMarkdown ? RenderUtils.mdToRichHtml(chunkText, root.mdTheme) : chunkText
 
             onLinkActivated: link => {
                 Qt.openUrlExternally(link);
@@ -146,7 +119,31 @@ ColumnLayout {
                 anchors.fill: parent
                 acceptedButtons: Qt.NoButton
                 hoverEnabled: true
-                cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : (enableMouseSelection || editing) ? Qt.IBeamCursor : Qt.ArrowCursor
+                cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+            }
+        }
+    }
+
+    Component {
+        id: editComp
+
+        TextEdit {
+            readonly property string chunkText: parent ? parent.chunkText : ""
+
+            width: parent ? parent.width : 0
+            selectByMouse: true
+            renderType: Text.NativeRendering
+            font: root.font
+            selectedTextColor: Colors.m3.m3onSecondaryContainer
+            selectionColor: Colors.colSecondaryContainer
+            wrapMode: TextEdit.Wrap
+            color: Colors.colOnLayer1
+            textFormat: TextEdit.PlainText
+            text: chunkText
+
+            onTextChanged: {
+                if (root.editing)
+                    root.segmentContent = text;
             }
         }
     }

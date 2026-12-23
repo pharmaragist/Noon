@@ -2,7 +2,7 @@
 
 [layout]
 mode = 'scrolling'
-gap = 12
+gap = 20
 
 [input.cursor]
 theme = 'MacOSX-Cursor'

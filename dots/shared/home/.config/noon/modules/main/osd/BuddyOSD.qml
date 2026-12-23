@@ -13,8 +13,8 @@ Variants {
         required property var modelData
         persistKey: "buddy"
         active: Mem.buddy.options.enabled
-        length: 55
-        depth: 55
+        length: Mem.buddy.options?.size ?? 55
+        depth: Mem.buddy.options?.size ?? 55
         targetScreen: modelData
         hoverCursorShape: motion.petting ? Qt.PointingHandCursor : Qt.OpenHandCursor
         movable: true
@@ -76,7 +76,7 @@ Variants {
                 suppressed: motion.quiet || root.dragging || root.detached || root.peel > 0.05 || root.settle.running || !root.active
             }
 
-            Buddy.StylePicker {
+            Buddy.Settings {
                 id: stylePicker
                 targetScreen: root.targetScreen
                 side: root.dockSide

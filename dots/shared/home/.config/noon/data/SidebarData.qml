@@ -69,7 +69,6 @@ Singleton {
             icon: "task_alt",
             activeIcon: "add_task",
             componentPath: "tasks/Todo",
-            searchable: true,
             shape: "Clover8Leaf",
             enabled: true
         },
