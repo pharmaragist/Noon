@@ -203,7 +203,9 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: "No lyrics available"
-            font: Fonts.request("title", 20, { weight: Font.Medium })
+            font: Fonts.request("title", 20, {
+                weight: Font.Medium
+            })
             color: MediaPlayerService?.colors.colSubtext ?? MediaPlayerService?.colors.colOnLayer2
         }
     }

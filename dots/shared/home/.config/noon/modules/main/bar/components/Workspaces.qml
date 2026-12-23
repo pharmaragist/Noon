@@ -20,7 +20,6 @@ BarGroup {
     readonly property int workspaceGroup: Math.floor(((monitor?.activeWorkspace?.id ?? 1) - 1) / number)
     readonly property int workspaceIndexInGroup: ((monitor?.activeWorkspace?.id ?? 1) - 1) % number
 
-
     readonly property int number: Mem.options.bar.workspaces.number
     readonly property bool showBigAppOnly: Mem.options.bar.workspaces.showBigAppOnly ?? false
     readonly property bool genericSymbols: Mem.options.bar.workspaces.genericSymbols ?? false
@@ -149,7 +148,10 @@ BarGroup {
                             counts[w.class] = (counts[w.class] ?? 0) + 1;
                         let bestClass = null, bestCount = 0;
                         for (const cls in counts)
-                            if (counts[cls] > bestCount) { bestClass = cls; bestCount = counts[cls]; }
+                            if (counts[cls] > bestCount) {
+                                bestClass = cls;
+                                bestCount = counts[cls];
+                            }
                         if (!bestClass)
                             return [];
                         return inWs.filter(w => w.class === bestClass).slice(0, 1);
@@ -167,7 +169,7 @@ BarGroup {
                 }
 
                 readonly property int windowCount: windows.length
-                readonly property var windowCountFor: (cls) => cls ? Compositor.windowList.filter(w => w.workspace?.id === workspaceValue && w.class === cls).length : 0
+                readonly property var windowCountFor: cls => cls ? Compositor.windowList.filter(w => w.workspace?.id === workspaceValue && w.class === cls).length : 0
                 readonly property bool showNumber: Mem.options.bar.workspaces.alwaysShowNumbers || Globals.superHeld || windowCount === 0
                 readonly property real iconSize: showNumber ? root.shrinkedIconSize : root.baseIconSize
                 readonly property real buttonWidth: Math.max(root.workspaceButtonWidth, windowCount * iconSize + Math.max(0, windowCount - 1) * (showNumber ? 0 : root.iconSpacing) + root.buttonHPadding) + (windowCount > 1 ? root.bgPadding : 0)

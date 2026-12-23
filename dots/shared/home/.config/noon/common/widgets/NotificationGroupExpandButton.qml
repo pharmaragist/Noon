@@ -6,7 +6,6 @@ import Quickshell
 import qs.common
 import qs.services
 
-
 RippleButton {
     id: root
 

@@ -6,7 +6,6 @@ import qs.common
 import qs.common.widgets
 import qs.services
 
-
 Slider {
     id: root
 
@@ -22,7 +21,7 @@ Slider {
     property real trackRadius: Rounding.verysmall * scale
     property real unsharpenRadius: Rounding.tiny
     property real stopIndicatorSize: 4 * scale
-    
+
     property color highlightColor: Colors.colPrimary
     property color trackColor: Colors.colSecondaryContainer
     property color handleColor: Colors.m3.m3onSecondaryContainer
@@ -32,7 +31,7 @@ Slider {
     property real limitedHandleRangeWidth: (root.availableWidth - handleWidth - root.handleLimit * 2)
     property real fixedTrackWidth: root.availableWidth - (5 * scale) - root.handleLimit * 2
     property string tooltipContent: `${Math.round(value * 100)}%`
-    
+
     property real wheelStepSize: 0.05
     property bool showBackgroundDot: true
     Layout.fillWidth: true
@@ -55,7 +54,7 @@ Slider {
             return mouse.accepted = false;
         }
         cursorShape: root.pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        
+
         onWheel: wheel => {
             var delta = wheel.angleDelta.y / 120;
             var newValue = root.value + (delta * root.step);
@@ -78,7 +77,6 @@ Slider {
         anchors.verticalCenter: parent.verticalCenter
         implicitHeight: trackHeight
 
-        
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
@@ -91,7 +89,6 @@ Slider {
             bottomRightRadius: root.unsharpenRadius
         }
 
-        
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
@@ -104,7 +101,6 @@ Slider {
             bottomRightRadius: root.trackRadius
         }
 
-        
         Repeater {
             model: Math.floor((root.to - root.from) / root.step) + 1
 
@@ -123,7 +119,6 @@ Slider {
             }
         }
 
-        
         Rectangle {
             visible: root.showBackgroundDot
             anchors.verticalCenter: parent.verticalCenter

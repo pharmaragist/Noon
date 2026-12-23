@@ -26,7 +26,7 @@ StyledRect {
     color: active ? colBackground : "transparent"
     radius: Rounding.large
     clip: true
-    bouncy: false
+    // bouncy: false
     Layout.fillHeight: !vertical
     Layout.fillWidth: vertical
     Layout.topMargin: if (!vertical)

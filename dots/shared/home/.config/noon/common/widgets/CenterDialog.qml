@@ -59,7 +59,9 @@ Item {
                 Layout.fillWidth: true
                 Layout.maximumHeight: 40
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
 
                 Repeater {
                     model: root.buttonData

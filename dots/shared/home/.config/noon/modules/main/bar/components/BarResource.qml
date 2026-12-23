@@ -7,7 +7,6 @@ import qs.common.widgets
 ColumnLayout {
     id: resourcesContainer
 
-    
     required property double batteryPercentage
     required property double cpuPercentage
     required property double memoryPercentage
@@ -15,7 +14,6 @@ ColumnLayout {
 
     spacing: 6
 
-    
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -23,7 +21,7 @@ ColumnLayout {
         Symbol {
             Layout.alignment: Qt.AlignVCenter
             fill: 1
-            text: "battery_full" 
+            text: "battery_full"
             iconSize: Fonts.sizes.normal
             color: Colors.m3.m3onSecondaryContainer
         }
@@ -60,7 +58,6 @@ ColumnLayout {
         }
     }
 
-    
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -68,7 +65,7 @@ ColumnLayout {
         Symbol {
             Layout.alignment: Qt.AlignVCenter
             fill: 1
-            text: "memory" 
+            text: "memory"
             iconSize: Fonts.sizes.normal
             color: Colors.m3.m3onSecondaryContainer
         }
@@ -105,7 +102,6 @@ ColumnLayout {
         }
     }
 
-    
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -113,7 +109,7 @@ ColumnLayout {
         Symbol {
             Layout.alignment: Qt.AlignVCenter
             fill: 1
-            text: "database" 
+            text: "database"
             iconSize: Fonts.sizes.normal
             color: Colors.m3.m3onSecondaryContainer
         }
@@ -150,7 +146,6 @@ ColumnLayout {
         }
     }
 
-    
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -158,7 +153,7 @@ ColumnLayout {
         Symbol {
             Layout.alignment: Qt.AlignVCenter
             fill: 1
-            text: "swap_horiz" 
+            text: "swap_horiz"
             iconSize: Fonts.sizes.normal
             color: Colors.m3.m3onSecondaryContainer
         }

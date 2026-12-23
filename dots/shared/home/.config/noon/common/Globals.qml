@@ -21,14 +21,7 @@ Singleton {
 
     readonly property QtObject common: QtObject {
         readonly property QtObject toasts: QtObject {
-            property var data: [
-                {
-                    id: 0,
-                    content: "new toast",
-                    status: "error",
-                    title: "Quickshell"
-                }
-            ]
+            property var data: []
         }
         readonly property QtObject states: QtObject {
             property var panelData: ({})
@@ -114,7 +107,6 @@ Singleton {
 
     Connections {
         target: Quickshell
-
         function onReloadFailed(error) {
             let lines = error.split('\n');
             let lastLine = lines[lines.length - 1];

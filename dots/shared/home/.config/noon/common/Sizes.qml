@@ -13,25 +13,6 @@ Singleton {
     readonly property real frameScale: Mem.options.appearance?.frameScale ?? 0.5
     readonly property int elevationMargin: frameThickness + Padding.huge
     readonly property size clipboardSize: Qt.size(320, 490)
-    readonly property size gameLauncherItemSize: Qt.size(225, 360)
-
-    readonly property QtObject editor: QtObject {
-        property size statusIsland: Qt.size(120, 40)
-    }
-
-    readonly property QtObject mediaPlayer: QtObject {
-        property real sidebarWidth: 300
-        property real sidebarWidthCollapsed: 82
-        property real overlaySize: 145
-        property size controlsSize: Qt.size(600, 80)
-    }
-
-    readonly property QtObject osd: QtObject {
-        readonly property size bottomPill: Qt.size(224, 68)
-        readonly property size centerIsland: Qt.size(145, 145)
-        readonly property size sideBay: Qt.size(48, 200)
-        readonly property size windows_10: Qt.size(85, 240)
-    }
 
     readonly property QtObject sidebar: QtObject {
         readonly property real bar: 70

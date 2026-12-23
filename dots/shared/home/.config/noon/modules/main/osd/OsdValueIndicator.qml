@@ -26,8 +26,8 @@ BlobPanel {
             },
             BottomPill: {
                 side: "bottom",
-                length: Sizes.osd.bottomPill.width,
-                depth: Sizes.osd.bottomPill.height,
+                length: 224,
+                depth: 68,
                 comp: bottomPillComp
             }
         })
@@ -63,7 +63,7 @@ BlobPanel {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                bouncy: true
+
                 height: Math.max(0, Math.min(1, root.value) * parent.height - 1)
                 color: Colors.colOnLayer0
                 radius: Rounding.tiny

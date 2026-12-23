@@ -12,14 +12,14 @@ Item {
     property real value: 0
     property color colSecondary: colors.colSecondaryContainer
     property color colPrimary: colors.colPrimary
-    property real gapDistance: 4 
+    property real gapDistance: 4
     property bool fill: true
     property int fillOverflow: 2
     property bool enableAnimation: true
     property int animationDuration: 800
     property var easingType: Easing.OutCubic
     property bool accountForLightBleeding: true
-    property bool showText: false 
+    property bool showText: false
     property string text: Math.round(root.value * 100)
     default property Item textMask: Item {
         width: implicitSize
@@ -28,7 +28,9 @@ Item {
             visible: showText
             anchors.centerIn: parent
             text: root.text
-            font: Fonts.request("main", 12, { "weight": Font.Medium })
+            font: Fonts.request("main", 12, {
+                "weight": Font.Medium
+            })
         }
     }
 

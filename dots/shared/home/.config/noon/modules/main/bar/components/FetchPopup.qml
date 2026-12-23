@@ -39,7 +39,7 @@ StyledPopup {
         implicitHeight: tileContent.implicitHeight + Padding.normal * 2
         radius: Rounding.small
         color: Colors.colLayer2
-        bouncy: false
+        // bouncy: false
 
         ColumnLayout {
             id: tileContent
@@ -83,7 +83,7 @@ StyledPopup {
         radius: Rounding.large
         color: Colors.colLayer1
         enableBorders: true
-        bouncy: false
+        // bouncy: false
 
         ColumnLayout {
             id: content
@@ -103,7 +103,7 @@ StyledPopup {
                     implicitHeight: 72
                     radius: Rounding.normal
                     color: Colors.colPrimaryContainer
-                    bouncy: false
+                    // bouncy: false
 
                     StyledImage {
                         id: logo

@@ -19,19 +19,21 @@ StyledTextField {
     readonly property var shapes: ["PuffyDiamond", "Cookie7Sided", "Clover4Leaf", "Gem", "Slanted", "PixelTriangle", "Cookie9Sided", "Oval", "Heart", "SoftBurst", "Cookie12Sided", "Arch", "Pill", "Sunny", "Ghostish", "Clover8Leaf", "Square", "Cookie4Sided", "Pentagon", "SoftBoom", "Triangle", "Boom", "Flower", "Diamond", "Puffy", "PixelCircle", "ClamShell", "VerySunny", "Bun", "Cookie6Sided", "SemiCircle", "Arrow", "Fan", "Burst"]
 
     function clear() {
-        text = ""
+        text = "";
     }
 
     function shake() {
-        shakeAnim.restart()
+        shakeAnim.restart();
     }
 
     function syncShapes() {
-        const target = text.length
+        const target = text.length;
         while (shapeModel.count > target)
-            shapeModel.remove(shapeModel.count - 1)
+            shapeModel.remove(shapeModel.count - 1);
         while (shapeModel.count < target)
-            shapeModel.append({ pop: shapeModel.count === target - 1 })
+            shapeModel.append({
+                pop: shapeModel.count === target - 1
+            });
     }
 
     objectName: "passwordInput"
@@ -54,7 +56,7 @@ StyledTextField {
     Keys.onEscapePressed: focus = false
     Keys.onPressed: event => {
         if (event.matches(StandardKey.Copy) || event.matches(StandardKey.Cut))
-            event.accepted = true
+            event.accepted = true;
     }
 
     background: StyledRect {
@@ -103,7 +105,7 @@ StyledTextField {
 
                     Component.onCompleted: {
                         if (pop)
-                            popAnim.start()
+                            popAnim.start();
                     }
 
                     SequentialAnimation {
@@ -130,10 +132,35 @@ StyledTextField {
 
     SequentialAnimation {
         id: shakeAnim
-        NumberAnimation { target: root; property: "shakeX"; to: -12; duration: 50 }
-        NumberAnimation { target: root; property: "shakeX"; to: 12; duration: 70 }
-        NumberAnimation { target: root; property: "shakeX"; to: -8; duration: 60 }
-        NumberAnimation { target: root; property: "shakeX"; to: 8; duration: 60 }
-        NumberAnimation { target: root; property: "shakeX"; to: 0; duration: 50 }
+        NumberAnimation {
+            target: root
+            property: "shakeX"
+            to: -12
+            duration: 50
+        }
+        NumberAnimation {
+            target: root
+            property: "shakeX"
+            to: 12
+            duration: 70
+        }
+        NumberAnimation {
+            target: root
+            property: "shakeX"
+            to: -8
+            duration: 60
+        }
+        NumberAnimation {
+            target: root
+            property: "shakeX"
+            to: 8
+            duration: 60
+        }
+        NumberAnimation {
+            target: root
+            property: "shakeX"
+            to: 0
+            duration: 50
+        }
     }
 }

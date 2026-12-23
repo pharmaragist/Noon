@@ -18,7 +18,6 @@ StyledRect {
     property bool listMode: false
     property int margins: listMode ? Padding.small : Padding.large
     readonly property real fontScale: listMode ? 1 : 0.9
-    bouncy: false
 
     clip: true
     color: "transparent"

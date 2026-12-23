@@ -14,7 +14,6 @@ LayerRect {
     radius: Rounding.veryhuge
     clip: false
 
-    
     NotificationListView {
         id: listview
         hint: true

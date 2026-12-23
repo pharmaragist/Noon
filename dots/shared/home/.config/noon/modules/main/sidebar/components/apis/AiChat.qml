@@ -79,22 +79,7 @@ SidebarItemContainer {
             description: qsTr("Send LaTeX test messages"),
             execute: () => {
                 Harness.clearMessages();
-                const tests = [
-                    "Inline: $$E = mc^2$$",
-                    "Quadratic: $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$",
-                    "Integral: $$\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)$$",
-                    "Matrix: $$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$",
-                    "Summation: $$\\sum_{k=1}^{n} \\frac{1}{k} \\approx \\ln(n) + \\gamma$$",
-                    "Greek: $$\\alpha \\beta \\gamma \\delta \\epsilon \\theta \\pi \\sigma \\omega \\phi \\psi \\mu$$",
-                    "Limit: $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$",
-                    "Trig: $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$",
-                    "Nested fraction: $$\\frac{1 + \\frac{1}{x}}{1 - \\frac{1}{x}}$$",
-                    "Piecewise: $$f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$",
-                    "Decorations: $$\\hat{a} \\; \\bar{b} \\; \\vec{c} \\; \\dot{d} \\; \\ddot{e}$$",
-                    "Binomial: $$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$$",
-                    "Text in math: $$\\text{area} = \\pi r^2 \\quad \\text{for } r \\ge 0$$",
-                    "Set builder: $$\\{ x \\in \\mathbb{R} \\mid |x| < 1 \\}$$"
-                ];
+                const tests = ["Inline: $$E = mc^2$$", "Quadratic: $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$", "Integral: $$\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)$$", "Matrix: $$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$", "Summation: $$\\sum_{k=1}^{n} \\frac{1}{k} \\approx \\ln(n) + \\gamma$$", "Greek: $$\\alpha \\beta \\gamma \\delta \\epsilon \\theta \\pi \\sigma \\omega \\phi \\psi \\mu$$", "Limit: $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$", "Trig: $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$", "Nested fraction: $$\\frac{1 + \\frac{1}{x}}{1 - \\frac{1}{x}}$$", "Piecewise: $$f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$", "Decorations: $$\\hat{a} \\; \\bar{b} \\; \\vec{c} \\; \\dot{d} \\; \\ddot{e}$$", "Binomial: $$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$$", "Text in math: $$\\text{area} = \\pi r^2 \\quad \\text{for } r \\ge 0$$", "Set builder: $$\\{ x \\in \\mathbb{R} \\mid |x| < 1 \\}$$"];
                 tests.forEach(t => Harness.addMessage(t, "ai"));
             }
         }
@@ -103,9 +88,7 @@ SidebarItemContainer {
     function sendText(text) {
         const trimmed = text.trim();
         const paths = Harness._pendingAnnotations.map(u => u.replace(/^file:\/\//, ""));
-        const payload = paths.length > 0
-            ? (trimmed.length > 0 ? trimmed + "\n\nAttachments:\n" + paths.join("\n") : paths.join("\n"))
-            : text;
+        const payload = paths.length > 0 ? (trimmed.length > 0 ? trimmed + "\n\nAttachments:\n" + paths.join("\n") : paths.join("\n")) : text;
 
         utils.sendText(payload);
         Harness.clearAnnotations();
@@ -121,8 +104,7 @@ SidebarItemContainer {
                 utils.handleInputKeyPress(event);
                 return;
             }
-            if (messageInputField.text.trim().length > 0 || Harness._pendingAnnotations.length > 0
-                    || Harness._pendingAttachments.length > 0) {
+            if (messageInputField.text.trim().length > 0 || Harness._pendingAnnotations.length > 0 || Harness._pendingAttachments.length > 0) {
                 const text = messageInputField.text;
                 messageInputField.clear();
                 root.sendText(text);
@@ -194,9 +176,7 @@ SidebarItemContainer {
         DescriptionBox {
             text: utils.suggestionList[suggestions.selectedIndex]?.description ?? ""
             showArrows: utils.suggestionList.length > 1
-            pageText: utils.suggestionList.length > suggestions.pageSize
-                ? `${suggestions.pageOffset + 1}-${Math.min(suggestions.pageOffset + suggestions.pageSize, utils.suggestionList.length)}/${utils.suggestionList.length}`
-                : ""
+            pageText: utils.suggestionList.length > suggestions.pageSize ? `${suggestions.pageOffset + 1}-${Math.min(suggestions.pageOffset + suggestions.pageSize, utils.suggestionList.length)}/${utils.suggestionList.length}` : ""
         }
 
         LayerRect {
@@ -204,8 +184,7 @@ SidebarItemContainer {
             colBackground: dropArea.containsDrag ? Colors.colLayer3Active : messageInputField.focus ? Colors.colLayer3 : Colors.colLayer2
             Layout.fillWidth: true
             radius: Rounding.huge
-            implicitHeight: Math.max((Harness.pendingElicitation
-                ? elicitComposer.implicitHeight : inputAreaCol.implicitHeight) + Padding.huge, 45)
+            implicitHeight: Math.max((Harness.pendingElicitation ? elicitComposer.implicitHeight : inputAreaCol.implicitHeight) + Padding.huge, 45)
             clip: true
 
             ColumnLayout {
@@ -286,7 +265,7 @@ SidebarItemContainer {
                     opacity: hasAttachments ? 1 : 0
                     visible: implicitHeight > 0
                     clip: true
-                    bouncy: false
+                    // bouncy: false
 
                     ScrollEdgeFade {
                         target: annotationsList
@@ -460,7 +439,7 @@ SidebarItemContainer {
                     opacity: hasPaths ? 1 : 0
                     visible: implicitHeight > 0
                     clip: true
-                    bouncy: false
+                    // bouncy: false
 
                     ListView {
                         anchors.fill: parent
@@ -472,8 +451,7 @@ SidebarItemContainer {
                         delegate: StyledRect {
                             id: attachmentChip
                             required property var modelData
-                            readonly property string fileName: FileUtils.fileNameForPath(
-                                String(modelData ?? ""))
+                            readonly property string fileName: FileUtils.fileNameForPath(String(modelData ?? ""))
                             implicitHeight: 30
                             implicitWidth: Math.min(attachmentName.implicitWidth + 76, 260)
                             radius: Rounding.normal
@@ -568,9 +546,7 @@ SidebarItemContainer {
                         id: sendButton
                         implicitHeight: 50
                         implicitWidth: 50
-                        readonly property bool hasContent: messageInputField.text.length > 0
-                            || Harness._pendingAnnotations.length > 0
-                            || Harness._pendingAttachments.length > 0
+                        readonly property bool hasContent: messageInputField.text.length > 0 || Harness._pendingAnnotations.length > 0 || Harness._pendingAttachments.length > 0
                         readonly property bool toggled: Harness.isResponding || hasContent
 
                         SequentialAnimation {

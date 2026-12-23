@@ -18,8 +18,6 @@ StyledText {
         hintingPreference: Font.PreferNoHinting
         family: Fonts.family.emoji
         pixelSize: iconSize
-        
-        
     }
 
     Behavior on opacity {

@@ -141,14 +141,6 @@ QtObject {
                     "key": "desktop.clock.enabled"
                 },
                 {
-                    "icon": "notifications_active",
-                    "name": "Notifications Position",
-                    "hint": "Where popup notifications appear",
-                    "key": "desktop.popups.notifications",
-                    "type": "combobox",
-                    "values": ["TopCenter", "TopRight", "TopLeft", "BottomCenter", "BottomRight", "bottomLeft", "Disabled"]
-                },
-                {
                     "store": "states",
                     "icon": "font_download",
                     "name": "Clock Weight",

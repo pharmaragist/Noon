@@ -7,7 +7,7 @@ import qs.common.utils
 import "bar"
 import "beam"
 import "lock"
-import "notificationPopup"
+import "notifications"
 import "osd"
 import "sidebar"
 import "desktop"
@@ -74,6 +74,7 @@ Scope {
     }
 
     WidgetLoader {
+        enabled: Mem.buddy.options.enabled
         BuddyOSD {}
     }
 }

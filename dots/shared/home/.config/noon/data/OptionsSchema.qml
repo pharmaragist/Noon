@@ -255,11 +255,6 @@ JsonAdapter {
             property string mode: "col"
         }
 
-
-        property JO popups: JO {
-            property string notifications: "TopRight"
-        }
-
         property JO bg: JO {
             property bool depthMode: false
             property bool enableShaderWallpaper: false

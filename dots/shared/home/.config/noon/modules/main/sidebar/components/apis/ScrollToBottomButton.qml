@@ -29,15 +29,11 @@ RippleButton {
     }
 
     Behavior on opacity {
-        Anim {
-        }
-
+        Anim {}
     }
 
     Behavior on scale {
-        Anim {
-        }
-
+        Anim {}
     }
 
     contentItem: Row {
@@ -60,7 +56,5 @@ RippleButton {
             color: Colors.colOnSecondary
             verticalAlignment: Text.AlignVCenter
         }
-
     }
-
 }

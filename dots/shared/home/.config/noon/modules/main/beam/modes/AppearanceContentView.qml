@@ -42,7 +42,7 @@ ContentViewItem {
                 orientation: ListView.Horizontal
                 spacing: Padding.large
                 model: ScriptModel {
-                    values:  ThemeService.palettes
+                    values: ThemeService.palettes
                 }
                 delegate: RippleButton {
                     required property var modelData

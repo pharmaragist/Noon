@@ -269,9 +269,6 @@ SidebarItemContainer {
                 id: widgetRepeater
                 model: root.db
 
-
-
-
                 delegate: StyledLoader {
                     id: loader
                     required property var modelData

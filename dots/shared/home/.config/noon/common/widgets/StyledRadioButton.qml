@@ -17,11 +17,9 @@ RadioButton {
 
     implicitHeight: 40
 
-    PointingHandInteraction {
-    }
+    PointingHandInteraction {}
 
-    indicator: Item {
-    }
+    indicator: Item {}
 
     contentItem: RowLayout {
         Layout.fillWidth: true
@@ -39,7 +37,6 @@ RadioButton {
             border.width: 2
             color: "transparent"
 
-            
             Rectangle {
                 anchors.centerIn: parent
                 width: checked ? 10 : 4
@@ -49,26 +46,18 @@ RadioButton {
                 opacity: checked ? 1 : 0
 
                 Behavior on opacity {
-                    Anim {
-                    }
-
+                    Anim {}
                 }
 
                 Behavior on width {
-                    Anim {
-                    }
-
+                    Anim {}
                 }
 
                 Behavior on height {
-                    Anim {
-                    }
-
+                    Anim {}
                 }
-
             }
 
-            
             Rectangle {
                 anchors.centerIn: parent
                 width: root.hovered ? 40 : 20
@@ -78,25 +67,17 @@ RadioButton {
                 opacity: root.hovered ? 0.1 : 0
 
                 Behavior on opacity {
-                    Anim {
-                    }
-
+                    Anim {}
                 }
 
                 Behavior on width {
-                    Anim {
-                    }
-
+                    Anim {}
                 }
 
                 Behavior on height {
-                    Anim {
-                    }
-
+                    Anim {}
                 }
-
             }
-
         }
 
         StyledText {
@@ -106,7 +87,5 @@ RadioButton {
             wrapMode: Text.Wrap
             color: Colors.m3.m3onSurface
         }
-
     }
-
 }

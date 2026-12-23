@@ -209,7 +209,7 @@ Item {
                 materialIcon: "refresh"
                 implicitSize: 32
                 releaseAction: () => {
-                    DesktopPortal.reload()
+                    DesktopPortal.reload();
                 }
             }
         }

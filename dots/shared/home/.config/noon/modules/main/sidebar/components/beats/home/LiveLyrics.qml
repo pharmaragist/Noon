@@ -11,7 +11,7 @@ Item {
     z: -1
     visible: opacity > 0
     anchors.fill: parent
-    anchors.margins: - Padding.large
+    anchors.margins: -Padding.large
 
     opacity: showContent ? 1 : 0
 
@@ -108,7 +108,6 @@ Item {
             }
         }
     }
-
 
     Item {
         id: viewContainer

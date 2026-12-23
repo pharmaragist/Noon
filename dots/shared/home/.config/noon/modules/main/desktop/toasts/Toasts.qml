@@ -38,7 +38,7 @@ Scope {
                     anchors.fill: parent
                     anchors.margins: Padding.small
                     hint: false
-                    verticalLayoutDirection: root.side === "top" ? ListView.TopToBottom : ListView.BottomToTop
+                    verticalLayoutDirection: root.liveSide === "top" ? ListView.TopToBottom : ListView.BottomToTop
                     reuseItems: false
                     spacing: 0
                     _model: root.model

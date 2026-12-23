@@ -87,7 +87,6 @@ SidebarItemContainer {
         StyledToolTip {
             content: toolTipText
             alternativeVisibleCondition: toolHoverArea.containsMouse
-            bg.bouncy: false
         }
     }
 

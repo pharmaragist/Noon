@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import qs.common
 import qs.common.widgets
@@ -18,6 +17,7 @@ PopupWindow {
 
     readonly property bool active: _open && _shownText.length > 0 && !suppressed
     readonly property var hostWindow: anchorItem ? (anchorItem.QsWindow?.window ?? null) : null
+    readonly property real shadowPad: 12
 
     onTriggerTickChanged: {
         if (!text.length || suppressed)
@@ -43,8 +43,8 @@ PopupWindow {
 
     visible: root.active && root.hostWindow !== null && !root.suppressed
     color: "transparent"
-    implicitWidth: pill.implicitWidth + 32
-    implicitHeight: pill.implicitHeight + 32
+    implicitWidth: Math.max(1, bubble.implicitWidth + root.shadowPad * 2)
+    implicitHeight: Math.max(1, bubble.implicitHeight + root.shadowPad * 2)
     anchor.item: root.anchorItem
     anchor.edges: ({
             left: Edges.Right,
@@ -53,15 +53,14 @@ PopupWindow {
         })[side] ?? Edges.Top
     anchor.gravity: anchor.edges
 
-    Rectangle {
-        id: pill
+    ChatBubble {
+        id: bubble
         anchors.centerIn: parent
-        radius: 999
-        color: Colors.colLayer2
-        implicitWidth: label.contentWidth + 24
-        implicitHeight: label.contentHeight + 14
+        side: root.side
+        text: root._shownText
         opacity: root.active ? 1 : 0
         scale: root.active ? 1 : 0.92
+        color: Colors.colLayer3
 
         transform: Translate {
             x: root.active ? 0 : root.side === "left" ? -6 : root.side === "right" ? 6 : 0
@@ -74,29 +73,11 @@ PopupWindow {
             }
         }
 
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Colors.colShadow
-            shadowBlur: 0.75
-            blurMax: 16
-            shadowVerticalOffset: 3
-            shadowOpacity: 0.28
-        }
-
         Behavior on opacity {
             Anim {}
         }
         Behavior on scale {
             Anim {}
-        }
-
-        StyledText {
-            id: label
-            anchors.centerIn: parent
-            text: root._shownText
-            color: Colors.colOnLayer1
-            font: Fonts.request("main", "small")
         }
     }
 }

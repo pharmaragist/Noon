@@ -1,130 +1,105 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.common
 import qs.common.widgets
 import qs.services
 
 BottomDialog {
     id: root
-    baseHeight: 460
+
+    readonly property bool canSubmit: inputArea.text.trim().length > 0
+
+    baseHeight: 260
+    floating: true
     enableStagedReveal: false
     bottomAreaReveal: true
-    hoverHeight: 300
+    hoverHeight: 50
     color: Colors.colLayer2
+    hint: false
 
-    property var _pendingTaskStatus: TodoService.Status.Todo
-    onShowChanged: show ? inputArea.forceActiveFocus() : null
+    onShowChanged: if (show)
+        inputArea.forceActiveFocus()
+
+    function clampPart(raw, max) {
+        return String(Math.min(Math.max(parseInt(raw), 1), max)).padStart(2, "0");
+    }
+
+    function addTask() {
+        const name = inputArea.text.trim();
+        if (!name)
+            return;
+        TodoService.addTask(name, false, dateInputArea.text || DateTimeService.request("d/M"));
+        Qt.callLater(clear);
+        root.show = false;
+    }
+
+    function clear() {
+        inputArea.text = "";
+        dateInputArea.text = "";
+    }
+
     contentItem: ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Padding.large
-        anchors.rightMargin: Padding.massive
-        anchors.leftMargin: Padding.massive
-        spacing: Padding.normal
+        anchors.margins: Padding.huge
+        spacing: Padding.large
 
-        AccountInfoSection {
-            id: accountSection
-        }
-        PageSeparator {
-            visible: accountSection.visible
+        Keys.onEscapePressed: root.show = false
+
+        PageHeader {
+            title: "New Task"
         }
 
-        StyledText {
-            text: "New Task"
-            font: Fonts.request("title", "subTitle")
-            Layout.topMargin: Padding.massive
-            color: Colors.colOnLayer3
+        MaterialTextField {
+            id: inputArea
+            Layout.fillWidth: true
+            placeholderText: "What needs to get done?"
+            Keys.onReturnPressed: root.addTask()
         }
 
         RLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            StyledText {
-                Layout.preferredWidth: 100
-                color: Colors.colOnLayer3
-                text: "Name: "
-            }
-            MaterialTextField {
-                id: inputArea
-                placeholderText: "Task Name"
-                Layout.fillWidth: true
-                Keys.onReturnPressed: addTask()
-            }
-        }
+            spacing: Padding.large
 
-        RLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            StyledText {
-                Layout.preferredWidth: 100
-                color: Colors.colOnLayer3
-                text: "Due: "
+            Symbol {
+                icon: "event"
+                iconSize: 24
+                color: Colors.colSubtext
             }
+
             MaterialTextField {
                 id: dateInputArea
-                Layout.fillWidth: true
+                Layout.preferredWidth: 110
                 placeholderText: "DD/MM"
                 maximumLength: 5
-                Keys.onReturnPressed: addTask()
+                Keys.onReturnPressed: root.addTask()
 
                 onTextEdited: {
-                    var d = text.replace(/\D/g, "").slice(0, 4);
+                    let d = text.replace(/\D/g, "").slice(0, 4);
                     if (d.length >= 2)
-                        d = String(Math.min(Math.max(parseInt(d.slice(0, 2)), 1), 31)).padStart(2, "0") + d.slice(2);
+                        d = root.clampPart(d.slice(0, 2), 31) + d.slice(2);
                     if (d.length >= 4)
-                        d = d.slice(0, 2) + String(Math.min(Math.max(parseInt(d.slice(2, 4)), 1), 12)).padStart(2, "0");
+                        d = d.slice(0, 2) + root.clampPart(d.slice(2, 4), 12);
                     text = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d;
                 }
             }
-        }
 
-        RLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 50
-            StyledText {
-                text: "Progress: "
-                color: Colors.colOnLayer3
-                Layout.fillWidth: true
-            }
-            StyledComboBox {
-                implicitHeight: 45
-                currentIndex: 0
-                model: ["Todo", "InProgress", "FinalTouches"]
-                onActivated: index => {
-                    if (inputArea.text.length > 0)
-                        root._pendingTaskStatus = TodoService.Status[model[index]];
-                }
-            }
-        }
+            Spacer {}
 
-        Spacer {}
-
-        RLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 50
-            Item {
-                Layout.fillWidth: true
-            }
             DialogButton {
                 buttonText: "Cancel"
                 onClicked: root.show = false
             }
+
             DialogButton {
-                buttonText: "OK"
-                onClicked: addTask()
+                buttonText: "Add Task"
+                enabled: root.canSubmit
+                opacity: root.canSubmit ? 1 : 0.45
+                onClicked: root.addTask()
+
+                Behavior on opacity {
+                    Anim {}
+                }
             }
         }
-    }
-    function addTask() {
-        if (inputArea.text.length > 0) {
-            TodoService.addTask(inputArea.text, root?._pendingTaskStatus, dateInputArea?.text || DateTimeService.request("d/M"));
-            Qt.callLater(clear);
-            root.show = false;
-        }
-    }
-    function clear() {
-        root._pendingTaskStatus = TodoService.Status.Todo;
-        inputArea.text = "";
-        dateInputArea.text = "";
     }
 }

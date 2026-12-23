@@ -8,7 +8,6 @@ import "../"
 import "../home"
 import "../home/noon"
 
-
 SidebarItemContainer {
     id: root
 

@@ -14,7 +14,8 @@ Item {
 
     readonly property bool anyPending: {
         for (let i = 0; i < tools.length; i++) {
-            if (tools[i]?.status === "pending") return true;
+            if (tools[i]?.status === "pending")
+                return true;
         }
         return false;
     }
@@ -25,9 +26,7 @@ Item {
             const name = TextUtils.capitalizeFirstLetter(tools[i]?.tool ?? "tool");
             counts[name] = (counts[name] ?? 0) + 1;
         }
-        return Object.entries(counts)
-        .map(([name, count]) => count > 1 ? `${name} (${count})` : name)
-        .join(", ");
+        return Object.entries(counts).map(([name, count]) => count > 1 ? `${name} (${count})` : name).join(", ");
     }
 
     Layout.fillWidth: true
@@ -68,7 +67,9 @@ Item {
                             width: 24
                             height: 24
                             rotation: root.expanded ? 0 : 180
-                            Behavior on rotation { Anim {} }
+                            Behavior on rotation {
+                                Anim {}
+                            }
 
                             Symbol {
                                 anchors.centerIn: parent

@@ -39,7 +39,7 @@ ContentViewItem {
                 }
 
                 StyledRect {
-                    bouncy: true
+
                     anchors.centerIn: parent
                     radius: Rounding.large
                     implicitSize: list?.currentItem?.implicitSize ?? 0

@@ -34,7 +34,6 @@ BarGroup {
                 opacity: isActive ? 1.0 : (isOccupied ? 0.6 : 0.2)
                 color: isActive ? Colors.colOnSurface : Colors.colOnSurfaceLowEmphasis
                 transformOrigin: root.vertical ? Item.Top : Item.Left
-                bouncy: true
 
                 function getSize(height) {
                     const inActiveSize = root.barSize / 4;

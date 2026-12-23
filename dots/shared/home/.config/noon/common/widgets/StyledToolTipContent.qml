@@ -36,29 +36,23 @@ Item {
 
             anchors.centerIn: parent
             text: root.text
-            font: Fonts.request("main", Fonts.sizes.verysmall ?? 14, { "hintingPreference": Font.PreferNoHinting }) 
+            font: Fonts.request("main", Fonts.sizes.verysmall ?? 14, {
+                "hintingPreference": Font.PreferNoHinting
+            })
             color: Colors.colOnTooltip ?? "#FFFFFF"
             wrapMode: Text.Wrap
         }
 
         Behavior on implicitWidth {
-            Anim {
-            }
-
+            Anim {}
         }
 
         Behavior on implicitHeight {
-            Anim {
-            }
-
+            Anim {}
         }
 
         Behavior on opacity {
-            Anim {
-            }
-
+            Anim {}
         }
-
     }
-
 }

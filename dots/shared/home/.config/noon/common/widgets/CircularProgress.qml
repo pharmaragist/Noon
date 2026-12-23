@@ -1,11 +1,6 @@
-
-
 import QtQuick
 import QtQuick.Shapes
 import qs.common
-
-
-
 
 Item {
     id: root
@@ -52,7 +47,6 @@ Item {
         layer.smooth: true
         preferredRendererType: Shape.CurveRenderer
 
-
         ShapePath {
             id: secondaryPath
 
@@ -70,7 +64,6 @@ Item {
                 sweepAngle: root.degree === 0 ? 360 : 360 - root.degree - 2 * root.gapAngle
             }
         }
-
 
         ShapePath {
             id: primaryPath
