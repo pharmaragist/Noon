@@ -25,6 +25,5 @@ LazyLoader {
         onTriggered: reload()
     }
 
-    component: this.data
     activeAsync: enabled && Mem.ready
 }

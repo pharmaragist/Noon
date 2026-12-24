@@ -21,6 +21,7 @@ StyledPanel {
     visible: true
     _layer: "Top"
     fill: true
+    exclusionMode: ExclusionMode.Ignore
     keyboardFocus: false
     WlrLayershell.keyboardFocus: layer.hasFocusable ? WlrKeyboardFocus.Exclusive : (layer.hasOpenBlob ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
@@ -67,7 +68,7 @@ StyledPanel {
                 top: base,
                 bottom: base
             };
-            m[BarData.position] = base / 2;
+            m[BarData.position] = (BarData.currentInfo?.appearance?.size ?? 0) + base / 2;
             return m;
         }
 

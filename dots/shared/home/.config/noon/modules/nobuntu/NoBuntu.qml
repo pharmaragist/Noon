@@ -13,25 +13,25 @@ import "db"
 
 Scope {
     WidgetLoader {
-        GBar {}
+        source: Qt.resolvedUrl("bar/GBar.qml")
     }
     WidgetLoader {
-        GDock {}
+        source: Qt.resolvedUrl("dock/GDock.qml")
     }
     WidgetLoader {
-        Sidebar {}
+        source: Qt.resolvedUrl("../main/sidebar/Sidebar.qml")
     }
     WidgetLoader {
         enabled: Mem.options.osd.enabled
-        OSDs {}
+        source: Qt.resolvedUrl("../main/osd/OSDs.qml")
     }
     WidgetLoader {
         enabled: Globals.nobuntu.db.show
-        DB {}
+        source: Qt.resolvedUrl("db/DB.qml")
     }
     WidgetLoader {
         enabled: Globals.nobuntu.notifs.show
-        GNotifs {}
+        source: Qt.resolvedUrl("notifs/GNotifs.qml")
     }
     GIPC {}
 }

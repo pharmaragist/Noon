@@ -1,20 +1,18 @@
 import QtQuick
-
-import "bg"
-
 import qs.common
 import qs.services
 import qs.common.utils
+
+import "bg"
 
 Scope {
     id: root
 
     WidgetLoader {
-        Bg {}
+        source: Qt.resolvedUrl("bg/Bg.qml")
     }
     WidgetLoader {
         enabled: ScreenShotService.isSelecting
-        WShotOverlay {}
+        source: Qt.resolvedUrl("WShotOverlay.qml")
     }
-
 }

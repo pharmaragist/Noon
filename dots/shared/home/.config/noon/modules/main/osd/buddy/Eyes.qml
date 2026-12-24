@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
+import "."
 import qs.common
 import qs.common.widgets
 import qs.services

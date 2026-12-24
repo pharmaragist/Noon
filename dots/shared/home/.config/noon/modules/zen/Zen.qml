@@ -9,6 +9,6 @@ import "bar"
 Scope {
     id: root
     WidgetLoader {
-        ZBar {}
+        source: Qt.resolvedUrl("bar/ZBar.qml")
     }
 }

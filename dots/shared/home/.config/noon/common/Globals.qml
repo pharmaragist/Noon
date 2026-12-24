@@ -62,13 +62,6 @@ Singleton {
         }
     }
 
-    readonly property QtObject xp: QtObject {
-        property bool locked: false
-        property bool showRun: false
-        property bool showStartMenu: false
-        property bool showControlPanel: false
-    }
-
     readonly property QtObject nobuntu: QtObject {
         property QtObject db: QtObject {
             property bool show: false

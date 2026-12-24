@@ -24,57 +24,57 @@ Scope {
 
     WidgetLoader {
         enabled: root.unlocked
-        NIPC {}
+        source: Qt.resolvedUrl("NIPC.qml")
     }
 
     WidgetLoader {
         enabled: root.unlocked
-        Desktop {}
+        source: Qt.resolvedUrl("desktop/Desktop.qml")
     }
 
     WidgetLoader {
         enabled: root.unlocked
-        Sidebar {}
+        source: Qt.resolvedUrl("sidebar/Sidebar.qml")
     }
 
     WidgetLoader {
         enabled: root.unlocked
-        Bar {}
+        source: Qt.resolvedUrl("bar/Bar.qml")
     }
 
     WidgetLoader {
         enabled: root.active && !Mem.options.sidebar.content.history && (Globals.main?.clipboard?.mode?.length ?? 0) > 0
-        ClipboardPanel {}
+        source: Qt.resolvedUrl("clipboard/ClipboardPanel.qml")
     }
 
     WidgetLoader {
         enabled: root.active
         reloadOn: Mem.options.beam.behavior.topMode
-        Beam {}
+        source: Qt.resolvedUrl("beam/Beam.qml")
     }
 
     WidgetLoader {
         enabled: root.active && root.notifsAllowed
-        NotificationPopup {}
+        source: Qt.resolvedUrl("notifications/NotificationPopup.qml")
     }
 
     WidgetLoader {
         enabled: root.locked
-        Lock {}
+        source: Qt.resolvedUrl("lock/Lock.qml")
     }
 
     WidgetLoader {
         enabled: root.osdActive
-        VolumeOSD {}
+        source: Qt.resolvedUrl("osd/VolumeOSD.qml")
     }
 
     WidgetLoader {
         enabled: root.osdActive
-        BrightnessOSD {}
+        source: Qt.resolvedUrl("osd/BrightnessOSD.qml")
     }
 
     WidgetLoader {
         enabled: Mem.buddy.options.enabled
-        BuddyOSD {}
+        source: Qt.resolvedUrl("osd/BuddyOSD.qml")
     }
 }

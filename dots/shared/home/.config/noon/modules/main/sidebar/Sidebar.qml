@@ -40,6 +40,7 @@ Scope {
                 const saved = expanded ? 0 : (Mem.states.sidebar?._sizes?.[selectedCategory] ?? 0);
                 return bound((resizing ? dragDepth : 0) || saved || fallback, Sizes.sidebar.minimum, maxDepth);
             }
+            readonly property int reservedDepth: (pinned && show && !immersed) ? sidebarDepth : 0
             readonly property int sidebarLength: {
                 const saved = Mem.states.sidebar?.appearance?.height ?? 0;
                 return bound((resizing ? dragLength : 0) || saved || defaultLength, minLength, maxLength);
@@ -137,6 +138,12 @@ Scope {
                     saveLength(undefined);
             }
             onDismissed: hide()
+            onReservedDepthChanged: Exclusions.reserve(liveSide, reservedDepth)
+            onLiveSideChanged: {
+                Exclusions.reserve("left", liveSide === "left" ? reservedDepth : 0);
+                Exclusions.reserve("right", liveSide === "right" ? reservedDepth : 0);
+            }
+            Component.onDestruction: Exclusions.reserve(liveSide, 0)
             onPinnedChanged: if (Mem.options.sidebar.behavior.rememberPinned)
                 remember("_pinned", pinned)
             onExpandedChanged: if (Mem.options.sidebar.behavior.rememberExpanded)

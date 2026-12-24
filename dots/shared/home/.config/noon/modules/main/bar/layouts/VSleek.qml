@@ -1,53 +1,28 @@
 import QtQuick
 import qs.services
-import qs.data
 import qs.common
-import qs.common.widgets
 import "./../components"
 
-StyledPanel {
+DynamicBarBg {
     id: root
 
-    readonly property bool isRight: BarData.position === "right"
+    property var barRoot: null
 
-    layerName: "blurred_layer"
-    _layer: "Top"
-
-    implicitWidth: 25
-    exclusiveZone: 25
-    fill: true
-    anchors.left: !isRight
-    anchors.right: isRight
-
-    mask: Region {
-        item: bg
+    color: {
+        if (!BatteryService.available || BatteryService.isCharging)
+            return Colors.colLayer0;
+        if (BatteryService.isCritical)
+            return Colors.colError;
+        if (BatteryService.isLow)
+            return Colors.colOnError;
+        return Colors.colLayer0;
     }
 
-    blur: BlurRegion {
-        item: bg
-    }
-
-    DynamicBarBg {
-        id: bg
-        anchors.fill: parent
-        color: {
-            if (!BatteryService.available)
-                return Colors.colLayer0;
-            else if (BatteryService.isLow && !BatteryService.isCharging)
-                return Colors.colOnError;
-            else if (BatteryService.isCritical && !BatteryService.isCharging)
-                return Colors.colError;
-            else
-                return Colors.colLayer0;
-        }
-
-        PillWs {
-            id: ws
-            barSize: root.implicitWidth
-            vertical: true
-            barRoot: root
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -Padding.massive * 2
-        }
+    PillWs {
+        id: ws
+        barSize: root.barRoot.barSize
+        vertical: true
+        barRoot: root.barRoot
+        anchors.centerIn: parent
     }
 }

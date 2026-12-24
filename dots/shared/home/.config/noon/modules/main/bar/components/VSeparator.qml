@@ -7,7 +7,7 @@ RowLayout {
     id: root
     visible: BarData.currentInfo.appearance.separatorsMode !== "off"
 
-    implicitHeight: bg.implicitHeight
+    implicitHeight: sepRepeater.itemAt(0)?.implicitHeight ?? 4
     Layout.fillWidth: true
 
     Layout.leftMargin: Padding.large
@@ -17,6 +17,7 @@ RowLayout {
     spacing: 2
     state: BarData.currentInfo.appearance.separatorsMode
     Repeater {
+        id: sepRepeater
         model: root.state.endsWith('s') ? 3 : 1
         Rectangle {
             required property var modelData

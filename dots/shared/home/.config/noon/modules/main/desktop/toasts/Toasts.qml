@@ -12,6 +12,7 @@ Scope {
         MobileBlobPanel {
             id: root
 
+            required property var modelData
             targetScreen: modelData
             active: Globals.common.toasts.data.length > 0 || editMode
             persistKey: "toast"

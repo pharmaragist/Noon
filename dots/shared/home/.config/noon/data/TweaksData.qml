@@ -63,7 +63,7 @@ QtObject {
                     "name": "Shell Mode",
                     "type": "combobox",
                     "hint": "Shell Presets Overhaul by Noon",
-                    "values": ["main", "zen", "xp", "nobuntu"],
+                    "values": ["main", "zen", "nobuntu"],
                     "key": "desktop.shell.mode"
                 },
                 {

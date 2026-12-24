@@ -1,6 +1,5 @@
 import QtQuick
 import qs.services
-
 import qs.data
 import qs.common
 import qs.common.utils
@@ -15,21 +14,21 @@ Scope {
 
     WidgetLoader {
         reloadOn: BarData.position
-        Border {}
+        source: Qt.resolvedUrl("border/Border.qml")
     }
 
     WidgetLoader {
         enabled: Mem.options.desktop?.screenCorners !== "Disabled"
-        ScreenCorners {}
+        source: Qt.resolvedUrl("widgets/ScreenCorners.qml")
     }
 
     WidgetLoader {
         enabled: Mem.options.desktop.icons.enabled
-        DesktopIcons {}
+        source: Qt.resolvedUrl("icons/DesktopIcons.qml")
     }
 
     WidgetLoader {
         enabled: Mem.options.desktop.toasts.enabled
-        Toasts {}
+        source: Qt.resolvedUrl("toasts/Toasts.qml")
     }
 }

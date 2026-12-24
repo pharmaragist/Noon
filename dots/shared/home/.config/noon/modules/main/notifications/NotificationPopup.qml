@@ -12,6 +12,7 @@ Scope {
         MobileBlobPanel {
             id: root
 
+            required property var modelData
             targetScreen: modelData
             active: model.length > 0 || editMode
             persistKey: "notifs"

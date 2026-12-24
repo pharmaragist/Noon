@@ -19,7 +19,6 @@ import Quickshell.Widgets
 import qs.common
 import qs.common.utils
 
-import "modules/xp"
 import "modules/zen"
 import "modules/main"
 import "modules/nobuntu"
@@ -33,7 +32,6 @@ ShellRoot {
     readonly property string currentShellPath: shellMap[mode] || "main/Main.qml"
     readonly property var shellMap: {
         "main": "main/Main.qml",
-        "xp": "xp/XP.qml",
         "zen": "zen/Zen.qml",
         "nobuntu": "nobuntu/NoBuntu.qml"
     }

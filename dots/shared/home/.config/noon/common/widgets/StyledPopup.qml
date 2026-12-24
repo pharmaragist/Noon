@@ -33,6 +33,7 @@ BlobPanel {
         if (!c)
             return 0;
         const span = horiz ? panel.width : panel.height;
-        return Math.max(0, Math.min(span - length, (horiz ? c.x : c.y) - length / 2));
+        const offset = horiz ? (Exclusions.table.left ?? 0) : (Exclusions.table.top ?? 0);
+        return Math.max(0, Math.min(span - length, (horiz ? c.x : c.y) + offset - length / 2));
     }
 }

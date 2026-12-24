@@ -306,14 +306,6 @@ QtObject {
         onTriggered: root.close()
     }
 
-    property Connections panelWatch: Connections {
-        target: root.panel
-        function onActiveChanged() {
-            if (root.panel?.active && root.focusReady)
-                root.captureFocus();
-        }
-    }
-
     property Connections panelDataWatch: Connections {
         target: root._G
         function onPanelDataChanged() {
