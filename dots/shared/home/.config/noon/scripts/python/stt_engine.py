@@ -7,6 +7,8 @@ import sys
 import time
 from pathlib import Path
 
+from stt_providers import cmd_status, transcribe_with_failover
+
 RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
 PID_FILE = RUNTIME_DIR / "noon-stt.pid"
 SERVER_PID_FILE = RUNTIME_DIR / "noon-whisper-server.pid"
@@ -16,6 +18,9 @@ DEFAULT_SERVER = str(Path.home() / ".local/bin/whisper-server")
 DEFAULT_MODEL = str(Path.home() / ".local/share/noon/models/ggml-small.en-q5_1.bin")
 DEFAULT_PORT = 8178
 DEFAULT_VK_DEVICE = "0"
+DEFAULT_POLICY = os.environ.get("NOON_STT_POLICY", "external").strip().lower() or "external"
+DEFAULT_PROVIDER = os.environ.get("NOON_STT_PROVIDER", "").strip() or None
+DEFAULT_PROVIDER_MODEL = os.environ.get("NOON_STT_MODEL", "").strip() or None
 
 
 def fail(msg):
@@ -123,28 +128,46 @@ def start_recording(source=None):
     PID_FILE.write_text(str(proc.pid))
 
 
-def transcribe(server_bin, model, lang, port, vk_device, copy=False, type_text=False):
+def transcribe(
+    server_bin,
+    model,
+    lang,
+    port,
+    vk_device,
+    copy=False,
+    type_text=False,
+    policy=DEFAULT_POLICY,
+    provider=DEFAULT_PROVIDER,
+    provider_model=DEFAULT_PROVIDER_MODEL,
+):
     if not WAV_FILE.exists():
         return
     try:
-        ensure_server(server_bin, model, lang, port, vk_device)
-        res = subprocess.run(
-            [
-                "curl", "-sS",
-                "-F", f"file=@{WAV_FILE}",
-                "-F", "response_format=text",
-                "-F", "temperature=0.0",
-                "-F", "no_timestamps=true",
-                "-F", "no_context=true",
-                f"http://127.0.0.1:{port}/inference",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
+        only_providers = [p.strip() for p in provider.split(",") if p.strip()] if provider else None
+        result = transcribe_with_failover(
+            WAV_FILE,
+            lang=lang,
+            policy=policy,
+            model_override=provider_model,
+            only_providers=only_providers,
+            before_local=lambda: ensure_server(server_bin, model, lang, port, vk_device),
+            local_endpoint_override=f"http://127.0.0.1:{port}/inference",
         )
-        if res.returncode != 0:
-            fail(res.stderr.strip() or "curl inference failed")
-        text = res.stdout.strip()
+        for attempt in result.attempts:
+            if attempt.status in ("rate_limited", "failed"):
+                print(
+                    f"[stt_engine] {attempt.provider_id}: {attempt.status} ({attempt.reason})",
+                    file=sys.stderr,
+                    flush=True,
+                )
+        if not result.provider_id:
+            fail("all STT providers failed or were skipped (check `stt_engine.py status`)")
+        print(
+            f"[stt_engine] transcribed via {result.provider_id} ({result.model})",
+            file=sys.stderr,
+            flush=True,
+        )
+        text = result.text.strip()
     finally:
         WAV_FILE.unlink(missing_ok=True)
 
@@ -159,19 +182,35 @@ def transcribe(server_bin, model, lang, port, vk_device, copy=False, type_text=F
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["start", "stop", "toggle", "cancel", "ensure-server", "stop-server"])
+    parser.add_argument(
+        "action",
+        choices=["start", "stop", "toggle", "cancel", "ensure-server", "stop-server", "status"],
+    )
     parser.add_argument("--source", default=None)
     parser.add_argument("--server", default=DEFAULT_SERVER)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--lang", default="en")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--vk-device", default=DEFAULT_VK_DEVICE)
+    parser.add_argument("--policy", choices=["auto", "local", "external"], default=DEFAULT_POLICY)
+    parser.add_argument("--provider", default=DEFAULT_PROVIDER, help="Comma-separated provider IDs to restrict to")
+    parser.add_argument("--provider-model", default=DEFAULT_PROVIDER_MODEL, help="Override model requested from provider")
     parser.add_argument("--copy", action="store_true")
     parser.add_argument("--type", action="store_true")
     args = parser.parse_args()
 
-    if args.action == "ensure-server":
-        ensure_server(args.server, args.model, args.lang, args.port, args.vk_device)
+    if args.action == "status":
+        print(f"Policy: {args.policy} | Provider filter: {args.provider or 'any'} | Model override: {args.provider_model or 'default'}")
+        raise SystemExit(cmd_status(
+            Path(os.environ.get("NOON_STT_CATALOG", str(Path(__file__).resolve().parent / "stt_providers_catalog.json"))),
+            RUNTIME_DIR / "noon-stt-providers-state.json",
+            as_json=False,
+        ))
+    elif args.action == "ensure-server":
+        if args.policy == "external":
+            print("[stt_engine] skipping whisper-server startup (policy=external)", file=sys.stderr, flush=True)
+        else:
+            ensure_server(args.server, args.model, args.lang, args.port, args.vk_device)
     elif args.action == "stop-server":
         stop_pid(SERVER_PID_FILE, signal.SIGTERM)
     elif args.action == "start":
@@ -181,11 +220,33 @@ def main():
         WAV_FILE.unlink(missing_ok=True)
     elif args.action == "stop":
         stop_pid(PID_FILE, signal.SIGINT, wait=1.0)
-        transcribe(args.server, args.model, args.lang, args.port, args.vk_device, args.copy, args.type)
+        transcribe(
+            args.server,
+            args.model,
+            args.lang,
+            args.port,
+            args.vk_device,
+            args.copy,
+            args.type,
+            args.policy,
+            args.provider,
+            args.provider_model,
+        )
     elif args.action == "toggle":
         if read_pid(PID_FILE) is not None:
             stop_pid(PID_FILE, signal.SIGINT, wait=1.0)
-            transcribe(args.server, args.model, args.lang, args.port, args.vk_device, args.copy, args.type)
+            transcribe(
+                args.server,
+                args.model,
+                args.lang,
+                args.port,
+                args.vk_device,
+                args.copy,
+                args.type,
+                args.policy,
+                args.provider,
+                args.provider_model,
+            )
         else:
             start_recording(args.source)
 

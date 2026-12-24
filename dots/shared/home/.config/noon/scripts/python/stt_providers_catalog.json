@@ -1,0 +1,516 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-24",
+  "notes": "Sidecar provider database for stt_providers.py. Edit priorities, models, limits, or add new OpenAI-compatible providers without changing Python code.",
+  "providers": [
+    {
+      "id": "groq",
+      "name": "Groq",
+      "enabled": true,
+      "adapter": "openai_compatible",
+      "models": ["whisper-large-v3-turbo", "whisper-large-v3"],
+      "free_tier_type": "recurring_daily_and_hourly",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "GROQ_API_KEY",
+        "header": "Authorization: Bearer <GROQ_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "https://api.groq.com/openai/v1/audio/transcriptions",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "audio_seconds_per_hour": 1800,
+        "audio_seconds_per_day": 7200,
+        "requests_per_minute": 10,
+        "requests_per_day": 100,
+        "reset_window": "hourly_and_daily",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 300
+      },
+      "recommended_priority": 1,
+      "notes": "Fastest free recurring Whisper endpoint; OpenAI-compatible multipart POST."
+    },
+    {
+      "id": "cloudflare_workers_ai",
+      "name": "Cloudflare Workers AI",
+      "enabled": true,
+      "adapter": "cloudflare_workers_ai",
+      "models": ["@cf/openai/whisper-large-v3-turbo", "@cf/openai/whisper"],
+      "free_tier_type": "recurring_daily",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "CLOUDFLARE_API_TOKEN",
+        "account_id_env_var": "CLOUDFLARE_ACCOUNT_ID",
+        "header": "Authorization: Bearer <CLOUDFLARE_API_TOKEN>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/{MODEL}",
+          "content_type": "application/octet-stream"
+        },
+        "websocket": {
+          "supported": false,
+          "notes": "No direct model WebSocket; requires wrapping in a Cloudflare Worker."
+        }
+      },
+      "limits": {
+        "neurons_per_day": 10000,
+        "approx_audio_minutes_per_day": 214,
+        "reset_window": "daily_00_00_utc",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 2,
+      "notes": "Permanent daily recurring allowance (~46.6 neurons/min for whisper-large-v3-turbo)."
+    },
+    {
+      "id": "google_gemini",
+      "name": "Google Gemini API (AI Studio)",
+      "enabled": true,
+      "adapter": "google_gemini",
+      "models": ["gemini-transcribe-1", "gemini-2.5-flash"],
+      "free_tier_type": "recurring_daily",
+      "credit_card_required": false,
+      "auth": {
+        "type": "api_key_header",
+        "env_var": "GEMINI_API_KEY",
+        "header": "x-goog-api-key: <GEMINI_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": true,
+          "notes": "Supported via Gemini Multimodal Live API (BidiGenerateContent) for real-time audio."
+        }
+      },
+      "limits": {
+        "requests_per_minute": 30,
+        "tokens_per_minute": 100000,
+        "requests_per_day": 300,
+        "reset_window": "daily_midnight_pt",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 300
+      },
+      "recommended_priority": 3,
+      "notes": "Free tier data may be used by Google to improve products. Strong multilingual accuracy."
+    },
+    {
+      "id": "deepgram",
+      "name": "Deepgram",
+      "enabled": true,
+      "adapter": "deepgram",
+      "models": ["nova-3", "nova-2"],
+      "free_tier_type": "one_time_signup_credit",
+      "credit_card_required": false,
+      "auth": {
+        "type": "token_header",
+        "env_var": "DEEPGRAM_API_KEY",
+        "header": "Authorization: Token <DEEPGRAM_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.deepgram.com/v1/listen",
+          "content_type": "audio/wav"
+        },
+        "websocket": {
+          "supported": true,
+          "endpoint": "wss://api.deepgram.com/v1/listen"
+        }
+      },
+      "limits": {
+        "signup_credit_usd": 200,
+        "approx_total_hours": 700,
+        "reset_window": "none_one_time",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 600
+      },
+      "recommended_priority": 4,
+      "notes": "Huge $200 sign-up credit (~$0.26-$0.29/hr on Nova-3); both REST and ultra-low-latency WebSocket."
+    },
+    {
+      "id": "mistral_voxtral",
+      "name": "Mistral AI (Voxtral)",
+      "enabled": true,
+      "adapter": "openai_compatible",
+      "models": ["voxtral-mini-latest"],
+      "free_tier_type": "experimental_free_mode",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "MISTRAL_API_KEY",
+        "header": "Authorization: Bearer <MISTRAL_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "https://api.mistral.ai/v1/audio/transcriptions",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "requests_per_second": 1,
+        "reset_window": "rolling",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 60
+      },
+      "recommended_priority": 5,
+      "notes": "Free mode has strict rate limits (1 RPS) and data may be used for training."
+    },
+    {
+      "id": "siliconflow",
+      "name": "SiliconFlow (SenseVoiceSmall)",
+      "enabled": true,
+      "adapter": "openai_compatible",
+      "models": ["FunAudioLLM/SenseVoiceSmall"],
+      "free_tier_type": "recurring_free_model",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "SILICONFLOW_API_KEY",
+        "header": "Authorization: Bearer <SILICONFLOW_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "https://api.siliconflow.com/v1/audio/transcriptions",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "reset_window": "per_minute_and_daily",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 120
+      },
+      "recommended_priority": 6,
+      "notes": "OpenAI-compatible ultra-low-latency SenseVoiceSmall; free tier with no credit card."
+    },
+    {
+      "id": "nvidia_nim",
+      "name": "NVIDIA NIM (build.nvidia.com)",
+      "enabled": true,
+      "adapter": "openai_compatible",
+      "models": ["nvidia/parakeet-ctc-1.1b-asr"],
+      "free_tier_type": "recurring_rate_limited",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "NVIDIA_API_KEY",
+        "header": "Authorization: Bearer <NVIDIA_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "https://integrate.api.nvidia.com/v1/audio/transcriptions",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "requests_per_minute": 40,
+        "reset_window": "per_minute",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 60
+      },
+      "recommended_priority": 7,
+      "notes": "Rate-limited free developer tier (~40 RPM), no credit card; evaluation/prototyping only."
+    },
+    {
+      "id": "wit_ai",
+      "name": "Meta Wit.ai",
+      "enabled": true,
+      "adapter": "wit_ai",
+      "models": ["wit-dictation"],
+      "free_tier_type": "free_rate_limited",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "WIT_AI_TOKEN",
+        "header": "Authorization: Bearer <WIT_AI_TOKEN>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.wit.ai/dictation",
+          "content_type": "audio/wav"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "requests_per_minute": 60,
+        "reset_window": "per_minute",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 60
+      },
+      "recommended_priority": 8,
+      "notes": "Free forever (even commercial) with ~60 RPM fair-use rate limit; raw WAV POST."
+    },
+    {
+      "id": "fireworks_ai",
+      "name": "Fireworks AI",
+      "enabled": true,
+      "adapter": "openai_compatible",
+      "models": ["whisper-v3-turbo", "whisper-v3"],
+      "free_tier_type": "one_time_signup_credit",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "FIREWORKS_API_KEY",
+        "header": "Authorization: Bearer <FIREWORKS_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "https://audio-turbo.us-virginia-1.direct.fireworks.ai/v1/audio/transcriptions",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": true,
+          "notes": "Supports WebSocket streaming on dedicated streaming audio endpoint."
+        }
+      },
+      "limits": {
+        "signup_credit_usd": 1,
+        "reset_window": "none_one_time",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 600
+      },
+      "recommended_priority": 9,
+      "notes": "OpenAI-compatible fast Whisper; $1 free evaluation credits."
+    },
+    {
+      "id": "ibm_watson_stt",
+      "name": "IBM Watson Speech to Text (Lite)",
+      "enabled": false,
+      "adapter": "async_unimplemented",
+      "models": ["en-US_Multimedia"],
+      "free_tier_type": "recurring_monthly",
+      "credit_card_required": false,
+      "auth": {
+        "type": "basic_api_key",
+        "env_var": "IBM_WATSON_STT_API_KEY"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.us-south.speech-to-text.watson.cloud.ibm.com/v1/recognize",
+          "content_type": "audio/wav"
+        },
+        "websocket": {
+          "supported": true
+        }
+      },
+      "limits": {
+        "audio_minutes_per_month": 500,
+        "reset_window": "monthly",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 13,
+      "notes": "500 free min/month ongoing; Lite instance deleted after 30 days of inactivity."
+    },
+    {
+      "id": "rev_ai",
+      "name": "Rev.ai",
+      "enabled": false,
+      "adapter": "async_unimplemented",
+      "models": ["machine", "low_cost"],
+      "free_tier_type": "one_time_signup_credit",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "REV_AI_TOKEN"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.rev.ai/speechtotext/v1/jobs",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": true,
+          "endpoint": "wss://api.rev.ai/speechtotext/v1/stream"
+        }
+      },
+      "limits": {
+        "approx_total_hours": 5,
+        "reset_window": "none_one_time",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 14,
+      "notes": "Async REST job + live WebSocket; ~5 hrs free evaluation."
+    },
+    {
+      "id": "speechmatics",
+      "name": "Speechmatics",
+      "enabled": false,
+      "adapter": "async_unimplemented",
+      "models": ["enhanced", "standard"],
+      "free_tier_type": "recurring_monthly",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "SPEECHMATICS_API_KEY",
+        "header": "Authorization: Bearer <SPEECHMATICS_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://asr.api.speechmatics.com/v2/jobs",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": true,
+          "endpoint": "wss://eu2.rt.speechmatics.com/v2"
+        }
+      },
+      "limits": {
+        "audio_minutes_per_month": 480,
+        "max_concurrent_streams": 2,
+        "reset_window": "monthly",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 10,
+      "notes": "Async REST job or WebSocket; kept in catalog for future adapter support."
+    },
+    {
+      "id": "assemblyai",
+      "name": "AssemblyAI",
+      "enabled": false,
+      "adapter": "async_unimplemented",
+      "models": ["universal-2", "nano"],
+      "free_tier_type": "one_time_signup_credit",
+      "credit_card_required": false,
+      "auth": {
+        "type": "api_key_header",
+        "env_var": "ASSEMBLYAI_API_KEY",
+        "header": "Authorization: <ASSEMBLYAI_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.assemblyai.com/v2/transcript",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": true,
+          "endpoint": "wss://api.assemblyai.com/v2/realtime/ws"
+        }
+      },
+      "limits": {
+        "signup_credit_usd": 50,
+        "approx_total_hours": 185,
+        "streaming_sessions_per_minute": 5,
+        "reset_window": "none_one_time",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 11,
+      "notes": "Async REST upload+poll or WebSocket; kept in catalog for future adapter support."
+    },
+    {
+      "id": "gladia",
+      "name": "Gladia",
+      "enabled": false,
+      "adapter": "async_unimplemented",
+      "models": ["solaria", "whisper-zero"],
+      "free_tier_type": "one_time_credit_and_sandbox",
+      "credit_card_required": false,
+      "auth": {
+        "type": "api_key_header",
+        "env_var": "GLADIA_API_KEY",
+        "header": "x-gladia-key: <GLADIA_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.gladia.io/v2/pre-recorded",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": true,
+          "endpoint": "wss://api.gladia.io/v2/live"
+        }
+      },
+      "limits": {
+        "signup_credit_eur": 50,
+        "approx_total_hours": 250,
+        "max_concurrent_streams": 1,
+        "reset_window": "none_one_time",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 12,
+      "notes": "Async REST upload+poll or WebSocket; kept in catalog for future adapter support."
+    },
+    {
+      "id": "local_whisper_server",
+      "name": "Local whisper-server (Fallback)",
+      "enabled": true,
+      "adapter": "local_whisper_server",
+      "models": ["ggml-small.en-q5_1.bin"],
+      "free_tier_type": "unlimited_local",
+      "credit_card_required": false,
+      "auth": {
+        "type": "none"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "http://127.0.0.1:8178/inference",
+          "content_type": "multipart/form-data"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "unlimited": true,
+        "default_cooldown_seconds": 15
+      },
+      "recommended_priority": 99,
+      "notes": "Existing local whisper.cpp server in stt_engine.py; ideal final fallback."
+    }
+  ]
+}

@@ -3,26 +3,16 @@ import qs.data
 import qs.common
 import qs.common.widgets
 
-StyledRect {
+Item {
     id: root
     required property string cat
     property var catInfo: SidebarData._get(cat)
-    clip: true
     anchors.fill: parent
-    color: "transparent"
-    radius: Rounding.verylarge
-
-    Item {
-        z: 1
-        anchors.fill: parent
-        layer.enabled: true
-        layer.effect: StyledFastBlur {}
-    }
 
     MaterialShapeWrappedSymbol {
         id: shape
-        visible: !!text
         z: 999
+        visible: text.length > 0
         anchors.centerIn: parent
         text: catInfo?.icon ?? ""
         iconSize: 76

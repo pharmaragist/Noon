@@ -20,34 +20,29 @@ Scope {
             property bool immersed: false
             property int selectedTabIndex: 0
             property alias selectedCategory: content.selectedCategory
-            property int dragWidth: 0
-            property int dragHeight: 0
-            property bool resizing: false
+            property int dragDepth: 0
+            property int dragLength: 0
 
             readonly property alias panelContent: content
             readonly property bool rightMode: liveSide === "right"
             readonly property bool show: !hoverMode
             readonly property bool canResize: show && !pinned && !immersed
-            readonly property bool canResizeWidth: canResize && SidebarData.isExpandable(selectedCategory)
+            readonly property bool canResizeDepth: canResize && SidebarData.isExpandable(selectedCategory)
             readonly property bool edgeHovered: rightMode ? Exclusions.rightHovered : Exclusions.leftHovered
-            readonly property int minHeight: 300
-            readonly property int defaultHeight: 600
-            readonly property int maxWidth: panel?.width ?? 0
-            readonly property int maxHeight: Math.max(minHeight, panel?.height ?? 0)
-            readonly property int auxWidth: content.auxVisible && show ? SidebarData.currentSize(false, false, content.auxCategory) : 0
-            readonly property int sidebarWidth: {
-                if (dragWidth > 0 && show && (resizing || !expanded))
-                    return clamp(dragWidth, Sizes.sidebar.minimum, maxWidth);
-                const saved = show && !expanded ? Mem.states.sidebar?._sizes?.[selectedCategory] : undefined;
-                if (saved !== undefined)
-                    return clamp(saved, Sizes.sidebar.minimum, maxWidth);
-                return Math.min(maxWidth, SidebarData.currentSize(hoverMode, expanded, selectedCategory) + auxWidth);
+            readonly property int minLength: 300
+            readonly property int defaultLength: 600
+            readonly property int maxDepth: panel?.width ?? 0
+            readonly property int maxLength: Math.max(minLength, panel?.height ?? 0)
+            readonly property int sidebarDepth: {
+                if (!show)
+                    return Math.min(maxDepth, Sizes.sidebar.bar);
+                const fallback = SidebarData.currentSize(false, expanded, selectedCategory);
+                const saved = expanded ? 0 : (Mem.states.sidebar?._sizes?.[selectedCategory] ?? 0);
+                return bound((resizing ? dragDepth : 0) || saved || fallback, Sizes.sidebar.minimum, maxDepth);
             }
-            readonly property int sidebarHeight: {
-                if (dragHeight > 0 && resizing)
-                    return clamp(dragHeight, minHeight, maxHeight);
-                const saved = Mem.states.sidebar?.appearance?.height;
-                return saved > 0 ? clamp(saved, minHeight, maxHeight) : defaultHeight;
+            readonly property int sidebarLength: {
+                const saved = Mem.states.sidebar?.appearance?.height ?? 0;
+                return bound((resizing ? dragLength : 0) || saved || defaultLength, minLength, maxLength);
             }
 
             persistKey: "sidebar"
@@ -56,42 +51,30 @@ Scope {
             bannedSides: ["top", "bottom"]
             movable: !immersed && !resizing && editMode
             targetScreen: modelData
-            length: sidebarHeight
-            depth: sidebarWidth
+            length: sidebarLength
+            depth: sidebarDepth
+            resizableW: canResizeDepth
+            resizableH: canResize
             closeDelay: 100
             dismissOnOutside: show && !pinned
-            active: show || immersed || resizing || dragging || edgeHovered || hovered || content.hovered || content.width > sidebarWidth || PolkitService.flow !== null || editMode
+            active: show || immersed || resizing || dragging || edgeHovered || hovered || content.hovered || PolkitService.flow !== null || editMode
             style: Mem.options.sidebar.appearance?.style ?? "bulge"
 
-            function clamp(v, lo, hi) {
+            function bound(v, lo, hi) {
                 return Math.min(hi, Math.max(lo, v));
             }
 
-            function saveSize(w) {
+            function saveSize(d) {
                 const sizes = Object.assign({}, Mem.states.sidebar._sizes ?? {});
-                if (w === undefined)
+                if (d === undefined)
                     delete sizes[selectedCategory];
                 else
-                    sizes[selectedCategory] = w;
+                    sizes[selectedCategory] = d;
                 Mem.states.sidebar._sizes = sizes;
             }
 
-            function saveHeight(h) {
-                Mem.states.sidebar.appearance.height = h ?? defaultHeight;
-            }
-
-            function endResize(save) {
-                const w = dragWidth;
-                const h = dragHeight;
-                dragWidth = 0;
-                dragHeight = 0;
-                resizing = false;
-                if (!save)
-                    return;
-                if (w > 0 && !expanded)
-                    saveSize(w);
-                if (h > 0)
-                    saveHeight(h);
+            function saveLength(l) {
+                Mem.states.sidebar.appearance.height = l ?? defaultLength;
             }
 
             function remember(key, on) {
@@ -123,21 +106,40 @@ Scope {
                 content.forceActiveFocus();
             }
 
-            function close_aux() {
-                content.closeAux();
+            onResized: (w, h) => {
+                if (w)
+                    dragDepth = w;
+                if (h)
+                    dragLength = h;
             }
-
+            onResizeEnded: save => {
+                const d = dragDepth;
+                const l = dragLength;
+                dragDepth = 0;
+                dragLength = 0;
+                if (!save)
+                    return;
+                if (d > 0) {
+                    const mid = (SidebarData.currentSize(false, false, selectedCategory) + SidebarData.currentSize(false, true, selectedCategory)) / 2;
+                    expanded = d >= mid;
+                    if (!expanded)
+                        saveSize(d);
+                }
+                if (l > 0)
+                    saveLength(l);
+            }
+            onResizeReset: (w, h) => {
+                if (w)
+                    saveSize(undefined);
+                if (h)
+                    saveLength(undefined);
+            }
             onDismissed: hide()
             onPinnedChanged: if (Mem.options.sidebar.behavior.rememberPinned)
                 remember("_pinned", pinned)
-            onExpandedChanged: {
-                if (!resizing)
-                    dragWidth = 0;
-                if (Mem.options.sidebar.behavior.rememberExpanded)
-                    remember("_expanded", expanded);
-            }
+            onExpandedChanged: if (Mem.options.sidebar.behavior.rememberExpanded)
+                remember("_expanded", expanded)
             onSelectedCategoryChanged: {
-                dragWidth = 0;
                 if (!SidebarData.isImmersive(selectedCategory))
                     immersed = false;
                 if (Mem.options.sidebar.behavior.rememberPinned)
@@ -170,12 +172,6 @@ Scope {
                 function reveal_no(index: int) {
                     content.changeContent(Object.keys(SidebarData?.registry)[index]);
                 }
-                function reveal_aux(cat: string) {
-                    content.toggleAux(cat);
-                }
-                function dismiss_aux() {
-                    content.closeAux();
-                }
                 function pin() {
                     root.pinned = true;
                 }
@@ -200,49 +196,6 @@ Scope {
                     anchors.fill: parent
                     panelWindow: root
                     selectedTabIndex: root.selectedTabIndex
-                }
-
-                MouseArea {
-                    property point startPos
-                    property int startW
-                    property int startH
-
-                    z: 999
-                    visible: root.canResize
-                    width: 20
-                    height: 20
-                    x: root.rightMode ? 0 : parent.width - width
-                    anchors.bottom: parent.bottom
-                    cursorShape: root.canResizeWidth ? (root.rightMode ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor) : Qt.SizeVerCursor
-                    preventStealing: true
-
-                    onPressed: m => {
-                        startPos = mapToGlobal(m.x, m.y);
-                        startW = root.sidebarWidth;
-                        startH = root.sidebarHeight;
-                        root.resizing = true;
-                    }
-                    onPositionChanged: m => {
-                        if (!pressed)
-                            return;
-                        const pos = mapToGlobal(m.x, m.y);
-                        if (root.canResizeWidth) {
-                            const dx = pos.x - startPos.x;
-                            const cat = root.selectedCategory;
-                            const nextW = startW + (root.rightMode ? -dx : dx);
-                            const threshold = (SidebarData.currentSize(false, false, cat) + SidebarData.currentSize(false, true, cat)) / 2;
-                            root.dragWidth = root.clamp(nextW, Sizes.sidebar.minimum, root.maxWidth);
-                            root.expanded = root.dragWidth >= threshold;
-                        }
-                        root.dragHeight = root.clamp(startH + (pos.y - startPos.y), root.minHeight, root.maxHeight);
-                    }
-                    onReleased: root.endResize(true)
-                    onCanceled: root.endResize(false)
-                    onDoubleClicked: {
-                        if (root.canResizeWidth)
-                            root.saveSize(undefined);
-                        root.saveHeight(undefined);
-                    }
                 }
             }
         }

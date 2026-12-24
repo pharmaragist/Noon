@@ -181,7 +181,7 @@ local sidebar_actions = {
     Beats = "M",
     AI = "A",
     History = "V",
-    Emojis= "Period",
+    Emojis = "Period",
     Sounds = "grave",
     Widgets = "Alt+Tab",
     Shelf = "Z",
@@ -222,4 +222,3 @@ loop_ipc(nobuntu_actions, "nobuntu", "")
 loop_ipc(noon_actions, "noon", "")
 loop_ipc(beam_actions, "noon reveal_beam ", "")
 loop_ipc(sidebar_actions, "sidebar reveal", "")
-loop_ipc(sidebar_actions, "sidebar reveal_aux", "SHIFT")

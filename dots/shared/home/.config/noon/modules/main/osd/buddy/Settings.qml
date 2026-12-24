@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.common
 import qs.common.widgets
+import qs.services
 import "moods.js" as Moods
 
 BlobPanel {
@@ -10,7 +11,7 @@ BlobPanel {
     property bool requested: false
     property var anchorBlob: null
     property bool suppressed: false
-    property var modes: ["static", "float"]
+    property var modes: ["bulge", "float"]
     readonly property var opts: Mem.buddy.options
     readonly property string current: opts.style ?? "capsule"
     readonly property var personalityKeys: Object.keys(Mem.buddy.personalities ?? {})
@@ -151,6 +152,57 @@ BlobPanel {
                                 const ms = value * 1000;
                                 if (root.opts.idleActMs !== ms)
                                     root.opts.idleActMs = ms;
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Padding.huge
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        spacing: Padding.small
+
+                        LabelRow {
+                            icon: "mic"
+                            text: "STT Policy"
+                            meta: SttService.activeProvider || ""
+                        }
+
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            _model: SttService.policies
+                            currentIndex: Math.max(0, SttService.policies.indexOf(SttService.policy))
+                            onCurrentIndexChanged: {
+                                const v = SttService.policies[currentIndex];
+                                if (v && Mem.options.services.stt.policy !== v)
+                                    Mem.options.services.stt.policy = v;
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        spacing: Padding.small
+
+                        LabelRow {
+                            icon: "cloud"
+                            text: "STT Provider"
+                        }
+
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            _model: SttService.availableProviders
+                            currentIndex: Math.max(0, SttService.availableProviders.indexOf(SttService.provider || "auto"))
+                            onCurrentIndexChanged: {
+                                const v = SttService.availableProviders[currentIndex];
+                                const next = (!v || v === "auto") ? "" : v;
+                                if (Mem.options.services.stt.provider !== next)
+                                    Mem.options.services.stt.provider = next;
                             }
                         }
                     }

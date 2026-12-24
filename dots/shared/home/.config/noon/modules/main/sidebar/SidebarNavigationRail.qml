@@ -89,7 +89,7 @@ Item {
             anchors {
                 top: parent.top
                 topMargin: Padding.huge
-                horizontalCenter: parent.horizontalCenter
+                horizontalCenter: parent?.horizontalCenter
             }
 
             Repeater {

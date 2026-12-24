@@ -1,6 +1,6 @@
 # Binds
 [keybinds]
-"Super+Shift+E" = "spawn luciole"
+"Super+Shift+E" = "spawn dolphin"
 "Super+Shift+B" = "spawn helium"
 "Super+Shift+G" = "spawn xdg-open https://gemini.google.com"
 "Super+Ctrl+Tab" = "workspace-set-layout toggle scrolling master"
@@ -17,3 +17,33 @@ layout.mode = "master"
 [[scratchpad]]
 name = "special"
 layout.mode = "master"
+
+# Personal Window Rules
+[[window_rule]]
+match.app_id = [
+    "^vesktop$",
+    "^discord$",
+    "^dev\\.vencord\\.Vesktop$",
+    "^com\\.discordapp\\.Discord$",
+]
+background_render = true
+focus_on_activate = false
+
+[[window_rule]]
+match.app_id = [
+    "^vesktop$",
+    "^discord$",
+    "^dev\\.vencord\\.Vesktop$",
+    "^com\\.discordapp\\.Discord$",
+]
+match.title = ".*[Pp]opout.*"
+default_floating = true
+default_pinned = true
+default_floating_size = { width = 0.25, height = 0.25 }
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+default_focused = false
+background_render = true
+
+[[window_rule]]
+match.app_id = "^steam$"
+focus_on_activate = false

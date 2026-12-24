@@ -293,16 +293,14 @@ Singleton {
     function isImmersive(id) {
         return !!_get(id)?.immersiveId;
     }
-    function currentSize(barMode, expanded, id, aux = false) {
+    function currentSize(barMode, expanded, id) {
         const content = registry[id];
         if (barMode || !content)
             return sizes.bar;
-        if (aux)
-            return (content?.baseSize ?? sizes.quarter) - sizes.bar;
         if (expanded && content.expandable)
             return content.expandSize ?? sizes.half;
         else
-            return content?.baseSize ?? sizes.quarter;
+            return sizes.quarter ?? content?.baseSize;
     }
 
     function _navigate(id, step) {

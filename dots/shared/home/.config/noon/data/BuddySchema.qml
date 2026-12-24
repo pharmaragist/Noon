@@ -20,7 +20,7 @@ import qs.common.utils
 JsonAdapter {
     property JO options: JO {
         property bool enabled: true
-        property string mode: "static"
+        property string mode: "bulge"
         property string style: "cat" // capsule, cube, ring, kaomoji, pixel, cat, sparkle, slime, visor, heart, star, gear, spiral and bolt
         property string personality: "roasty"
         property int size: 55

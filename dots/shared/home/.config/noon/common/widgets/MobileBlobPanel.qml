@@ -35,6 +35,18 @@ BlobPanel {
     property bool detached: false
     readonly property string liveSide: dragging && detached ? nearestSide(fx, fy) : dockSide
     readonly property bool dockHoriz: dockSide === "top" || dockSide === "bottom"
+    property bool resizableW: false
+    property bool resizableH: false
+    property bool resizing: false
+    property size minSize: Qt.size(100, 100)
+    property size maxSize: Qt.size(10000, 10000)
+    readonly property bool farEnd: !!blob?.parent && !isNaN(along) && restAlong() >= clamp(Infinity, dockHoriz, blob.length, 0) - 1
+    readonly property bool flipX: dockHoriz ? farEnd : dockSide === "right"
+    readonly property bool flipY: dockHoriz ? dockSide === "bottom" : farEnd
+
+    signal resized(real w, real h)
+    signal resizeEnded(bool save)
+    signal resizeReset(bool w, bool h)
 
     function restAlong() {
         if (!blob || !blob.parent)
@@ -75,12 +87,13 @@ BlobPanel {
         b.depth = Qt.binding(() => Math.round(root.fullScreen ? (root.dockHoriz ? b.parent?.height : b.parent?.width) ?? 0 : (root.dockHoriz ? root.contentHeight : root.contentWidth) + root.stretch));
         b.pos = Qt.binding(() => Math.round(root.restAlong() + root.tug));
         b.gap = Qt.binding(() => !root.fullScreen && root.style === "float" ? root.gap : 0);
-        b.snap = Qt.binding(() => root.snap || root.dragging || root.detached);
+        b.snap = Qt.binding(() => root.snap || root.dragging || root.detached || root.resizing);
         b.freeRect = Qt.binding(() => Qt.rect(Math.round(root.fx), Math.round(root.fy), Math.round(root.mix(root.origin.width, root.contentWidth)), Math.round(root.mix(root.origin.height, root.contentHeight))));
         b.peel = Qt.binding(() => root.peel);
         b.free = Qt.binding(() => root.detached);
         hoverCursor.createObject(b.area);
         mover.createObject(b.area);
+        handles.createObject(b.area);
     }
 
     function mix(a, b) {
@@ -226,7 +239,7 @@ BlobPanel {
     property Component mover: DragHandler {
         property point start
         property point last
-        enabled: root.movable && !root.fullScreen
+        enabled: root.movable && !root.fullScreen && !root.resizing
         target: null
         onActiveChanged: {
             if (!active)
@@ -242,6 +255,97 @@ BlobPanel {
             const dx = centroid.scenePosition.x - centroid.scenePressPosition.x, dy = centroid.scenePosition.y - centroid.scenePressPosition.y;
             last = Qt.point(root.clamp(start.x + dx, true, root.contentWidth, 0), root.clamp(start.y + dy, false, root.contentHeight, 0));
             root.move(start, dx, dy);
+        }
+    }
+
+    component ResizeHandle: MouseArea {
+        property var host
+        property bool resizeH: false
+        property bool resizeV: false
+        property point start
+        property point factor
+        property size startSize
+        preventStealing: true
+        hoverEnabled: true
+
+        Rectangle {
+            readonly property bool corner: parent.resizeH && parent.resizeV
+            anchors.centerIn: parent
+            width: corner ? 8 : parent.resizeH ? 4 : 40
+            height: corner ? 8 : parent.resizeV ? 4 : 40
+            radius: 4
+            color: "#80808080"
+            opacity: parent.containsMouse || parent.pressed ? 1 : 0
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 120
+                }
+            }
+        }
+
+        function finish(save) {
+            host.resizing = false;
+            host.resizeEnded(save);
+        }
+
+        onPressed: m => {
+            start = mapToGlobal(m.x, m.y);
+            startSize = Qt.size(host.contentWidth, host.contentHeight);
+            const centered = isNaN(host.along);
+            factor = Qt.point((host.flipX ? -1 : 1) * (centered && host.dockHoriz ? 2 : 1), (host.flipY ? -1 : 1) * (centered && !host.dockHoriz ? 2 : 1));
+            host.resizing = true;
+            if (host.farEnd)
+                host.save(host.dockSide, 1000000);
+        }
+        onPositionChanged: m => {
+            if (!pressed)
+                return;
+            const p = mapToGlobal(m.x, m.y);
+            const w = Math.max(host.minSize.width, Math.min(host.maxSize.width, startSize.width + (p.x - start.x) * factor.x));
+            const h = Math.max(host.minSize.height, Math.min(host.maxSize.height, startSize.height + (p.y - start.y) * factor.y));
+            host.resized(resizeH && host.resizableW ? w : 0, resizeV && host.resizableH ? h : 0);
+        }
+        onReleased: finish(true)
+        onCanceled: finish(false)
+        onDoubleClicked: host.resizeReset(resizeH && host.resizableW, resizeV && host.resizableH)
+    }
+
+    property Component handles: Component {
+        Item {
+            anchors.fill: parent
+            z: 999
+
+            ResizeHandle {
+                host: root
+                resizeH: true
+                visible: root.resizableW
+                width: 10
+                height: parent.height - 20
+                x: root.flipX ? 0 : parent.width - width
+                y: root.flipY ? 20 : 0
+                cursorShape: Qt.SizeHorCursor
+            }
+            ResizeHandle {
+                host: root
+                resizeV: true
+                visible: root.resizableH
+                width: parent.width - (root.resizableW ? 20 : 0)
+                height: 10
+                x: root.flipX && root.resizableW ? 20 : 0
+                y: root.flipY ? 0 : parent.height - height
+                cursorShape: Qt.SizeVerCursor
+            }
+            ResizeHandle {
+                host: root
+                resizeH: true
+                resizeV: true
+                visible: root.resizableW && root.resizableH
+                width: 20
+                height: 20
+                x: root.flipX ? 0 : parent.width - width
+                y: root.flipY ? 0 : parent.height - height
+                cursorShape: root.flipX !== root.flipY ? Qt.SizeBDiagCursor : Qt.SizeFDiagCursor
+            }
         }
     }
 }

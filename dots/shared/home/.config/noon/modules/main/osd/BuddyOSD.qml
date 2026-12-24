@@ -19,7 +19,7 @@ Variants {
         hoverCursorShape: motion.petting ? Qt.PointingHandCursor : Qt.OpenHandCursor
         movable: true
         dimAround: SttService.recording ? 0.6 : 0
-
+        style: Mem.buddy.options?.mode ?? "bulge"
         Item {
             visible: root.active
             anchors.fill: parent

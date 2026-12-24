@@ -161,22 +161,4 @@ binds {
     Super+Ctrl+N { spawn "npc" "call" "sidebar" "reveal" "Notes"; }
     Super+Escape { spawn "npc" "call" "sidebar" "reveal" "Session"; }
 
-    Super+Shift+Space { spawn "npc" "call" "sidebar" "reveal_aux" "Apps"; }
-    Super+Shift+W { spawn "npc" "call" "sidebar" "reveal_aux" "Walls"; }
-    Super+Shift+Ctrl+Tab { spawn "npc" "call" "sidebar" "reveal_aux" "View"; }
-    Super+Shift+J { spawn "npc" "call" "sidebar" "reveal_aux" "Downloads"; }
-    Super+Shift+M { spawn "npc" "call" "sidebar" "reveal_aux" "Beats"; }
-    Super+Shift+A { spawn "npc" "call" "sidebar" "reveal_aux" "AI"; }
-    Super+Shift+V { spawn "npc" "call" "sidebar" "reveal_aux" "History"; }
-    Super+Shift+Period { spawn "npc" "call" "sidebar" "reveal_aux" "Emojis"; }
-    Super+Shift+Grave { spawn "npc" "call" "sidebar" "reveal_aux" "Sounds"; }
-    Super+Shift+Alt+Tab { spawn "npc" "call" "sidebar" "reveal_aux" "Widgets"; }
-    Super+Shift+Z { spawn "npc" "call" "sidebar" "reveal_aux" "Shelf"; }
-    Super+Shift+I { spawn "npc" "call" "sidebar" "reveal_aux" "Tweaks"; }
-    Super+Shift+N { spawn "npc" "call" "sidebar" "reveal_aux" "Notifs"; }
-    Super+Shift+Alt+W { spawn "npc" "call" "sidebar" "reveal_aux" "Web"; }
-    Super+Shift+P { spawn "npc" "call" "sidebar" "reveal_aux" "Plugins"; }
-    Super+Shift+Ctrl+T { spawn "npc" "call" "sidebar" "reveal_aux" "Tasks"; }
-    Super+Shift+Ctrl+N { spawn "npc" "call" "sidebar" "reveal_aux" "Notes"; }
-    Super+Shift+Escape { spawn "npc" "call" "sidebar" "reveal_aux" "Session"; }
 }

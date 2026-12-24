@@ -90,6 +90,8 @@ JsonAdapter {
         }
 
         property JO stt: JO {
+            property string policy: "external"
+            property string provider: ""
             property string modelName: "ggml-small.en-q5_1.bin"
             property string language: "en"
             property string vulkanDevice: "0"

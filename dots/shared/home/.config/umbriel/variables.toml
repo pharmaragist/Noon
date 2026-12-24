@@ -2,7 +2,7 @@
 
 [layout]
 mode = 'scrolling'
-gap = 20
+gap = 15
 
 [input.cursor]
 theme = 'MacOSX-Cursor'
@@ -15,7 +15,7 @@ shortcuts = false
 
 [appearance]
 border_width = 0
-corner_radius = 24
+corner_radius = 22
 
 [appearance.blur]
 enabled = false

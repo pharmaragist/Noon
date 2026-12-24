@@ -112,8 +112,35 @@ default_focused = false
 [[window_rule]]
 match.title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture).*"
 default_floating = true
+default_pinned = true
+default_focused = false
 default_floating_size = { width = 0.25, height = 0.25 }
-default_position = { x = 100, y = 100, anchor = "top_left" }
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+[[window_rule]]
+match.is_cast_target = true
+background_render = true
+border_width = 2
+
+[[window_rule]]
+match.is_dialog = true
+default_floating = true
+dim_behind = 0.25
+
+[[window_rule]]
+match.content_type = "game"
+windowed_fullscreen = true
+vrr = "fullscreen"
+tearing = true
+
+[[window_rule]]
+match.app_id = [
+    "^org\\.keepassxc\\.KeePassXC$",
+    "^Bitwarden$",
+    "^1Password$",
+]
+block_capture = true
+default_floating = true
 
 [[window_rule]]
 match.title = ".*\\.exe.*"

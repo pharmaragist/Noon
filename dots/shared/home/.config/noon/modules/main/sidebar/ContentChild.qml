@@ -16,11 +16,10 @@ Item {
     property string previousCategory: ""
     property bool _detached: false
     property bool _expanded: parentRoot?.expanded ?? false
-    property bool _aux: false
     property int selectedTabIndex: 0
     property var parentRoot: Globals.main.sidebar
 
-    readonly property string path: category ? SidebarData.getComponentPath(category, !_aux && parentRoot?.immersed) : ""
+    readonly property string path: category ? SidebarData.getComponentPath(category, parentRoot?.immersed) : ""
     readonly property bool effectiveSearchable: !(parentRoot?.immersed ?? false) && SidebarData.isSearchable(category)
     readonly property var focusItem: effectiveSearchable ? searchBar.searchInput : (contentItem?.focusItem ?? contentItem)
     readonly property var contentItem: contentStack.currentItem
@@ -51,47 +50,12 @@ Item {
         }
     }
 
-    Binding {
-        target: panel.contentItem
-        property: "searchQuery"
-        value: searchBar.searchText
-        when: !!target && "searchQuery" in target
-    }
-
-    Binding {
-        target: panel.contentItem
-        property: "debouncedQuery"
-        value: searchBar.debouncedQuery
-        when: !!target && "debouncedQuery" in target
-    }
-
-    Binding {
-        target: panel.contentItem
-        property: "detached"
-        value: panel._detached
-        when: !!target && "detached" in target
-    }
-
-    Binding {
-        target: panel.contentItem
-        property: "expanded"
-        value: panel._expanded && !panel._aux
-        when: !!target && "expanded" in target
-    }
-
-    Binding {
-        target: panel.contentItem
-        property: "panelWindow"
-        value: panel.parentRoot
-        when: !!target && "panelWindow" in target
-    }
-
     Connections {
         target: panel.contentItem
         ignoreUnknownSignals: true
 
         function onSearchFocusRequested() {
-            if (!panel._aux && panel.effectiveSearchable)
+            if (panel.effectiveSearchable)
                 searchBar.searchInput?.forceActiveFocus();
         }
 
@@ -118,18 +82,6 @@ Item {
         onTriggered: searchBar.flushQueries()
     }
 
-    RippleButtonWithIcon {
-        z: 999
-        visible: panel._aux
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: Padding.large
-        implicitSize: 45
-        materialIcon: "close"
-        opacity: this.hovered ? 1 : 0.45
-        onClicked: panel.parentRoot?.close_aux()
-    }
-
     ColumnLayout {
         spacing: Padding.large
         anchors.fill: parent
@@ -141,10 +93,9 @@ Item {
             Layout.fillHeight: true
             clip: true
 
-            onCurrentItemChanged: {
+            onCurrentItemChanged: if (currentItem) {
                 const item = currentItem;
-                if (!item)
-                    return;
+                // Tab
                 if ("selectedTabIndex" in item) {
                     const cached = Mem.states.sidebar.tabIndexCache?.[panel.category];
                     if (cached !== undefined)
@@ -152,6 +103,21 @@ Item {
                     else
                         panel.cacheTab();
                 }
+                if ("searchQuery" in item)
+                    item.searchQuery = Qt.binding(() => searchBar.searchText);
+
+                if ("debouncedQuery" in item)
+                    item.debouncedQuery = Qt.binding(() => searchBar.debouncedQuery);
+
+                if ("detached" in item)
+                    item.detached = Qt.binding(() => panel._detached);
+
+                if ("expanded" in item)
+                    item.expanded = Qt.binding(() => panel._expanded);
+
+                if ("panelWindow" in item)
+                    item.panelWindow = Qt.binding(() => panel.parentRoot);
+
                 focusTimer.restart();
             }
         }

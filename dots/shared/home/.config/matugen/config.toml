@@ -4,12 +4,12 @@
 [templates.hyprland]
 input_path = '~/.config/matugen/templates/wm/hyprland.lua'
 output_path = '~/.config/hypr/colors.lua'
+post_hook = '~/.config/matugen/scripts/refresh_configs.sh'
 
 #IGNORE
 [templates.niri]
 input_path = '~/.config/matugen/templates/wm/niri.kdl'
 output_path = '~/.config/niri/colors.kdl'
-post_hook = 'niri msg action load-config-file'
 
 #IGNORE
 [templates.umbriel]
@@ -20,7 +20,6 @@ output_path = '~/.config/umbriel/colors.toml'
 [templates.mango]
 input_path = '~/.config/matugen/templates/wm/mango.toml'
 output_path = '~/.config/mango/colors.toml'
-post_hook = 'mmsg -d reload_config'
 
 #IGNORE
 [templates.hyprtoolkit]
@@ -73,7 +72,6 @@ output_path = '~/.config/starship.toml'
 enabled = true
 input_path = '~/.config/matugen/templates/applications/nvim.lua'
 output_path = '~/.config/nvim/lua/noon/colors.lua'
-post_hook = 'pkill -SIGUSR1 nvim'
 
 [templates.gtk3]
 enabled = true
@@ -90,7 +88,6 @@ pre_hook = "rm ~/.config/gtk-4.0/gtk.css"
 [templates.firefox]
 input_path = '~/.config/matugen/templates/applications/firefox.json'
 output_path = '~/.cache/noon/user/generated/colors/firefox.json'
-post_hook = 'python /usr/lib/noon-mirsal/mirsald pull-palette'
 
 [templates.spicetify]
 enabled = false
@@ -126,7 +123,6 @@ output_path = '~/.config/Meiro/settings.json'
 [templates.code]
 input_path = "~/.config/matugen/templates/applications/vscode.json"
 output_path = '~/.vscode-oss/extensions/noon/colors.json'
-post_hook = '~/.config/matugen/scripts/vscode-reload.sh'
 
 [templates.fuzzel]
 enabled = false
@@ -163,20 +159,16 @@ output_path = '~/.config/stoa/tokens.toml'
 [templates.kitty]
 input_path = '~/.config/matugen/templates/applications/kitty.conf'
 output_path = '~/.config/kitty/themes/Noon.conf'
-post_hook = "kitty +kitten themes --reload-in=all Noon"
 
 [templates.sequences]
 input_path = '~/.config/matugen/templates/terminal/sequences.txt'
 output_path = '~/.local/state/noon/user/generated/terminal/sequences.txt'
-post_hook = '~/.config/matugen/scripts/reload_terminal.sh'
 
 [templates.foot]
 input_path = '~/.config/matugen/templates/applications/foot.ini'
 output_path = '~/.config/foot/colors.ini'
-post_hook = 'pkill -SIGUSR2 foot'
 
 [templates.ghostty]
 enabled = true
 input_path = '~/.config/matugen/templates/applications/ghostty'
 output_path = '~/.config/ghostty/themes/Noon'
-post_hook = 'pkill -SIGUSR2 ghostty'

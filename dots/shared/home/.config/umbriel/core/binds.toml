@@ -92,7 +92,6 @@
 "Super+Ctrl+0" = "spawn npc call sidebar reveal_no 10"
 
 # Screenshots, OCR, color picker & recording
-"Super+Shift+S" = { action = "spawn npc call global toggle_screenshot", repeat = false }
 "Super+Shift+T" = { action = "spawn grim -g \"$(slurp $SLURP_ARGS)\" tmp.png && tesseract tmp.png - | wl-copy && rm tmp.png", repeat = false }
 "Super+Shift+C" = { action = "spawn hyprpicker -a", repeat = false }
 "Print" = { action = "spawn grim - | wl-copy", repeat = false }
@@ -114,6 +113,7 @@
 "Ctrl+Super+Shift+Escape" = { action = "spawn $TERMINAL_ALT fish -c nvtop", repeat = false }
 "Super+Shift+L" = { action = "spawn sleep 0.1 && systemctl suspend || loginctl suspend", allow_when_locked = true, repeat = false }
 "Ctrl+Shift+Alt+Super+Delete" = { action = "spawn systemctl poweroff || loginctl poweroff", repeat = false }
+"Super+Ctrl+E" = { action = "spawn npc call noon toggle_editMode", repeat = false }
 
 # Noon shell & global controls
 "Super" = "spawn npc call global toggle_beam"
@@ -135,6 +135,7 @@
 "Super+Alt+Slash" = { action = "spawn npc call noon reveal_beam hints", repeat = false }
 "Super+Ctrl+S" = { action = "spawn npc call noon reveal_beam appearance", repeat = false }
 "Super+Ctrl+G" = { action = "spawn npc call noon reveal_beam tools", repeat = false }
+"Super+Shift+S" = { action = "spawn npc call noon reveal_beam shot", repeat = false }
 
 # Noon sidebar
 "Super+Space" = { action = "spawn npc call sidebar reveal Apps", repeat = false }
@@ -142,8 +143,8 @@
 "Super+J" = { action = "spawn npc call sidebar reveal Downloads", repeat = false }
 "Super+M" = { action = "spawn npc call sidebar reveal Beats", repeat = false }
 "Super+A" = { action = "spawn npc call sidebar reveal AI", repeat = false }
-# "Super+V" = { action = "spawn npc call noon toggle_history", repeat = false }
-"Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
+"Super+V" = { action = "spawn npc call noon toggle_history", repeat = false }
+# "Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
 "Super+Period" = { action = "spawn npc call sidebar reveal Emojis", repeat = false }
 "Super+Grave" = { action = "spawn npc call sidebar reveal Sounds", repeat = false }
 "Super+Alt+Tab" = { action = "spawn npc call sidebar reveal Widgets", repeat = false }
@@ -155,23 +156,6 @@
 "Super+Ctrl+N" = { action = "spawn npc call sidebar reveal Notes", repeat = false }
 "Super+Escape" = { action = "spawn npc call sidebar reveal Session", repeat = false }
 
-"Super+Shift+Space" = { action = "spawn npc call sidebar reveal_aux Apps", repeat = false }
-"Super+Shift+W" = { action = "spawn npc call sidebar reveal_aux Walls", repeat = false }
-"Super+Shift+Ctrl+Tab" = { action = "spawn npc call sidebar reveal_aux View", repeat = false }
-"Super+Shift+J" = { action = "spawn npc call sidebar reveal_aux Downloads", repeat = false }
-"Super+Shift+M" = { action = "spawn npc call sidebar reveal_aux Beats", repeat = false }
-"Super+Shift+A" = { action = "spawn npc call sidebar reveal_aux AI", repeat = false }
-"Super+Shift+V" = { action = "spawn npc call sidebar reveal_aux History", repeat = false }
-"Super+Shift+Period" = { action = "spawn npc call sidebar reveal_aux Emojis", repeat = false }
-"Super+Shift+Alt+Tab" = { action = "spawn npc call sidebar reveal_aux Widgets", repeat = false }
-"Super+Shift+Z" = { action = "spawn npc call sidebar reveal_aux Shelf", repeat = false }
-"Super+Shift+I" = { action = "spawn npc call sidebar reveal_aux Tweaks", repeat = false }
-"Super+Shift+N" = { action = "spawn npc call sidebar reveal_aux Notifs", repeat = false }
-"Super+Shift+Alt+W" = { action = "spawn npc call sidebar reveal_aux Web", repeat = false }
-"Super+Shift+P" = { action = "spawn npc call sidebar reveal_aux Plugins", repeat = false }
-"Super+Shift+Ctrl+T" = { action = "spawn npc call sidebar reveal_aux Tasks", repeat = false }
-"Super+Shift+Ctrl+N" = { action = "spawn npc call sidebar reveal_aux Notes", repeat = false }
-"Super+Shift+Escape" = { action = "spawn npc call sidebar reveal_aux Session", repeat = false }
 
 # Media & brightness
 "XF86AudioPlay" = { action = "spawn npc call global toggle_playing", allow_when_locked = true, repeat = false }
@@ -184,7 +168,6 @@
 "XF86MonBrightnessUp" = { action = "spawn npc call global inc_brightness || brightnessctl set +5%", allow_when_locked = true }
 "XF86MonBrightnessDown" = { action = "spawn npc call global dec_brightness || brightnessctl set 5%-", allow_when_locked = true }
 "Super+Shift+grave" = { action = "spawn npc call global toggle_stt" }
-"Super+Ctrl+Grave" = { action = "spawn npc call noon toggle_editMode", repeat = false }
 
 # Special
 "Super+Alt+S" = { action =  "window-move-to-scratchpad special" }

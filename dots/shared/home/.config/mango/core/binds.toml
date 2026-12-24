@@ -129,23 +129,6 @@
 "SUPER+CTRL+n" = "spawn,npc call sidebar reveal Notes"
 "SUPER+Escape" = "spawn,npc call sidebar reveal Session"
 
-"SUPER+SHIFT+space" = "spawn,npc call sidebar reveal_aux Apps"
-"SUPER+SHIFT+w" = "spawn,npc call sidebar reveal_aux Walls"
-"SUPER+SHIFT+j" = "spawn,npc call sidebar reveal_aux Downloads"
-"SUPER+SHIFT+m" = "spawn,npc call sidebar reveal_aux Beats"
-"SUPER+SHIFT+a" = "spawn,npc call sidebar reveal_aux AI"
-"SUPER+SHIFT+v" = "spawn,npc call sidebar reveal_aux History"
-"SUPER+SHIFT+period" = "spawn,npc call sidebar reveal_aux Emojis"
-"SUPER+SHIFT+grave" = "spawn,npc call sidebar reveal_aux Sounds"
-"SUPER+SHIFT+ALT+Tab" = "spawn,npc call sidebar reveal_aux Widgets"
-"SUPER+SHIFT+z" = "spawn,npc call sidebar reveal_aux Shelf"
-"SUPER+SHIFT+i" = "spawn,npc call sidebar reveal_aux Tweaks"
-"SUPER+SHIFT+n" = "spawn,npc call sidebar reveal_aux Notifs"
-"SUPER+SHIFT+CTRL+t" = "spawn,npc call sidebar reveal_aux Tasks"
-"SUPER+SHIFT+CTRL+n" = "spawn,npc call sidebar reveal_aux Notes"
-"SUPER+SHIFT+CTRL+Tab" = "spawn,npc call sidebar reveal_aux View"
-"SUPER+SHIFT+p" = "spawn,npc call sidebar reveal_aux Plugins"
-"SUPER+SHIFT+Escape" = "spawn,npc call sidebar reveal_aux Session"
 
 "SUPER+Tab" = "toggleoverview"
 

@@ -20,6 +20,21 @@ Singleton {
     readonly property string modelPath: modelsPath + _cfg.modelName
 
     readonly property var availableModels: modelsFolderList.getArray("fileName")
+    readonly property var policies: ["external", "auto", "local"]
+    readonly property string policy: _cfg.policy || "external"
+    readonly property string provider: _cfg.provider || ""
+    property var providers: []
+    readonly property var availableProviders: {
+        const list = ["auto"];
+        for (let i = 0; i < providers.length; i++) {
+            const p = providers[i];
+            if (p && p.enabled && p.adapter_supported && p.id)
+                list.push(p.id);
+        }
+        return list;
+    }
+    property string activeProvider: ""
+
     property bool ready: false
     property bool recording: false
     property bool transcribing: false
@@ -34,24 +49,60 @@ Singleton {
     property string _serverAction: ""
 
     onModelPathChanged: {
-        if (!_initialized || !modelPath)
+        if (!_initialized || !modelPath || root.policy === "external")
             return;
         _cfg.autoStartServer ? restartServer() : stopServer();
+    }
+
+    onPolicyChanged: {
+        if (!_initialized)
+            return;
+        if (root.policy === "external") {
+            root.ready = true;
+            stopServer();
+        } else if (_cfg.autoStartServer) {
+            ensureServer();
+        }
+        refreshProviders();
     }
 
     signal transcribed(string text)
     signal failed(string message)
 
     function _serverArgs(action) {
-        return ["python3", Paths.scripts.stt, action, "--lang", _cfg.language, "--port", String(root.port), "--vk-device", _cfg.vulkanDevice, "--model", root.modelPath];
+        const args = [
+            "python3", Paths.scripts.stt, action,
+            "--lang", _cfg.language,
+            "--port", String(root.port),
+            "--vk-device", _cfg.vulkanDevice,
+            "--model", root.modelPath,
+            "--policy", root.policy
+        ];
+        if (root.provider && root.provider !== "auto")
+            args.push("--provider", root.provider);
+        return args;
     }
 
-    function _fail(line) {
+    function _handleStderr(line) {
         const msg = line.trim();
         if (!msg)
             return;
+        const m = msg.match(/^\[stt_engine\]\s+transcribed via\s+(\S+)/);
+        if (m) {
+            root.activeProvider = m[1];
+            return;
+        }
+        if (msg.startsWith("[stt_engine]"))
+            return;
         root.lastError = msg;
         root.failed(msg);
+    }
+
+    function refreshProviders() {
+        _statusBuf = "";
+        _statusProc.running = false;
+        _statusProc.command = ["python3", Paths.scripts.python + "/stt_providers.py", "status", "--json"];
+        _statusProc.running = true;
     }
 
     function _run(args) {
@@ -124,8 +175,32 @@ Singleton {
 
     Component.onCompleted: {
         _initialized = true;
-        if (_cfg.autoStartServer)
+        refreshProviders();
+        if (root.policy === "external") {
+            root.ready = true;
+        } else if (_cfg.autoStartServer) {
             root.ensureServer();
+        }
+    }
+
+    property string _statusBuf: ""
+
+    property Process _statusProc: Process {
+        stdout: SplitParser {
+            splitMarker: "\n"
+            onRead: line => {
+                root._statusBuf += line + "\n";
+            }
+        }
+        onExited: code => {
+            if (code !== 0)
+                return;
+            try {
+                const parsed = JSON.parse(root._statusBuf);
+                if (Array.isArray(parsed))
+                    root.providers = parsed;
+            } catch (e) {}
+        }
     }
 
     property PwObjectTracker _tracker: PwObjectTracker {
@@ -135,9 +210,13 @@ Singleton {
     property Process _serverProc: Process {
         stderr: SplitParser {
             splitMarker: "\n"
-            onRead: line => root._fail(line)
+            onRead: line => root._handleStderr(line)
         }
         onExited: code => {
+            if (root.policy === "external") {
+                root.ready = true;
+                return;
+            }
             root.ready = code === 0 && root._serverAction !== "stop-server";
         }
     }
@@ -155,7 +234,7 @@ Singleton {
         }
         stderr: SplitParser {
             splitMarker: "\n"
-            onRead: line => root._fail(line)
+            onRead: line => root._handleStderr(line)
         }
         onExited: code => {
             if (root.recording && code !== 0)
@@ -164,6 +243,7 @@ Singleton {
                 root.transcribing = false;
                 if (code === 0)
                     root.ready = true;
+                root.refreshProviders();
             }
         }
     }
