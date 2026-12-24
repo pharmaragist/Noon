@@ -40,6 +40,18 @@ SidebarItemContainer {
             execute: args => Mem.states.sidebar.apis.fontScale = args.join(" ").trim()
         },
         {
+            name: "backend",
+            description: qsTr("Switch AI backend (opencode/pi/antigravity/codex/hermes)"),
+            execute: args => {
+                const name = args.join(" ").trim();
+                if (!name) {
+                    Harness.addMessage(`Backend: ${Harness.backend} (available: ${Harness.availableBackends.join(", ")})`, "interface");
+                    return;
+                }
+                Harness.switchBackend(name);
+            }
+        },
+        {
             name: "model",
             description: qsTr("Choose model"),
             execute: args => Harness.setModel(args[0])
@@ -61,7 +73,12 @@ SidebarItemContainer {
         },
         {
             name: "status",
-            description: qsTr("Show effective model/effort/agent/skill/session"),
+            description: qsTr("Show effective backend/model/effort/agent/session/tokens"),
+            execute: () => Harness.showStatus()
+        },
+        {
+            name: "stats",
+            description: qsTr("Show provider, session, and token stats"),
             execute: () => Harness.showStatus()
         },
         {
@@ -512,7 +529,7 @@ SidebarItemContainer {
                         Layout.fillWidth: true
                         padding: Padding.normal
                         color: Colors.m3.m3onSurfaceVariant
-                        placeholderText: "Its " + Harness.getModel().name.split('/')[1]
+                        placeholderText: Harness.getModel().name ? ("Its " + (Harness.getModel().name.split('/')[1] || Harness.getModel().name) + " (" + Harness.backend + ")") : ("Ask " + Harness.backend + "...")
                         background: null
                         font: Fonts.request("main", "large")
                         onTextChanged: {
@@ -530,6 +547,21 @@ SidebarItemContainer {
                                 }
                             }
                             root.handleInputKeyPress(event);
+                        }
+                    }
+
+                    RippleButtonWithIcon {
+                        materialIcon: "swap_horiz"
+                        implicitSize: 35
+                        Layout.rightMargin: 4
+                        buttonRadius: Rounding.large
+                        colBackground: "transparent"
+                        onClicked: {
+                            const list = Harness.availableBackends;
+                            if (!list || list.length === 0)
+                                return;
+                            const next = list[(list.indexOf(Harness.backend) + 1) % list.length];
+                            Harness.switchBackend(next);
                         }
                     }
 

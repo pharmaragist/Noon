@@ -13,13 +13,14 @@ Variants {
         active: Globals.main.clipboard.mode.length > 0
         side: "right"
         dismissOnOutside: true
+        focusable: true
+        focusItem: contentWrap
         length: Sizes.clipboardSize?.height ?? 0
         depth: Sizes.clipboardSize?.width ?? 0
         pos: (panel?.height ?? 0) - length
         lazy: true
 
         onOpened: Qt.callLater(() => {
-            contentWrap.forceActiveFocus();
             content.currentItem?.focusView();
         })
         onDismissed: content.dismiss()

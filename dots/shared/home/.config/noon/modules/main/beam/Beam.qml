@@ -26,6 +26,8 @@ Variants {
         active: reveal
         targetScreen: modelData
         dismissOnOutside: beam.show && !beam.pinned && canDismiss
+        focusable: beam.show
+        focusItem: stack.currentItem?.focusItem ?? content
         depth: Math.max(0, stack.implicitWidth)
         length: Math.max(0, stack.implicitHeight)
         style: Mem.options.beam.appearance?.style ?? "bulge"
@@ -42,8 +44,6 @@ Variants {
         function applyContent(item) {
             if (!item)
                 return;
-            if (beam.show && "focusItem" in item)
-                item.focusItem.forceActiveFocus();
             if (!(mode?.when ?? false) || !mode?.target)
                 return;
             const parts = mode.target.split(".");

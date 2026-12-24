@@ -88,6 +88,12 @@ default_floating = true
 default_floating_size = { width = 0.65, height = 0.65 }
 
 [[window_rule]]
+match.app_id = "^stoa$"
+match.title = "^Stoa Settings$"
+default_floating = true
+default_floating_size_px = { width = 780, height = 620 }
+
+[[window_rule]]
 match.app_id = [
     "^kcm_.*",
     ".*plasmawindowed.*",

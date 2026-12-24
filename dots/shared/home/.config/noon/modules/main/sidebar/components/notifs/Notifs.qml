@@ -1,24 +1,20 @@
 import QtQuick
-import QtQuick.Layouts
-import "dialogs"
-import "notifications"
 import qs.common
 import qs.common.widgets
+import "widgets"
+import "pages"
+import "dialogs"
 
 SidebarItemContainer {
     id: root
 
-    ColumnLayout {
+    readonly property string currentStyle: Mem.options.sidebar.notifs.style ?? "Default"
+    readonly property string currentPagePath: "pages/" + currentStyle + ".qml"
+
+    StyledLoader {
+        id: styleLoader
         anchors.fill: parent
-        anchors.margins: Padding.huge
-        spacing: Padding.normal
-
-        UpperWidgetGroup {}
-
-        NotificationList {
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-        }
+        source: Qt.resolvedUrl(root.currentPagePath)
     }
 
     StyledLoader {

@@ -1,15 +1,17 @@
 use clap::{Parser, Subcommand};
 
-mod acp;
 mod attachments;
+mod backends;
 mod common;
-mod config;
-mod db;
 mod events;
 
 #[derive(Debug, Parser)]
 #[command(name = "harness")]
 struct Cli {
+    /// Agent backend to use (opencode, pi). Defaults to NOON_HARNESS_BACKEND or "opencode".
+    #[arg(long, global = true)]
+    backend: Option<String>,
+
     #[command(subcommand)]
     command: Command,
 }
@@ -25,9 +27,6 @@ enum Command {
         offset: Option<i64>,
     },
     Skills,
-    GenTools {
-        shell_root: String,
-    },
     SyncConfig {
         global_cfg: String,
         side_dir: String,
@@ -56,20 +55,23 @@ fn main() {
 }
 
 fn run(cli: Cli) -> anyhow::Result<()> {
+    let backend_name = cli
+        .backend
+        .or_else(|| std::env::var("NOON_HARNESS_BACKEND").ok())
+        .unwrap_or_else(|| "opencode".into());
+    let backend = backends::resolve(&backend_name)?;
     match cli.command {
-        Command::Sessions => db::cmd_sessions()?,
+        Command::Sessions => events::emit(&backend.sessions()?),
         Command::Chat {
             session_id,
             limit,
             offset,
-        } => db::cmd_chat(&session_id, limit.unwrap_or(10), offset.unwrap_or(0))?,
-        Command::Skills => config::cmd_skills()?,
-        Command::GenTools { shell_root } => config::cmd_gen_tools(&shell_root)?,
+        } => events::emit(&backend.chat(&session_id, limit.unwrap_or(10), offset.unwrap_or(0))?),
+        Command::Skills => events::emit(&backend.skills()?),
         Command::SyncConfig {
             global_cfg,
             side_dir,
-        } => config::cmd_sync_config(&global_cfg, &side_dir)?,
-        Command::Acp => smol::block_on(acp::cmd_acp())?,
+        } => backend.sync_config(&global_cfg, &side_dir),
+        Command::Acp => backend.run_bridge(),
     }
-    Ok(())
 }

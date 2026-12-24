@@ -1,13 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import qs.common
-import qs.common.widgets
-import qs.common.utils
-import qs.services
-import qs.data
-import "quickToggles"
-import "sliders"
+import "widgets"
 
 Item {
     id: root
@@ -30,164 +24,14 @@ Item {
 
         DateUptime {}
 
-        Group {
-            visible: Mem.options.sidebar.appearance.showSliders ?? false
-            implicitHeight: sliders.implicitHeight + Padding.massive
+        SlidersGroup {}
 
-            ColumnLayout {
-                id: sliders
-
-                spacing: Padding.verysmall
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: Padding.huge
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: Padding.verysmall
-
-                BrightnessSlider {}
-                VolumeOutputSlider {}
-                VolumeInputSlider {}
-            }
-        }
-        Group {
-            id: mainGroup
-            Layout.preferredHeight: grid.implicitHeight + Padding.massive * 1.5
-            Layout.fillWidth: true
-            radius: Rounding.massive
-            ColumnLayout {
-                id: grid
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: parent.right
-                anchors.left: parent.left
-                anchors.margins: Padding.huge
-                spacing: Padding.normal
-                Repeater {
-                    id: mainRepeater
-                    model: [
-                        {
-                            items: ["NetworkToggle", "BluetoothToggle"]
-                        },
-                        {
-                            items: ["NightLightToggle", "AppearanceToggle"]
-                        },
-                        {
-                            items: ["PhoneToggle", "TransparencyToggle"]
-                        }
-                    ]
-                    delegate: ButtonGroup {
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        spacing: Padding.normal
-
-                        Repeater {
-                            model: modelData.items
-                            delegate: StyledLoader {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                source: sanitizeSource("quickToggles/", modelData)
-                                onLoaded: _item.showButtonName = true
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        ListView {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: Padding.normal
-            Layout.margins: Padding.normal
-            Layout.fillWidth: true
-            Layout.preferredHeight: 74
-            snapMode: ListView.SnapToItem
-            orientation: Qt.Horizontal
-            clip: true
-
-            ScrollEdgeFade {
-                target: parent
-                // anchors.margins: -root.anchors.margins
-                vertical: false
-            }
-
-            model: ScriptModel {
-                values: {
-                    let final = [];
-                    let flatLarge = [];
-                    const all = quickTogglesFileModel.getArray("fileBaseName") || [];
-
-                    mainRepeater.model.forEach(item => {
-                        flatLarge = flatLarge.concat(item.items);
-                    });
-
-                    all.forEach(toggle => {
-                        if (!flatLarge.includes(toggle)) {
-                            final.push(toggle);
-                        }
-                    });
-
-                    return final;
-                }
-            }
-
-            delegate: StyledLoader {
-                anchors.verticalCenter: parent?.verticalCenter
-                required property var modelData
-                source: sanitizeSource("quickToggles/", modelData)
-                binds: {
-                    "showButtonName": () => false
-                }
-            }
-        }
-    }
-
-    component DateUptime: RowLayout {
-        Layout.fillWidth: true
-        Layout.minimumHeight: 50
-        spacing: 0
-
-        ShellLogo {
-            Layout.leftMargin: Padding.large
-            implicitSize: 50
-            fill: 1
-            Layout.alignment: Qt.AlignVCenter
+        MainQuickToggles {
+            id: mainQuickToggles
         }
 
-        ColumnLayout {
-            spacing: 0
-            Layout.alignment: Qt.AlignTop
-            StyledText {
-                font.pixelSize: Fonts.sizes.verylarge
-                color: Colors.colOnLayer0
-                text: DateTimeService.date
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignLeft
-                Layout.leftMargin: Padding.large
-            }
-            StyledText {
-                font.pixelSize: Fonts.sizes.normal
-                color: Colors.colSubtext
-                text: {
-                    const days = Math.floor((DateTimeService.clock.date - SysInfoService.distroAge) / 86400000);
-                    const age = isNaN(days) ? "" : days + (days === 1 ? " day ago" : " days ago");
-                    return "Up for " + DateTimeService.uptime + (age ? ", " + age : "");
-                }
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignLeft
-                Layout.leftMargin: Padding.large
-            }
+        QuickToggleStrip {
+            excludeItems: mainQuickToggles.toggleNames
         }
-    }
-    component Group: LayerRect {
-        Layout.fillWidth: true
-        radius: Rounding.verylarge
-    }
-
-    FolderListModel {
-        id: quickTogglesFileModel
-        nameFilters: ["*.qml"]
-        folder: Qt.resolvedUrl("./quickToggles")
-        showDirs: false
-        showFiles: true
     }
 }

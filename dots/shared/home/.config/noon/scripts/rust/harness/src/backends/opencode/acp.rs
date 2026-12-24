@@ -15,8 +15,8 @@
 //! `futures::io` lines, which reproduces the Go bridge's wire contract exactly.
 
 use anyhow::{anyhow, Context, Result};
-use crate::common::{data_home, take_chars, truncate_string};
-use crate::events::{HarnessCommand, ReqId};
+use crate::common::{cwd_of, data_home, take_chars, truncate_string};
+use crate::events::{HarnessCommand, Message, ReqId, Session, ToolCall};
 use futures::channel::{mpsc, oneshot};
 use futures::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use futures::stream::StreamExt;
@@ -63,17 +63,6 @@ fn child_session_event(params: &Value, fallback_sid: &str, kind: &str) -> Value 
 /// Go: opencodeDataDir() — $HOME/.local/share/opencode
 fn opencode_data_dir() -> String {
     format!("{}/.local/share/opencode", std::env::var("HOME").unwrap_or_default())
-}
-
-/// Go: cwdOf() — a non-empty cwd wins (with `file://` stripped), else cwd,
-/// else $HOME. `HarnessCommand` defaults `cwd` to "" when absent.
-fn cwd_of(cwd: &str) -> String {
-    if !cwd.is_empty() {
-        return cwd.strip_prefix("file://").unwrap_or(cwd).to_string();
-    }
-    std::env::current_dir()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| std::env::var("HOME").unwrap_or_default())
 }
 
 // ---------------------------------------------------------------------------
@@ -304,6 +293,8 @@ struct Bridge {
     /// ReqId; value is the exact wire id to echo back in the reply.
     pending_elicit: Mutex<HashMap<String, Value>>,
     sess_locks: Mutex<HashMap<String, Arc<futures::lock::Mutex<()>>>>,
+    /// When `Some`, `session/update` notifications are captured into Messages instead of emitted.
+    capture: Mutex<Option<Vec<Value>>>,
 }
 
 impl Bridge {
@@ -320,6 +311,7 @@ impl Bridge {
             perm_opt: Mutex::new(HashMap::new()),
             pending_elicit: Mutex::new(HashMap::new()),
             sess_locks: Mutex::new(HashMap::new()),
+            capture: Mutex::new(None),
         }
     }
 
@@ -611,6 +603,10 @@ impl Bridge {
     }
 
     async fn on_update(&self, sid: &str, u: &Value) {
+        if let Some(buf) = self.capture.lock().unwrap().as_mut() {
+            buf.push(u.clone());
+            return;
+        }
         let kind = u.get("sessionUpdate").and_then(Value::as_str).unwrap_or("");
         let own_msg_id = u.get("messageId").and_then(Value::as_str).unwrap_or("");
 
@@ -893,7 +889,7 @@ impl Bridge {
         let res = self
             .call(
                 "session/resume",
-                json!({"sessionId": sid, "cwd": cwd, "mcpServers": crate::config::mcp_servers()}),
+                json!({"sessionId": sid, "cwd": cwd, "mcpServers": super::config::mcp_servers()}),
                 DEFAULT_TIMEOUT,
             )
             .await?;
@@ -1009,7 +1005,7 @@ impl Bridge {
         let res = match self
             .call(
                 "session/new",
-                json!({"cwd": cwd, "mcpServers": crate::config::mcp_servers()}),
+                json!({"cwd": cwd, "mcpServers": super::config::mcp_servers()}),
                 NEW_TIMEOUT,
             )
             .await
@@ -1289,7 +1285,7 @@ impl Bridge {
                 json!({
                     "sessionId": sid,
                     "cwd": cwd_of(cmd_cwd),
-                    "mcpServers": crate::config::mcp_servers(),
+                    "mcpServers": super::config::mcp_servers(),
                 }),
                 DEFAULT_TIMEOUT,
             )
@@ -1341,15 +1337,29 @@ impl Bridge {
 // ---------------------------------------------------------------------------
 
 pub async fn cmd_acp() -> Result<()> {
-    let mut child = Command::new("opencode")
-        .arg("acp")
-        .env("XDG_DATA_HOME", data_home())
-        .env("OPENCODE_DATA_DIR", opencode_data_dir())
+    cmd_acp_for(
+        "opencode",
+        &["acp"],
+        &[
+            ("XDG_DATA_HOME", data_home()),
+            ("OPENCODE_DATA_DIR", opencode_data_dir()),
+        ],
+    )
+    .await
+}
+
+pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> Result<()> {
+    let mut cmd = Command::new(bin);
+    cmd.args(args);
+    for (k, v) in envs {
+        cmd.env(k, v);
+    }
+    let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .spawn()
-        .context("spawn opencode acp")?;
+        .with_context(|| format!("spawn {bin}"))?;
 
     let child_stdin = child.stdin.take().context("child stdin")?;
     let child_stdout = child.stdout.take().context("child stdout")?;
@@ -1485,4 +1495,267 @@ pub async fn cmd_acp() -> Result<()> {
     }
 
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// One-shot ACP session / chat history helpers
+// ---------------------------------------------------------------------------
+
+async fn spawn_oneshot_for(
+    bin: &str,
+    args: &[&str],
+    envs: &[(&str, String)],
+) -> Result<(smol::process::Child, Arc<Bridge>, Value)> {
+    let mut cmd = Command::new(bin);
+    cmd.args(args);
+    for (k, v) in envs {
+        cmd.env(k, v);
+    }
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .with_context(|| format!("spawn {bin}"))?;
+
+    let child_stdin = child.stdin.take().context("child stdin")?;
+    let child_stdout = child.stdout.take().context("child stdout")?;
+
+    let (write_tx, mut write_rx) = mpsc::unbounded::<String>();
+    smol::spawn(async move {
+        let mut stdin = child_stdin;
+        while let Some(line) = write_rx.next().await {
+            if stdin.write_all(line.as_bytes()).await.is_err() || stdin.flush().await.is_err() {
+                break;
+            }
+        }
+    })
+    .detach();
+
+    let bridge = Arc::new(Bridge::new(write_tx));
+    let b = bridge.clone();
+    smol::spawn(async move {
+        let mut lines = BufReader::new(child_stdout).lines();
+        while let Some(Ok(line)) = lines.next().await {
+            b.handle_line(&line).await;
+        }
+    })
+    .detach();
+
+    let init_res = bridge
+        .call(
+            "initialize",
+            json!({
+                "protocolVersion": 1,
+                "clientCapabilities": {},
+            }),
+            Duration::from_secs(15),
+        )
+        .await?;
+
+    Ok((child, bridge, init_res))
+}
+
+pub async fn fetch_sessions() -> Result<Vec<Session>> {
+    fetch_sessions_for(
+        "opencode",
+        &["acp"],
+        &[
+            ("XDG_DATA_HOME", data_home()),
+            ("OPENCODE_DATA_DIR", opencode_data_dir()),
+        ],
+    )
+    .await
+}
+
+pub async fn fetch_sessions_for(
+    bin: &str,
+    args: &[&str],
+    envs: &[(&str, String)],
+) -> Result<Vec<Session>> {
+    let (mut child, bridge, _init) = spawn_oneshot_for(bin, args, envs).await?;
+    let cwd = cwd_of("");
+    let mut out = Vec::new();
+    let mut cursor = String::new();
+    loop {
+        let mut params = json!({"cwd": cwd});
+        if !cursor.is_empty() {
+            params["cursor"] = json!(cursor);
+        }
+        let res = match bridge.call("session/list", params, Duration::from_secs(15)).await {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = child.kill();
+                return Err(e);
+            }
+        };
+        if let Some(arr) = res.get("sessions").and_then(Value::as_array) {
+            for s in arr {
+                let dir = s.get("cwd").and_then(Value::as_str).unwrap_or("").to_string();
+                let updated_raw = s.get("updatedAt").and_then(Value::as_str).unwrap_or("");
+                let updated = updated_raw.parse::<i64>().unwrap_or(0);
+                out.push(Session {
+                    id: s.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string(),
+                    title: s.get("title").and_then(Value::as_str).unwrap_or("").to_string(),
+                    created: updated,
+                    updated,
+                    directory: dir.clone(),
+                    project_id: dir,
+                });
+            }
+        }
+        let next = res.get("nextCursor").and_then(Value::as_str).unwrap_or("").to_string();
+        if next.is_empty() {
+            break;
+        }
+        cursor = next;
+    }
+    let _ = child.kill();
+    Ok(out)
+}
+
+fn aggregate_updates(updates: Vec<Value>) -> Vec<Message> {
+    let mut msgs: Vec<Message> = Vec::new();
+    let mut tool_idx: HashMap<String, (usize, usize)> = HashMap::new();
+    let ensure_role = |msgs: &mut Vec<Message>, role: &str| -> usize {
+        if msgs.last().map(|m| m.role.as_str()) != Some(role) {
+            msgs.push(Message {
+                role: role.into(),
+                content: String::new(),
+                think_text: String::new(),
+                raw_content: String::new(),
+                model: String::new(),
+                thinking: false,
+                done: true,
+                queued: false,
+                tools: Vec::new(),
+                annotation_sources: Vec::new(),
+                visible_to_user: true,
+                function_pending: false,
+                agent: String::new(),
+            });
+        }
+        msgs.len() - 1
+    };
+
+    for u in updates {
+        let kind = u.get("sessionUpdate").and_then(Value::as_str).unwrap_or("");
+        let text = u
+            .get("content")
+            .and_then(|c| c.get("text"))
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        match kind {
+            "user_message_chunk" if !text.is_empty() => {
+                let i = ensure_role(&mut msgs, "user");
+                msgs[i].content.push_str(text);
+                msgs[i].raw_content.push_str(text);
+            }
+            "agent_message_chunk" if !text.is_empty() => {
+                let i = ensure_role(&mut msgs, "assistant");
+                msgs[i].content.push_str(text);
+                msgs[i].raw_content.push_str(text);
+            }
+            "agent_thought_chunk" if !text.is_empty() => {
+                let i = ensure_role(&mut msgs, "assistant");
+                msgs[i].think_text.push_str(text);
+            }
+            "tool_call" => {
+                let i = ensure_role(&mut msgs, "assistant");
+                let call_id = u.get("toolCallId").and_then(Value::as_str).unwrap_or("").to_string();
+                let raw_input = u.get("rawInput").cloned().unwrap_or(Value::Null);
+                let input = serde_json::value::to_raw_value(&raw_input)
+                    .unwrap_or_else(|_| serde_json::from_str("null").expect("valid null"));
+                let ti = msgs[i].tools.len();
+                msgs[i].tools.push(ToolCall {
+                    tool: u.get("title").and_then(Value::as_str).unwrap_or("").to_string(),
+                    call_id: call_id.clone(),
+                    status: "pending".into(),
+                    input,
+                    output: String::new(),
+                });
+                if !call_id.is_empty() {
+                    tool_idx.insert(call_id, (i, ti));
+                }
+            }
+            "tool_call_update" => {
+                let call_id = u.get("toolCallId").and_then(Value::as_str).unwrap_or("");
+                if let Some(&(mi, ti)) = tool_idx.get(call_id) {
+                    if let Some(tc) = msgs.get_mut(mi).and_then(|m| m.tools.get_mut(ti)) {
+                        if let Some(st) = u.get("status").and_then(Value::as_str) {
+                            tc.status = st.to_string();
+                        }
+                        let out = tool_text(u.get("content"));
+                        if !out.is_empty() {
+                            tc.output = out;
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    for m in &mut msgs {
+        m.raw_content = truncate_string(&m.raw_content, 100000);
+        m.content = truncate_string(&crate::common::collapse_injected_blocks(&m.content), 30000);
+        m.think_text = truncate_string(&m.think_text, 30000);
+    }
+    msgs
+}
+
+pub async fn fetch_chat(session_id: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
+    fetch_chat_for(
+        "opencode",
+        &["acp"],
+        &[
+            ("XDG_DATA_HOME", data_home()),
+            ("OPENCODE_DATA_DIR", opencode_data_dir()),
+        ],
+        session_id,
+        limit,
+        offset,
+    )
+    .await
+}
+
+pub async fn fetch_chat_for(
+    bin: &str,
+    args: &[&str],
+    envs: &[(&str, String)],
+    session_id: &str,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<Message>> {
+    let (mut child, bridge, init_res) = spawn_oneshot_for(bin, args, envs).await?;
+    let can_load = init_res
+        .get("agentCapabilities")
+        .and_then(|a| a.get("loadSession"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if !can_load {
+        let _ = child.kill();
+        return Err(anyhow!("agent does not advertise loadSession"));
+    }
+    *bridge.capture.lock().unwrap() = Some(Vec::new());
+    let res = bridge
+        .call(
+            "session/load",
+            json!({
+                "sessionId": session_id,
+                "cwd": cwd_of(""),
+                "mcpServers": [],
+            }),
+            Duration::from_secs(20),
+        )
+        .await;
+    let _ = child.kill();
+    res?;
+    let updates = bridge.capture.lock().unwrap().take().unwrap_or_default();
+    let msgs = aggregate_updates(updates);
+    let limit = limit.clamp(1, 50) as usize;
+    let offset = offset.max(0) as usize;
+    let total = msgs.len();
+    let end = total.saturating_sub(offset);
+    let start = end.saturating_sub(limit);
+    Ok(msgs.into_iter().skip(start).take(end - start).collect())
 }

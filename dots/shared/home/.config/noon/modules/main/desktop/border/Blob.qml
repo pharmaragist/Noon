@@ -15,6 +15,7 @@ Item {
     property bool open: false
     property bool destroyOnClose: false
     property bool dismissOnOutside: false
+    property bool focusable: false
     property bool toggleOnStrip: true
     property string style: "bulge"
     property real dimAround: 0

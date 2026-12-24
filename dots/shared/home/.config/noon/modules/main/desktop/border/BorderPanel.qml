@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import qs.data
 import qs.common
 import qs.common.utils
@@ -20,7 +21,8 @@ StyledPanel {
     visible: true
     _layer: "Top"
     fill: true
-    keyboardFocus: true
+    keyboardFocus: false
+    WlrLayershell.keyboardFocus: layer.hasFocusable ? WlrKeyboardFocus.Exclusive : (layer.hasOpenBlob ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     mask: Region {
         Region {
@@ -109,6 +111,8 @@ StyledPanel {
             id: layer
 
             property var blobs: []
+            readonly property bool hasFocusable: blobs.some(b => b.open && b.focusable)
+            readonly property bool hasOpenBlob: blobs.some(b => b.open)
             readonly property real dimLevel: blobs.reduce((a, b) => Math.max(a, b.dimAround * b.pt), 0)
             readonly property var margins: container.margins
 

@@ -210,6 +210,10 @@ JsonAdapter {
             property bool showVolumeInputSlider: false
             property bool alternateListStripes: true
         }
+
+        property JO notifs: JO {
+            property string style: "Default"
+        }
     }
 
     property JO osd: JO {

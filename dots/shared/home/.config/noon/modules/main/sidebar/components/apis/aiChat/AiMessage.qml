@@ -143,24 +143,27 @@ Item {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: Padding.normal
+                        spacing: Padding.small
 
-                        MaterialShapeWrappedSymbol {
-                            implicitSize: 32
-                            padding: 5
-                            shape: MaterialShape.Shape.Cookie6Sided
-                            color: Colors.colSecondaryContainer
-                            colSymbol: Colors.colOnSecondaryContainer
-                            text: "monitoring"
-                            iconSize: 18
-                            fill: 1
+                        Image {
+                            source: Harness.backendIcon(Harness.backend)
+                            sourceSize: Qt.size(20, 20)
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
+                            fillMode: Image.PreserveAspectFit
                         }
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: qsTr("Session Info")
-                            font: Fonts.request("title", "normal")
+                            text: qsTr("Session Stats")
+                            font: Fonts.request("title", "large")
                             color: Colors.colOnLayer2
+                        }
+
+                        StyledText {
+                            text: Harness.backend
+                            font: Fonts.request("mono", "small")
+                            color: Colors.colPrimary
                         }
                     }
 
@@ -234,6 +237,48 @@ Item {
                                 const p = cu && cu.size > 0 ? cu.used / cu.size : 0;
                                 return p > 0.85 ? Colors.colError : p > 0.65 ? Colors.colTertiary : Colors.colPrimary;
                             }
+                            trackColor: Colors.colLayer3
+                            showProgressIndicator: false
+                            animateOnStart: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: (Harness.tokenCount?.total ?? -1) > 0
+                        Layout.fillWidth: true
+                        spacing: Padding.small
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            StyledText {
+                                text: qsTr("Turn tokens")
+                                font: Fonts.request("main", "small")
+                                color: Colors.colSubtext
+                            }
+                            Item { Layout.fillWidth: true }
+                            StyledText {
+                                text: {
+                                    const tc = Harness.tokenCount;
+                                    const cost = (Harness.turnCost && Harness.turnCost.amount != null) ? ("  ·  $" + Number(Harness.turnCost.amount).toFixed(4)) : "";
+                                    return tc ? (tc.input + " in / " + tc.output + " out" + cost) : "";
+                                }
+                                font: Fonts.request("mono", "small")
+                                color: Colors.colOnLayer2
+                            }
+                        }
+
+                        StyledProgressBar {
+                            Layout.fillWidth: true
+                            valueBarWidth: width
+                            valueBarHeight: 8
+                            highlightHeight: 8
+                            trackHeight: 10
+                            rounding: Rounding.full
+                            value: {
+                                const tc = Harness.tokenCount;
+                                return (tc && tc.total > 0) ? Math.min(1, tc.input / tc.total) : 0;
+                            }
+                            highlightColor: Colors.colSecondary
                             trackColor: Colors.colLayer3
                             showProgressIndicator: false
                             animateOnStart: true

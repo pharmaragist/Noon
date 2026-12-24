@@ -558,6 +558,14 @@ QtObject {
             "shell": "Main",
             "items": [
                 {
+                    "icon": "style",
+                    "name": "Notifs Style",
+                    "hint": "Layout style for the sidebar notifications panel",
+                    "key": "sidebar.notifs.style",
+                    "type": "combobox",
+                    "values": ["Default", "Reversed"]
+                },
+                {
                     "icon": "notifications",
                     "name": "OSD",
                     "hint": "On-screen display for volume/brightness",
@@ -634,6 +642,15 @@ QtObject {
                     "key": "sidebar.content.apis"
                 },
                 {
+                    "icon": "swap_horiz",
+                    "name": "AI Backend",
+                    "hint": "Switch the active agent backend seamlessly",
+                    "store": "ai",
+                    "key": "backend",
+                    "type": "list",
+                    "values": Mem.ai.availableBackends
+                },
+                {
                     "icon": "format_list_numbered",
                     "name": "Recall Limit",
                     "hint": "History messages per page (1-50)",
@@ -651,7 +668,7 @@ QtObject {
                 {
                     "icon": "folder",
                     "name": "Session Data Dir",
-                    "hint": "Isolate agent db/auth here. Empty = global opencode. Reload shell after set",
+                    "hint": "Isolate agent state/config here. Empty = default. Reload shell after set",
                     "store": "ai",
                     "key": "sessionDir",
                     "type": "text"

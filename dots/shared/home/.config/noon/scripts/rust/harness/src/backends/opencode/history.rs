@@ -1,54 +1,9 @@
 use anyhow::Result;
-use crate::common::{data_home, truncate_string};
-use regex::Regex;
+use crate::common::{collapse_injected_blocks, data_home, truncate_string};
+use crate::events::{Message, Session, ToolCall};
 use rusqlite::{Connection, OpenFlags};
-use serde::Serialize;
 use serde_json::value::RawValue;
 use serde_json::Value;
-
-#[derive(Serialize)]
-pub struct Session {
-    id: String,
-    title: String,
-    created: i64,
-    updated: i64,
-    directory: String,
-    #[serde(rename = "projectId")]
-    project_id: String,
-}
-
-#[derive(Serialize)]
-pub struct ToolCall {
-    tool: String,
-    #[serde(rename = "callID")]
-    call_id: String,
-    status: String,
-    input: Box<RawValue>,
-    output: String,
-}
-
-#[derive(Serialize)]
-pub struct Message {
-    role: String,
-    content: String,
-    #[serde(rename = "thinkText", skip_serializing_if = "String::is_empty")]
-    think_text: String,
-    #[serde(rename = "rawContent")]
-    raw_content: String,
-    model: String,
-    thinking: bool,
-    done: bool,
-    queued: bool,
-    tools: Vec<ToolCall>,
-    #[serde(rename = "annotationSources")]
-    annotation_sources: Vec<Value>,
-    #[serde(rename = "visibleToUser")]
-    visible_to_user: bool,
-    #[serde(rename = "functionPending")]
-    function_pending: bool,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    agent: String,
-}
 
 #[derive(serde::Deserialize)]
 struct RowData {
@@ -82,9 +37,6 @@ struct ContentPart {
     state: Option<Box<RawValue>>,
 }
 
-/// Mirrors Go's `st` struct: `input` is a RawMessage (byte-preserving),
-/// while `error` is `interface{}` and is therefore re-marshalled with
-/// alphabetically sorted keys.
 #[derive(serde::Deserialize, Default)]
 struct ToolState {
     #[serde(default)]
@@ -107,39 +59,6 @@ fn open_db() -> Result<Connection> {
     Ok(conn)
 }
 
-fn collapse_injected_blocks(s: &str) -> String {
-    let skill_header_re =
-        Regex::new(r#"(?s)Follow the skill named "([^"]*)".*?<skill>.*?</skill>\s*Task:\s*"#)
-            .expect("valid skill header regex");
-
-    let s = skill_header_re
-        .replace_all(s, |caps: &regex::Captures| {
-            let m = &caps[0];
-            if m.len() < 200 {
-                return m.to_string();
-            }
-            let name = &caps[1];
-            if name.is_empty() {
-                "[<skill> context hidden]".to_string()
-            } else {
-                format!("[Skill \"{name}\" injected]\n\n")
-            }
-        })
-        .into_owned();
-
-    let skill_re = Regex::new(r#"(?s)<skill>.*?</skill>"#).expect("valid skill tag regex");
-    skill_re
-        .replace_all(&s, |caps: &regex::Captures| {
-            let m = &caps[0];
-            if m.len() < 200 {
-                m.to_string()
-            } else {
-                "[<skill> context hidden]".to_string()
-            }
-        })
-        .into_owned()
-}
-
 fn json_string(v: Option<&Value>) -> String {
     match v {
         Some(Value::String(s)) => s.clone(),
@@ -147,7 +66,7 @@ fn json_string(v: Option<&Value>) -> String {
     }
 }
 
-pub fn cmd_sessions() -> Result<()> {
+pub fn sessions() -> Result<Vec<Session>> {
     let conn = open_db()?;
     let mut stmt = conn.prepare(
         "SELECT id, title, time_created, time_updated, directory, project_id \
@@ -163,13 +82,10 @@ pub fn cmd_sessions() -> Result<()> {
             project_id: row.get(5)?,
         })
     })?;
-
-    let out: Vec<Session> = rows.collect::<rusqlite::Result<Vec<_>>>()?;
-    crate::events::emit(&out)?;
-    Ok(())
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
-pub fn cmd_chat(session_id: &str, limit: i64, offset: i64) -> Result<()> {
+pub fn chat(session_id: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
     let limit = limit.clamp(1, 50);
     let offset = offset.max(0);
 
@@ -186,15 +102,13 @@ pub fn cmd_chat(session_id: &str, limit: i64, offset: i64) -> Result<()> {
         ))
     })?;
 
-    let mut collected: Vec<(i64, String, String)> =
-        rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut collected: Vec<(i64, String, String)> = rows.collect::<rusqlite::Result<Vec<_>>>()?;
     collected.reverse();
 
     let mut out: Vec<Message> = Vec::new();
     for (_seq, typ, data) in collected {
-        let d: RowData = match serde_json::from_str(&data) {
-            Ok(d) => d,
-            Err(_) => continue,
+        let Ok(d) = serde_json::from_str::<RowData>(&data) else {
+            continue;
         };
 
         let mut txt = String::new();
@@ -243,11 +157,7 @@ pub fn cmd_chat(session_id: &str, limit: i64, offset: i64) -> Result<()> {
         if typ == "user" && txt.trim().is_empty() {
             continue;
         }
-        if typ != "user"
-            && txt.trim().is_empty()
-            && think.trim().is_empty()
-            && tools.is_empty()
-        {
+        if typ != "user" && txt.trim().is_empty() && think.trim().is_empty() && tools.is_empty() {
             continue;
         }
 
@@ -276,6 +186,5 @@ pub fn cmd_chat(session_id: &str, limit: i64, offset: i64) -> Result<()> {
         });
     }
 
-    crate::events::emit(&out)?;
-    Ok(())
+    Ok(out)
 }

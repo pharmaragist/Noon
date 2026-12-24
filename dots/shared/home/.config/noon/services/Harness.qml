@@ -24,9 +24,12 @@ Singleton {
     readonly property string currentEffortId: states.effort ?? ""
     readonly property string currentAgentId: states.agent ?? "plan"
     property var skills: []
+    readonly property string backend: states.backend ?? "opencode"
+    readonly property var availableBackends: states.availableBackends ?? ["opencode", "pi", "antigravity", "codex", "hermes"]
     readonly property string baseCmd: Paths.scripts.harness
     readonly property int maxLoadedMessages: 200
     readonly property var bridgeEnv: ({
+            "NOON_HARNESS_BACKEND": root.backend,
             "SESSION_DIR": root.states.sessionDir,
             "XDG_CONFIG_HOME": root.sideConfigHome
         })
@@ -75,6 +78,7 @@ Singleton {
     property string _lastCompactionPhase: ""
 
     Component.onCompleted: {
+        NoonUtils.execDetached(`python3 "${Paths.shellDir}/scripts/noon_mcp.py"`);
         root.setupPersonality();
         root.refreshSessions();
         skillsFetcher.refresh();
@@ -83,6 +87,7 @@ Singleton {
 
     onStatesChanged: root.maybePreload()
     onSessionsChanged: root._rebuildCwdMap()
+    onBackendChanged: root._reloadForBackend()
 
     onPermissionAsked: text => {
         if (Globals.main.sidebar.selectedCategory === "AI")
@@ -108,33 +113,52 @@ Singleton {
             root.loadChat(root.currentSessionId);
     }
 
-    function setupPersonality() {
-        const m = Paths.methods;
-        const cfg = m.trim(Paths.standard.config);
-        const cmd = `rm -rf "${root.cleanDir(root.states.sessionDir)}/persona" "${root.sideConfigHome}/opencode/system.md" "${cfg}/opencode/agents/noon.md" "${cfg}/opencode/tools/noon_shell.ts"`;
+    function backendIcon(name) {
+        const b = name || root.backend;
+        const map = {
+            "opencode": "opencode.svg",
+            "pi": "pi.svg",
+            "antigravity": "antigravity.svg",
+            "codex": "codex.svg",
+            "hermes": "hermes.svg"
+        };
+        return "file://" + Paths.shellDir + "/assets/icons/" + (map[b] ?? "opencode.svg");
+    }
 
-        NoonUtils.execDetached(cmd);
+    function switchBackend(name) {
+        if (!name || name === root.backend)
+            return;
+        root.states.backend = name;
+    }
+
+    function _reloadForBackend() {
+        root.clearMessages();
+        root.sessions = [];
+        root.effortOptions = [];
+        root.modeOptions = [];
+        root.contextUsage = null;
+        root.turnCost = null;
+        root.states.currentSessionId = "";
+        root.states.models = [];
+        root.states.model = "";
+        root.states.effort = "";
+        root._restartCount = 0;
+        root.setupPersonality();
+        acpProc.running = false;
+        acpProc.running = true;
+        root.refreshSessions();
+        skillsFetcher.refresh();
+    }
+
+    function setupPersonality() {
         root.syncSystemPrompt();
-        root.runToolsHelper([Paths.shellDir], text => {
-            if (typeof text !== "string" || text.length === 0)
-                return;
-            const toolsPath = root.sideConfigHome + "/opencode/tools/noon_shell.ts";
-            let cur = "";
-            try {
-                cur = m.readFile(toolsPath);
-            } catch (e) {
-                cur = "";
-            }
-            if (cur !== text)
-                m.createFileWith(toolsPath, text);
-        });
     }
 
     function syncSystemPrompt() {
         const m = Paths.methods;
         const globalCfg = m.trim(Paths.standard.config) + "/opencode/opencode.jsonc";
         const sideDir = root.sideConfigHome + "/opencode";
-        NoonUtils.inlineStdProc([root.baseCmd, "sync-config", globalCfg, sideDir], text => {
+        NoonUtils.inlineStdProc([root.baseCmd, "--backend", root.backend, "sync-config", globalCfg, sideDir], text => {
             if (text !== "ok")
                 root.addMessage("Error: sidebar config sync failed (" + text + ")", "interface");
         });
@@ -499,8 +523,7 @@ Singleton {
         switch (event.type) {
         case "ready":
             root._restartCount = 0;
-            if (root.currentSessionId)
-                root.acpWrite(root.sessionCmd("sync"));
+            root.acpWrite(root.currentSessionId ? root.sessionCmd("sync") : { "cmd": "sync" });
             return;
         case "session":
             root._onSession(event);
@@ -874,11 +897,26 @@ Singleton {
     function showStatus() {
         const tc = root.tokenCount;
         const cu = root.contextUsage;
-        const lines = ["Session: " + (root.currentSessionId || "(none)"), "Model: " + (root.currentModelId || "(none)") + (root.modelList.length > 0 ? "" : "  [server list not loaded yet]"), "Effort: " + (root.currentEffortId || "(none)") + (root.effortOptions.length > 0 ? "  (server offers: " + root.effortOptions.join(", ") + ")" : "  [server offers none for this model]"), "Agent mode: " + root.currentAgentId + (root.modeOptions.length > 0 ? "  (server offers: " + root.modeOptions.join(", ") + ")" : "  [server modes not loaded yet]"), "Auto-approve: " + (root.autoApproveSession ? "on (this session)" : "off"), "Last turn tokens: " + ((tc && tc.total >= 0) ? ("in " + tc.input + " / out " + tc.output + " / total " + tc.total) : "(none yet)"), "Context window: " + (cu && cu.size > 0 ? (cu.used + " / " + cu.size + " (" + Math.round(100 * cu.used / cu.size) + "%)") : "(unknown)")];
+        const fmt = n => Number(n ?? 0).toLocaleString();
+        const tokens = (tc && tc.total >= 0) ? (fmt(tc.total) + " total (" + fmt(tc.input) + " in / " + fmt(tc.output) + " out)") : "(none yet)";
+        const ctx = (cu && cu.size > 0) ? (fmt(cu.used) + " / " + fmt(cu.size) + " (" + Math.round(100 * cu.used / cu.size) + "%)") : "(unknown)";
+        const lines = [
+            "Backend: " + root.backend,
+            "Session: " + (root.currentSessionId || "(none)"),
+            "Model: " + (root.currentModelId || "(none)"),
+            "Effort: " + (root.currentEffortId || "(none)"),
+            "Agent mode: " + root.currentAgentId,
+            "Auto-approve: " + (root.autoApproveSession ? "on (this session)" : "off"),
+            "Last turn tokens: " + tokens,
+            "Context window: " + ctx
+        ];
+        if (root.turnCost && root.turnCost.amount != null)
+            lines.push("Last turn cost: " + root.turnCost.amount + " " + (root.turnCost.currency ?? ""));
+        const text = lines.join("\n");
         root.pushMessage(root.plainMessage({
             role: "interface",
-            content: lines.join("\n"),
-            rawContent: lines.join("\n"),
+            content: text,
+            rawContent: text,
             thinking: false,
             done: true,
             widgetType: "status"

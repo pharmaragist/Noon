@@ -108,3 +108,30 @@ pub fn content_blocks(
     }
     Ok(blocks)
 }
+
+/// Convert attachment paths into Pi RPC `(image_blocks, non_image_paths)`.
+pub fn pi_attachments(paths: &[String], cwd: &str) -> Result<(Vec<Value>, Vec<String>)> {
+    let mut images = Vec::new();
+    let mut others = Vec::new();
+    for raw in paths {
+        if raw.trim().is_empty() {
+            continue;
+        }
+        let path = local_path(raw, cwd);
+        let meta = fs::metadata(&path)
+            .map_err(|e| anyhow!("attachment {}: {e}", path.display()))?;
+        let mime_type = mime_for(&path);
+        if mime_type.starts_with("image/") && meta.len() <= MAX_BYTES {
+            let bytes = fs::read(&path)
+                .map_err(|e| anyhow!("attachment {}: {e}", path.display()))?;
+            images.push(json!({
+                "type": "image",
+                "data": base64::engine::general_purpose::STANDARD.encode(&bytes),
+                "mimeType": mime_type,
+            }));
+        } else {
+            others.push(path.to_string_lossy().into_owned());
+        }
+    }
+    Ok((images, others))
+}

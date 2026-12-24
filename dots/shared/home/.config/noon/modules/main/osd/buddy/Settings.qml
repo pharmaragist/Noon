@@ -33,13 +33,14 @@ BlobPanel {
         return Math.max(0, Math.min(span - root.length, start));
     }
     dismissOnOutside: true
+    focusable: true
+    focusItem: contentWrap
     lazy: true
 
     onDismissed: root.requested = false
     onSuppressedChanged: if (suppressed)
         root.requested = false
     onOpened: {
-        contentWrap.forceActiveFocus();
         const idx = Moods.STYLES.indexOf(root.current);
         if (idx >= 0)
             skinsList.positionViewAtIndex(idx, ListView.Center);

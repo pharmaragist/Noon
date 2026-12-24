@@ -57,6 +57,8 @@ Scope {
             resizableH: canResize
             closeDelay: 100
             dismissOnOutside: show && !pinned
+            focusable: show && !pinned
+            focusItem: content.focusItem?.focusItem ?? content.focusItem ?? content
             active: show || immersed || resizing || dragging || edgeHovered || hovered || content.hovered || PolkitService.flow !== null || editMode
             style: Mem.options.sidebar.appearance?.style ?? "bulge"
 

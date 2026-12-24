@@ -1,6 +1,7 @@
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 import Quickshell.Widgets
 import qs.common
 import qs.common.functions
@@ -17,15 +18,35 @@ IconImage {
     property string downloadUserAgent: Mem.options.networking.userAgent ?? ""
     property string faviconDownloadPath: Paths.services.favicons
     property string domainName: url.includes("vertexaisearch") ? displayText : TextUtils.getDomain(url)
-    property string faviconUrl: `https://www.google.com/s2/favicons?domain=${domainName}&sz=32`
-    property string fileName: `${domainName}.ico`
-    property string faviconFilePath: `${faviconDownloadPath}/${fileName}`
+    property string faviconUrl: domainName ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domainName)}&sz=32` : ""
+    property string fileName: domainName ? `${domainName}.png` : ""
+    property string faviconFilePath: fileName ? `${faviconDownloadPath}/${fileName}` : ""
     property string urlToLoad
 
-    Component.onCompleted: {
+    function loadFavicon() {
+        root.urlToLoad = "";
+        if (!root.domainName || !root.faviconFilePath) {
+            console.warn("Favicon: empty domainName for url:", root.url);
+            return;
+        }
+        faviconDownloadProcess.running = false;
+        faviconDownloadProcess.command = [
+            "bash",
+            "-c",
+            `mkdir -p "$1" && { [ -s "$2" ] || curl -sfL -H "User-Agent: $4" "$3" -o "$2"; }`,
+            "--",
+            root.faviconDownloadPath,
+            root.faviconFilePath,
+            root.faviconUrl,
+            root.downloadUserAgent
+        ];
         faviconDownloadProcess.running = true;
     }
-    source: Qt.resolvedUrl(root.urlToLoad)
+
+    onFaviconFilePathChanged: loadFavicon()
+    Component.onCompleted: loadFavicon()
+
+    source: root.urlToLoad ? `file://${root.urlToLoad}` : ""
     implicitSize: root.size
     layer.enabled: true
 
@@ -33,14 +54,16 @@ IconImage {
         id: faviconDownloadProcess
 
         running: false
-        command: ["bash", "-c", `[ -f ${faviconFilePath} ] || curl -s '${root.faviconUrl}' -o '${faviconFilePath}' -L -H 'User-Agent: ${downloadUserAgent}'`]
         onExited: (exitCode, exitStatus) => {
-            root.urlToLoad = root.faviconFilePath;
+            if (exitCode === 0) {
+                root.urlToLoad = root.faviconFilePath;
+            } else {
+                console.warn("Favicon: curl failed with exit code", exitCode, "for", root.faviconUrl);
+            }
         }
     }
 
     layer.effect: OpacityMask {
-
         maskSource: Rectangle {
             width: root.implicitSize
             height: root.implicitSize

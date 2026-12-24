@@ -7,6 +7,7 @@ import qs.services
 QtObject {
     id: root
 
+    property string name: ""
     property bool active: false
     property int closeDelay: 0
     property string side: "right"
@@ -16,6 +17,8 @@ QtObject {
     property real depth: 100
     property var targetScreen: MonitorsInfo?.focused ?? null
     property bool dismissOnOutside: false
+    property bool focusable: false
+    property var focusItem: null
     property bool toggleOnStrip: false
     property bool fill: true
     property string style: "bulge"
@@ -29,8 +32,12 @@ QtObject {
     property var blob: null
     property var blobHover: null
     default property Item content: loader.item
+    readonly property var _G: Globals.common.states
+    readonly property string _panelKey: name || toString()
     readonly property bool horiz: side === "top" || side === "bottom"
     readonly property bool isOpen: (blob?.open ?? false) && (!morphGroup || ownsSlot())
+    readonly property bool focusActive: focusable && isOpen
+    readonly property bool focusReady: focusActive && (blob?.e ?? 0) > 0
     readonly property bool shown: blob ? ((blob.open || blob.e > 0) && (!morphGroup || ownsSlot())) : false
     readonly property var panel: {
         const b = Exclusions.borders;
@@ -84,6 +91,7 @@ QtObject {
         b.length = Qt.binding(() => Math.round(root.length));
         b.depth = Qt.binding(() => Math.round(root.depth));
         b.dismissOnOutside = Qt.binding(() => root.dismissOnOutside);
+        b.focusable = Qt.binding(() => root.focusable);
         b.style = Qt.binding(() => root.style);
         b.dimAround = Qt.binding(() => root.dimAround);
         b.gap = Qt.binding(() => root.gap);
@@ -196,6 +204,37 @@ QtObject {
             open();
     }
 
+    function captureFocus() {
+        Qt.callLater(() => {
+            if (!root.focusReady)
+                return;
+            (root.focusItem ?? root.content)?.forceActiveFocus();
+        });
+    }
+
+    onFocusActiveChanged: {
+        let next = Object.assign({}, _G.panelData);
+        if (focusActive) {
+            for (const key of Object.keys(next))
+                next[key] = false;
+            next[_panelKey] = true;
+            _G.panelData = next;
+            if (focusReady)
+                captureFocus();
+        } else {
+            const target = focusItem ?? content;
+            if (target)
+                target.focus = false;
+            if (next[_panelKey]) {
+                next[_panelKey] = false;
+                _G.panelData = next;
+            }
+        }
+    }
+    onFocusReadyChanged: if (focusReady)
+        captureFocus()
+    onFocusItemChanged: if (focusReady)
+        captureFocus()
     onActiveChanged: {
         if (active) {
             closeTimer.stop();
@@ -220,6 +259,11 @@ QtObject {
     Component.onCompleted: if (active)
         open()
     Component.onDestruction: {
+        if (_G.panelData[_panelKey]) {
+            let next = Object.assign({}, _G.panelData);
+            next[_panelKey] = false;
+            _G.panelData = next;
+        }
         if (morphGroup) {
             if (!ownsSlot())
                 return;
@@ -238,6 +282,7 @@ QtObject {
         blob.depth = blob.depth;
         blob.pos = blob.pos;
         blob.dismissOnOutside = false;
+        blob.focusable = false;
         blob.destroyOnClose = true;
         blob.open = false;
     }
@@ -259,6 +304,25 @@ QtObject {
     property Timer closeTimer: Timer {
         interval: root.closeDelay
         onTriggered: root.close()
+    }
+
+    property Connections panelWatch: Connections {
+        target: root.panel
+        function onActiveChanged() {
+            if (root.panel?.active && root.focusReady)
+                root.captureFocus();
+        }
+    }
+
+    property Connections panelDataWatch: Connections {
+        target: root._G
+        function onPanelDataChanged() {
+            if (root.focusActive && root._G.panelData[root._panelKey] === false) {
+                root.dismissed();
+                if (root.focusActive)
+                    root.close();
+            }
+        }
     }
 
     property Connections blobWatch: Connections {

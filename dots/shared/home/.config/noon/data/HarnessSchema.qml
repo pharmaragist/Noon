@@ -4,6 +4,8 @@ import qs.common.utils
 
 JsonAdapter {
     id: root
+    property string backend: "opencode"
+    property list<var> availableBackends: ["opencode", "pi", "antigravity", "codex", "hermes"]
     property list<var> models: []
     property string agent: "plan"
     property string effort: ""

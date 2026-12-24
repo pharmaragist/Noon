@@ -61,17 +61,23 @@ LayerRect {
             anchors.verticalCenter: parent.verticalCenter
             anchors.rightMargin: Padding.large
 
-            NotificationStatusButton {
-                buttonIcon: "notifications_paused"
-                buttonText: qsTr("Silent")
-                toggled: Notifications.silent
-                onClicked: () => Mem.states.services.notifications.silent = !Notifications.silent
+            StyledLoader {
+                source: Qt.resolvedUrl("NotificationStatusButton.qml")
+                onLoaded: {
+                    _item.buttonIcon = "notifications_paused";
+                    _item.buttonText = qsTr("Silent");
+                    _item.toggled = Qt.binding(() => Notifications.silent);
+                    _item.clicked.connect(() => Mem.states.services.notifications.silent = !Notifications.silent);
+                }
             }
 
-            NotificationStatusButton {
-                buttonIcon: "clear_all"
-                buttonText: qsTr("Clear")
-                onClicked: () => Notifications.dismissAllNotifications()
+            StyledLoader {
+                source: Qt.resolvedUrl("NotificationStatusButton.qml")
+                onLoaded: {
+                    _item.buttonIcon = "clear_all";
+                    _item.buttonText = qsTr("Clear");
+                    _item.clicked.connect(() => Notifications.dismissAllNotifications());
+                }
             }
         }
     }

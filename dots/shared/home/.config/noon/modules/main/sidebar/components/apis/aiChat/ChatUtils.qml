@@ -24,6 +24,7 @@ QtObject {
     property var suggestionList: []
 
     readonly property var argHandlers: ({
+            "backend": handleBackendSuggestions,
             "model": handleModelSuggestions,
             "effort": handleEffortSuggestions,
             "agent": handleAgentSuggestions,
@@ -205,6 +206,14 @@ QtObject {
 
     function handleCommandSuggestions(query) {
         suggestionList = commandSuggestions(commands, query, commandPrefix);
+    }
+
+    function handleBackendSuggestions() {
+        const entries = Harness.availableBackends.map(b => ({
+                    value: b,
+                    description: b === Harness.backend ? qsTr("Active backend") : qsTr("Switch backend to %1").arg(b)
+                }));
+        suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "backend", inputIsFirstWord());
     }
 
     function handleModelSuggestions() {
