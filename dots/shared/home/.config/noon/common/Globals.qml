@@ -62,6 +62,19 @@ Singleton {
         }
     }
 
+    readonly property QtObject waffle: QtObject {
+        property bool barOpen: true
+        property bool searchOpen: false
+        property bool sidebarLeftOpen: false
+        property bool sidebarRightOpen: false
+        property bool overviewOpen: false
+        property bool sessionOpen: false
+        property bool osdVolumeOpen: false
+        property bool osdBrightnessOpen: false
+        property bool screenLocked: false
+        property bool superReleaseMightTrigger: false
+    }
+
     readonly property QtObject nobuntu: QtObject {
         property QtObject db: QtObject {
             property bool show: false

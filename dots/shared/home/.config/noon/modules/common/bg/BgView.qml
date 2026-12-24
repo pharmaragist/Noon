@@ -90,7 +90,7 @@ Item {
     MouseArea {
         id: mouseTracker
         anchors.fill: parent
-        hoverEnabled: root.parallaxMouseEnabled
+        hoverEnabled: root.parallaxMouseEnabled && root.effectiveParallaxLevel > 0
         acceptedButtons: Qt.NoButton
         z: -1
     }

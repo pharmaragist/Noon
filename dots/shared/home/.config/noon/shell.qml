@@ -22,6 +22,7 @@ import qs.common.utils
 import "modules/zen"
 import "modules/main"
 import "modules/nobuntu"
+import "modules/waffle"
 import "modules/common"
 
 ShellRoot {
@@ -33,7 +34,8 @@ ShellRoot {
     readonly property var shellMap: {
         "main": "main/Main.qml",
         "zen": "zen/Zen.qml",
-        "nobuntu": "nobuntu/NoBuntu.qml"
+        "nobuntu": "nobuntu/NoBuntu.qml",
+        "waffle": "waffle/Waffle.qml"
     }
 
     onCurrentShellPathChanged: if (!deload && Mem.ready && !!currentShellPath) {

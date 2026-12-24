@@ -13,6 +13,39 @@ Singleton {
     property PwNode sink: Pipewire.defaultAudioSink
     property PwNode source: Pipewire.defaultAudioSource
 
+    function friendlyDeviceName(node) {
+        return node?.properties?.["device.description"] ?? node?.description ?? node?.nickname ?? node?.name ?? "Audio Device";
+    }
+
+    function appNodeDisplayName(node) {
+        return node?.properties?.["application.name"] ?? node?.nickname ?? node?.name ?? "Application";
+    }
+
+    function setDefaultSink(node) {
+        if (node)
+            Pipewire.preferredDefaultAudioSink = node;
+    }
+
+    function setDefaultSource(node) {
+        if (node)
+            Pipewire.preferredDefaultAudioSource = node;
+    }
+
+    function toggleMute() {
+        if (sink?.audio)
+            sink.audio.muted = !sink.audio.muted;
+    }
+
+    function incrementVolume(step = 0.05) {
+        if (sink?.audio)
+            sink.audio.volume = Math.min(1, sink.audio.volume + step);
+    }
+
+    function decrementVolume(step = 0.05) {
+        if (sink?.audio)
+            sink.audio.volume = Math.max(0, sink.audio.volume - step);
+    }
+
     signal sinkProtectionTriggered(string reason)
 
     PwObjectTracker {

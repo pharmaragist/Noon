@@ -123,7 +123,6 @@
 "Super+L" = { action = "spawn npc call global lock", allow_when_locked = true, repeat = false }
 "Super+Shift+R" = { action = "spawn npc call global pick_random_wall", allow_when_locked = true, repeat = false }
 "Super+Alt+D" = { action = "spawn npc call global toggle_dormant_state", repeat = false }
-"Super+R" = { action = "spawn npc call xp toggle_run", repeat = false }
 "Super+Comma" = { action = "spawn npc call nobuntu toggle_db", repeat = false }
 "Super+Ctrl+Shift+X" = { action = "spawn npc call noon toggle_zen", repeat = false }
 "Super+Alt+P" = { action = "spawn npc call noon toggle_beam_pin", repeat = false }
@@ -155,6 +154,15 @@
 "Super+Ctrl+T" = { action = "spawn npc call sidebar reveal Tasks", repeat = false }
 "Super+Ctrl+N" = { action = "spawn npc call sidebar reveal Notes", repeat = false }
 "Super+Escape" = { action = "spawn npc call sidebar reveal Session", repeat = false }
+
+# Waffle
+"Super+Alt+Return" = { action = "spawn npc call waffle toggle_start", repeat = false }
+"Super+Alt+A" = { action = "spawn npc call waffle toggle_action_center", repeat = false }
+"Super+Alt+N" = { action = "spawn npc call waffle toggle_notifs", repeat = false }
+"Super+Alt+B" = { action = "spawn npc call waffle toggle_bar", repeat = false }
+"Super+Alt+O" = { action = "spawn npc call waffle toggle_task_view", repeat = false }
+"Super+Alt+Escape" = { action = "spawn npc call waffle toggle_session", repeat = false }
+"Super+Alt+Shift+Escape" = { action = "spawn npc call waffle close_all", repeat = false }
 
 
 # Media & brightness
