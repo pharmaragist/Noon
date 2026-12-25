@@ -32,6 +32,21 @@ Scope {
         }
     }
 
+    Timer {
+        id: pieHoldTimer
+        interval: 280
+        repeat: false
+        property string pendingMenuId: "default"
+        onTriggered: {
+            const pie = Globals.main.pie;
+            pie.overrideX = -1;
+            pie.overrideY = -1;
+            pie.holdMode = true;
+            pie.menuId = pendingMenuId || "default";
+            pie.show = true;
+        }
+    }
+
     NpcHandler {
         id: noonHandler
         target: "noon"
@@ -82,6 +97,72 @@ Scope {
                 if (opts.reason !== "default")
                     opts.reason = "default";
             });
+        }
+
+        //* toggle_pie [menuId] — toggle the radial pie menu overlay.
+        function toggle_pie(menuId: string) {
+            const pie = Globals.main.pie;
+            const target = menuId || "default";
+            if (pie.show && pie.menuId === target) {
+                pie.show = false;
+                return;
+            }
+            pie.overrideX = -1;
+            pie.overrideY = -1;
+            pie.holdMode = false;
+            pie.menuId = target;
+            pie.show = true;
+        }
+
+        //* open_pie [menuId] — open radial pie menu (ideal for hold-to-open bind).
+        function open_pie(menuId: string) {
+            pieHoldTimer.stop();
+            const pie = Globals.main.pie;
+            pie.overrideX = -1;
+            pie.overrideY = -1;
+            pie.holdMode = true;
+            pie.menuId = menuId || "default";
+            pie.show = true;
+        }
+
+        //* open_pie_hold [menuId] — open radial pie after a short hold delay (280ms).
+        function open_pie_hold(menuId: string) {
+            pieHoldTimer.pendingMenuId = menuId || "default";
+            pieHoldTimer.restart();
+        }
+
+        //* open_pie_at <menuId> <x> <y> — open radial pie menu at fixed coordinates.
+        function open_pie_at(menuId: string, x: int, y: int) {
+            pieHoldTimer.stop();
+            const pie = Globals.main.pie;
+            pie.overrideX = x;
+            pie.overrideY = y;
+            pie.holdMode = false;
+            pie.menuId = menuId || "default";
+            pie.show = true;
+        }
+
+        //* release_pie — cancel pending hold or activate hovered wedge and close.
+        function release_pie() {
+            if (pieHoldTimer.running) {
+                pieHoldTimer.stop();
+                return;
+            }
+            const pie = Globals.main.pie;
+            if (pie.show)
+                pie.releaseSeq += 1;
+        }
+
+        //* close_pie — dismiss radial pie menu without executing.
+        function close_pie() {
+            pieHoldTimer.stop();
+            Globals.main.pie.show = false;
+        }
+
+        //* pie_settings — toggle the Pie Menu settings blob.
+        function pie_settings() {
+            Globals.main.pie.show = false;
+            Globals.main.pie.showSettings = !Globals.main.pie.showSettings;
         }
 
         function open_history_tab(index: int) {
@@ -188,7 +269,6 @@ Scope {
         target: "mirsal"
 
         function feedBookmarks(content: string) {
-            console.error("MIRSAL CALLED: ", content);
             var data;
             try {
                 data = JSON.parse(JSON.parse(content));

@@ -113,6 +113,11 @@
 "SUPER+CTRL+s" = "spawn,npc call noon reveal_beam appearance"
 "SUPER+CTRL+g" = "spawn,npc call noon reveal_beam tools"
 
+# Pie menu
+"SUPER+x" = "spawn,npc call noon toggle_pie default"
+"SUPER+CTRL+p" = "spawn,npc call noon toggle_pie default"
+"SUPER+SHIFT+space" = "spawn,npc call noon toggle_pie default"
+
 "SUPER+space" = "spawn,npc call sidebar reveal Apps"
 "SUPER+w" = "spawn,npc call sidebar reveal Walls"
 "SUPER+j" = "spawn,npc call sidebar reveal Downloads"

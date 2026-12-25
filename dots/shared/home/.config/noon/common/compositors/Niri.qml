@@ -572,6 +572,27 @@ AbstractCompositor {
     }
 
 
+    function action(name) {
+        const map = {
+            toggle_float: ["niri", "msg", "action", "toggle-window-floating"],
+            toggle_maximize: ["niri", "msg", "action", "maximize-column"],
+            toggle_fullscreen: ["niri", "msg", "action", "fullscreen-window"],
+            center_window: ["niri", "msg", "action", "center-column"],
+            close_window: ["niri", "msg", "action", "close-window"],
+            overview: ["niri", "msg", "action", "toggle-overview"],
+            overview_spread: ["niri", "msg", "action", "toggle-overview"],
+            ws_prev: ["niri", "msg", "action", "focus-workspace-up"],
+            ws_next: ["niri", "msg", "action", "focus-workspace-down"],
+            move_ws_prev: ["niri", "msg", "action", "move-column-to-workspace-up"],
+            move_ws_next: ["niri", "msg", "action", "move-column-to-workspace-down"],
+            swap_left: ["niri", "msg", "action", "move-column-left"],
+            swap_right: ["niri", "msg", "action", "move-column-right"],
+            consume_or_expel: ["niri", "msg", "action", "consume-or-expel-window-left"],
+            cycle_extent: ["niri", "msg", "action", "switch-preset-column-width"]
+        };
+        if (map[name]) Quickshell.execDetached(map[name]);
+    }
+
     Timer {
         interval: 2000
         running: root.socketPath !== ""

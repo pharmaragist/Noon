@@ -136,6 +136,12 @@
 "Super+Ctrl+G" = { action = "spawn npc call noon reveal_beam tools", repeat = false }
 "Super+Shift+S" = { action = "spawn npc call noon reveal_beam shot", repeat = false }
 
+# Noon pie menu
+"Super+X" = { action = "spawn npc call noon open_pie default", release = "spawn npc call noon release_pie", repeat = false }
+"Super+MouseMiddle" = { action = "spawn npc call noon open_pie default", release = "spawn npc call noon release_pie", repeat = false }
+"Super+Shift+Space" = { action = "spawn npc call noon toggle_pie default", repeat = false }
+"Super+Ctrl+P" = { action = "spawn npc call noon toggle_pie default", repeat = false }
+
 # Noon sidebar
 "Super+Space" = { action = "spawn npc call sidebar reveal Apps", repeat = false }
 "Super+W" = { action = "spawn npc call sidebar reveal Walls", repeat = false }

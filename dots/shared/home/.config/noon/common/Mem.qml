@@ -22,6 +22,7 @@ Singleton {
     readonly property var pkgs: pkgsView.data
     readonly property var wm: wmView.data
     readonly property var buddy: buddyView.data
+    readonly property var pie: pieView.data
     readonly property var env: envView.data
 
 
@@ -108,5 +109,12 @@ Singleton {
         parentDir: "user/"
         fileName: "buddy"
         BuddySchema {}
+    }
+
+    readonly property ConfigFileView pieView: ConfigFileView {
+        state: false
+        parentDir: "user/"
+        fileName: "pie"
+        PieSchema {}
     }
 }

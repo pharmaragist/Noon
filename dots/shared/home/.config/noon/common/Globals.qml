@@ -48,6 +48,16 @@ Singleton {
             property var payload: null
         }
 
+        property QtObject pie: QtObject {
+            property bool show: false
+            property bool showSettings: false
+            property string menuId: "default"
+            property int overrideX: -1
+            property int overrideY: -1
+            property bool holdMode: false
+            property int releaseSeq: 0
+        }
+
         property QtObject dmenu: QtObject {
             property var items
             property var action

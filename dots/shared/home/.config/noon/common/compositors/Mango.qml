@@ -285,6 +285,27 @@ AbstractCompositor {
     }
 
 
+    function action(name) {
+        const map = {
+            toggle_float: ["mmsg", "-d", "togglefloating"],
+            toggle_maximize: ["mmsg", "-d", "togglemaximizescreen"],
+            toggle_fullscreen: ["mmsg", "-d", "togglefullscreen"],
+            center_window: ["mmsg", "-d", "centerwin"],
+            toggle_scratchpad: ["mmsg", "-d", "toggle_scratchpad"],
+            close_window: ["mmsg", "-d", "killclient"],
+            overview: ["mmsg", "-d", "toggleoverview"],
+            overview_spread: ["mmsg", "-d", "toggleoverview"],
+            ws_prev: ["mmsg", "-d", "viewtoleft"],
+            ws_next: ["mmsg", "-d", "viewtoright"],
+            move_ws_prev: ["mmsg", "-d", "tagtoleft"],
+            move_ws_next: ["mmsg", "-d", "tagtoright"],
+            swap_left: ["mmsg", "-d", "exchange_client", "left"],
+            swap_right: ["mmsg", "-d", "exchange_client", "right"],
+            cycle_extent: ["mmsg", "-d", "switch_layout"]
+        };
+        if (map[name]) Quickshell.execDetached(map[name]);
+    }
+
     Timer {
         interval: 2000
         running: root.socketPath !== ""

@@ -185,4 +185,8 @@ Singleton {
     function closeWindow(address) {
         protocol?.closeWindow(address);
     }
+
+    function action(name) {
+        protocol?.action(name);
+    }
 }

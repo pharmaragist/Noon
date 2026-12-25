@@ -144,6 +144,11 @@ binds {
     Super+Ctrl+S { spawn "npc" "call" "noon" "reveal_beam" "appearance"; }
     Super+Ctrl+G { spawn "npc" "call" "noon" "reveal_beam" "tools"; }
 
+    // Pie menu
+    Super+X repeat=false { spawn "npc" "call" "noon" "toggle_pie" "default"; }
+    Super+Ctrl+P repeat=false { spawn "npc" "call" "noon" "toggle_pie" "default"; }
+    Super+Shift+Space repeat=false { spawn "npc" "call" "noon" "toggle_pie" "default"; }
+
     Super+Space { spawn "npc" "call" "sidebar" "reveal" "Apps"; }
     Super+W { spawn "npc" "call" "sidebar" "reveal" "Walls"; }
     Super+J { spawn "npc" "call" "sidebar" "reveal" "Downloads"; }

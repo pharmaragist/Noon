@@ -280,6 +280,30 @@ AbstractCompositor {
     }
 
 
+    function action(name) {
+        const map = {
+            toggle_float: ["umbriel", "msg", "window-toggle-floating"],
+            toggle_maximize: ["umbriel", "msg", "window-toggle-maximize"],
+            toggle_fullscreen: ["umbriel", "msg", "window-toggle-fullscreen"],
+            center_window: ["umbriel", "msg", "window-center"],
+            toggle_pin: ["umbriel", "msg", "window-toggle-pinned"],
+            toggle_scratchpad: ["umbriel", "msg", "window-toggle-scratchpad"],
+            close_window: ["umbriel", "msg", "window-close"],
+            overview: ["umbriel", "msg", "overview-toggle"],
+            overview_spread: ["umbriel", "msg", "overview-toggle", "spread"],
+            ws_prev: ["umbriel", "msg", "workspace-previous"],
+            ws_next: ["umbriel", "msg", "workspace-next"],
+            move_ws_prev: ["umbriel", "msg", "window-move-to-workspace-previous"],
+            move_ws_next: ["umbriel", "msg", "window-move-to-workspace-next"],
+            swap_left: ["umbriel", "msg", "window-swap-left"],
+            swap_right: ["umbriel", "msg", "window-swap-right"],
+            consume_or_expel: ["umbriel", "msg", "window-consume-or-expel-left"],
+            cycle_extent: ["umbriel", "msg", "window-cycle-primary-extent"],
+            show_desktop: ["umbriel", "msg", "workspace-toggle-show-desktop"]
+        };
+        if (map[name]) Quickshell.execDetached(map[name]);
+    }
+
     Timer {
         interval: 2000
         running: !subscribeProc.running

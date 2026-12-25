@@ -141,6 +141,10 @@ m_bind("L", hl.dsp.exec_cmd(ipc .. " global lock"))
 m_bind("SHIFT+R", hl.dsp.exec_cmd(ipc .. " global pick_random_wall"))
 m_bind("ALT+D", hl.dsp.exec_cmd(ipc .. " global toggle_dormant_state"))
 m_bind("Backslash", hl.dsp.exec_cmd(ipc .. " global toggle_beam"))
+m_bind("X", hl.dsp.exec_cmd(ipc .. " noon open_pie default"))
+m_bind("X", hl.dsp.exec_cmd(ipc .. " noon release_pie"), { release = true })
+m_bind("CTRL+P", hl.dsp.exec_cmd(ipc .. " noon toggle_pie default"))
+m_bind("SHIFT+Space", hl.dsp.exec_cmd(ipc .. " noon toggle_pie default"))
 
 -- Media
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(ipc .. " global toggle_playing"))

@@ -9,6 +9,7 @@ import "beam"
 import "lock"
 import "notifications"
 import "osd"
+import "pie"
 import "sidebar"
 import "desktop"
 
@@ -45,6 +46,11 @@ Scope {
         enabled: root.active
         reloadOn: Mem.options.beam.behavior.topMode
         source: Qt.resolvedUrl("beam/Beam.qml")
+    }
+
+    WidgetLoader {
+        enabled: root.active && (Mem.pie?.options?.enabled ?? true)
+        source: Qt.resolvedUrl("pie/Pie.qml")
     }
 
     WidgetLoader {

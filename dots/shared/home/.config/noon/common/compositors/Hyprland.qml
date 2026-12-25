@@ -191,4 +191,30 @@ AbstractCompositor {
             }
         }
     }
+
+    function action(name) {
+        if (name === "overview" || name === "overview_spread") {
+            Ipc.call(["noon", "toggle_expose"]);
+            return;
+        }
+        const map = {
+            toggle_float: ["hyprctl", "dispatch", "togglefloating"],
+            toggle_maximize: ["hyprctl", "dispatch", "fullscreen", "1"],
+            toggle_fullscreen: ["hyprctl", "dispatch", "fullscreen", "0"],
+            center_window: ["hyprctl", "dispatch", "centerwindow"],
+            toggle_pin: ["hyprctl", "dispatch", "pin"],
+            toggle_scratchpad: ["hyprctl", "dispatch", "togglespecialworkspace"],
+            close_window: ["hyprctl", "dispatch", "killactive"],
+            ws_prev: ["hyprctl", "dispatch", "workspace", "e-1"],
+            ws_next: ["hyprctl", "dispatch", "workspace", "e+1"],
+            move_ws_prev: ["hyprctl", "dispatch", "movetoworkspace", "e-1"],
+            move_ws_next: ["hyprctl", "dispatch", "movetoworkspace", "e+1"],
+            swap_left: ["hyprctl", "dispatch", "swapwindow", "l"],
+            swap_right: ["hyprctl", "dispatch", "swapwindow", "r"],
+            consume_or_expel: ["hyprctl", "dispatch", "togglesplit"],
+            cycle_extent: ["hyprctl", "dispatch", "layoutmsg", "orientationnext"],
+            show_desktop: ["hyprctl", "dispatch", "togglespecialworkspace", "minimized"]
+        };
+        if (map[name]) Quickshell.execDetached(map[name]);
+    }
 }

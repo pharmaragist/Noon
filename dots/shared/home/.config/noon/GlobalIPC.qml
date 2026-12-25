@@ -91,6 +91,26 @@ NpcHandler {
         Ipc.call(["noon", "toggle_beam"]);
     }
 
+    //* toggle_pie [menuId] — show/hide the radial pie menu overlay.
+    function toggle_pie(menuId: string): void {
+        Ipc.call(["noon", "toggle_pie", menuId || "default"]);
+    }
+
+    //* open_pie [menuId] — open the radial pie menu (for hold-to-open binds).
+    function open_pie(menuId: string): void {
+        Ipc.call(["noon", "open_pie", menuId || "default"]);
+    }
+
+    //* release_pie — execute hovered pie wedge and close (for bindr).
+    function release_pie(): void {
+        Ipc.call(["noon", "release_pie"]);
+    }
+
+    //* close_pie — dismiss the radial pie menu without executing.
+    function close_pie(): void {
+        Ipc.call(["noon", "close_pie"]);
+    }
+
     //* toggle_noanim_beam — show/hide the beam launcher overlay (skips animations).
     function toggle_noanim_beam(): void {
         Ipc.call(["noon", "toggle_noanim_beam"]);

@@ -754,6 +754,12 @@ QtObject {
                     "key": "options.enabled"
                 },
                 {
+                    "icon": "donut_large",
+                    "name": "Pie Menu",
+                    "store": "pie",
+                    "key": "options.enabled"
+                },
+                {
                     "icon": "assistant",
                     "name": "Stt Model",
                     "key": "services.stt.modelName",
