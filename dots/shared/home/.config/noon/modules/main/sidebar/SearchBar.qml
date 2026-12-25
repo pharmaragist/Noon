@@ -25,13 +25,24 @@ StyledRect {
     color: searchInput.focus ? colors.colLayer1Active : colors.colLayer1
     radius: Rounding.full
 
-    onSearchTextChanged: if (searchText)
-        NoonUtils.inlineTimer(() => {
-            debouncedQuery = searchText;
-        }, 250)
+    Timer {
+        id: debounceTimer
+        interval: 250
+        onTriggered: searchBar.debouncedQuery = searchBar.searchText
+    }
+
+    onSearchTextChanged: {
+        if (!searchText) {
+            debounceTimer.stop();
+            debouncedQuery = "";
+        } else {
+            debounceTimer.restart();
+        }
+    }
 
     function flushQueries() {
-        root._searches = ({});
+        if (root.parentRoot)
+            root.parentRoot._searches = ({});
     }
 
     RLayout {
@@ -61,17 +72,32 @@ StyledRect {
             placeholderText: "Search..."
             color: colors.colOnLayer1
             font: Fonts.request("main", "large")
-            onAccepted: searchBar.accepted
+            onAccepted: searchBar.accepted()
             Keys.onPressed: event => {
                 if (!root.effectiveSearchable)
                     return;
-                if (event.key === Qt.Return) {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     if (searchBar.action)
                         searchBar.action();
+                    else
+                        searchBar.accepted();
                     event.accepted = true;
-                }
-                if (event.key === Qt.Key_Down || event.key === Qt.Key_PageDown) {
+                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_PageDown) {
                     searchBar.contentFocusRequested();
+                    event.accepted = true;
+                } else if ((event.modifiers & Qt.ControlModifier) && root.contentItem && "selectTab" in root.contentItem) {
+                    const i = root.contentItem.selectedTabIndex;
+                    const n = root.contentItem.totalTabs;
+                    if (event.key === Qt.Key_PageDown)
+                        root.contentItem.selectTab(i + 1);
+                    else if (event.key === Qt.Key_PageUp)
+                        root.contentItem.selectTab(i - 1);
+                    else if (event.key === Qt.Key_Tab)
+                        root.contentItem.selectTab((i + 1) % n);
+                    else if (event.key === Qt.Key_Backtab)
+                        root.contentItem.selectTab((i - 1 + n) % n);
+                    else
+                        return;
                     event.accepted = true;
                 }
             }

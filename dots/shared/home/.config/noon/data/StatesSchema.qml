@@ -53,7 +53,7 @@ JsonAdapter {
         }
 
         property JO notes: JO {
-            property string currentFile: "noon_notes.md"
+            property string currentFile: "note.md"
         }
 
         property JO notifications: JO {

@@ -16,13 +16,103 @@ SidebarItemContainer {
     property alias focusItem: messageInputField
     property var inputField: messageInputField
     property string commandPrefix: "/"
-    property bool isRecording: false
+    property bool isRecording: VoiceService.recording || VoiceService.liveActive
 
     readonly property var allCommands: [
         {
             name: "new",
             description: qsTr("Start New Session"),
             execute: args => Harness.newSession()
+        },
+        {
+            name: "live",
+            description: qsTr("Toggle full-stage live voice session"),
+            execute: () => VoiceService.toggleLive({
+                freshSession: false
+            })
+        },
+        {
+            name: "voice",
+            description: qsTr("List or set voice for live/TTS (e.g. /voice en-US-EmmaNeural)"),
+            execute: args => {
+                const name = args.join(" ").trim();
+                const entry = root._activeTtsEntry();
+                const pid = entry?.id || VoiceService.liveProvider || "edge_tts";
+                const voices = Array.isArray(entry?.voices) ? entry.voices : [];
+                if (!name) {
+                    const list = voices.length > 0 ? voices.join(", ") : "(provider default)";
+                    Harness.addMessage(`Voice (${pid}): ${VoiceService.liveVoice || "default"} — available: ${list}`, "interface");
+                    return;
+                }
+                Mem.options.services.liveVoice.voice = name;
+                Mem.options.services.tts.voice = name;
+                Harness.addMessage(`Voice set to: ${name}`, "interface");
+            }
+        },
+        {
+            name: "tts_provider",
+            description: qsTr("List or switch TTS provider (edge_tts/groq/google_gemini/...)"),
+            execute: args => {
+                const id = args.join(" ").trim();
+                const ready = VoiceService.ttsProviders.filter(p => p && p.enabled && p.adapter_supported).map(p => p.id);
+                if (!id) {
+                    Harness.addMessage(`TTS provider: ${VoiceService.liveProvider || "auto"} — available: ${ready.join(", ")}`, "interface");
+                    return;
+                }
+                const next = id === "auto" ? "" : id;
+                Mem.options.services.liveVoice.provider = next;
+                Mem.options.services.tts.provider = next;
+                const entry = next ? VoiceService.ttsProviders.find(p => p && p.id === next) : null;
+                const nextVoice = entry?.default_voice || "";
+                Mem.options.services.liveVoice.voice = nextVoice;
+                Mem.options.services.tts.voice = nextVoice;
+                Harness.addMessage(`TTS provider set to: ${id}`, "interface");
+            }
+        },
+        {
+            name: "speed",
+            description: qsTr("Show or set TTS speech speed (0.5 - 2.0)"),
+            execute: args => {
+                const raw = args[0];
+                if (!raw) {
+                    Harness.addMessage(`Voice speed: ${VoiceService.liveSpeed.toFixed(2)}x`, "interface");
+                    return;
+                }
+                const val = Number(raw);
+                if (isNaN(val) || val < 0.5 || val > 2.0) {
+                    Harness.addMessage("Speed must be a number between 0.5 and 2.0", "interface");
+                    return;
+                }
+                Mem.options.services.liveVoice.speed = val;
+                Mem.options.services.tts.speed = val;
+                Harness.addMessage(`Voice speed set to: ${val.toFixed(2)}x`, "interface");
+            }
+        },
+        {
+            name: "stop_voice",
+            description: qsTr("Stop active live session and TTS playback"),
+            execute: () => {
+                VoiceService.stopLive();
+                VoiceService.stopSpeaking();
+            }
+        },
+        {
+            name: "wake",
+            description: qsTr("Toggle hands-free wake word (Hey Noon / OK Noon)"),
+            execute: args => {
+                const arg = (args[0] ?? "").trim().toLowerCase();
+                if (arg === "on" || arg === "enable")
+                    WakeWordService.setEnabled(true);
+                else if (arg === "off" || arg === "disable")
+                    WakeWordService.setEnabled(false);
+                else if (arg === "status") {
+                    const phrases = WakeWordService.phrases.join(", ");
+                    Harness.addMessage(`Wake word: ${WakeWordService.enabled ? "on" : "off"} (${WakeWordService.listening ? "listening" : "paused"}) — phrases: ${phrases}`, "interface");
+                    return;
+                } else
+                    WakeWordService.toggle();
+                Harness.addMessage(`Wake word ${WakeWordService.enabled ? "enabled" : "disabled"} (${WakeWordService.phrases.join(", ")})`, "interface");
+            }
         },
         {
             name: "compact",
@@ -41,7 +131,7 @@ SidebarItemContainer {
         },
         {
             name: "backend",
-            description: qsTr("Switch AI backend (opencode/pi/antigravity/codex/hermes)"),
+            description: qsTr("Switch AI backend (opencode/pi/antigravity/codex/hermes/ollama)"),
             execute: args => {
                 const name = args.join(" ").trim();
                 if (!name) {
@@ -111,6 +201,11 @@ SidebarItemContainer {
         }
     ]
 
+    function _activeTtsEntry() {
+        const pid = VoiceService.liveProvider || VoiceService.ttsProvider || "edge_tts";
+        return VoiceService.ttsProviders.find(p => p && p.id === pid) ?? null;
+    }
+
     function sendText(text) {
         const trimmed = text.trim();
         const paths = Harness._pendingAnnotations.map(u => u.replace(/^file:\/\//, ""));
@@ -178,6 +273,20 @@ SidebarItemContainer {
         }
     }
 
+    Connections {
+        target: VoiceService
+        function onTranscribed(text) {
+            if (VoiceService.liveActive)
+                return;
+            const cleaned = String(text ?? "").trim();
+            if (!cleaned)
+                return;
+            messageInputField.text = messageInputField.text.length > 0 ? messageInputField.text.trimEnd() + " " + cleaned : cleaned;
+            messageInputField.cursorPosition = messageInputField.text.length;
+            messageInputField.forceActiveFocus();
+        }
+    }
+
     DropArea {
         id: dropArea
         anchors.fill: parent
@@ -192,6 +301,15 @@ SidebarItemContainer {
     ColumnLayout {
         anchors.fill: parent
         spacing: root.padding
+        opacity: VoiceService.liveActive ? 0 : 1
+        visible: opacity > 0.01
+        enabled: !VoiceService.liveActive
+
+        Behavior on opacity {
+            Anim {
+                duration: 280
+            }
+        }
 
         ChatView {
             id: chatView
@@ -551,18 +669,15 @@ SidebarItemContainer {
                     }
 
                     RippleButtonWithIcon {
-                        materialIcon: "swap_horiz"
+                        materialIcon: "graphic_eq"
                         implicitSize: 35
                         Layout.rightMargin: 4
                         buttonRadius: Rounding.large
                         colBackground: "transparent"
-                        onClicked: {
-                            const list = Harness.availableBackends;
-                            if (!list || list.length === 0)
-                                return;
-                            const next = list[(list.indexOf(Harness.backend) + 1) % list.length];
-                            Harness.switchBackend(next);
-                        }
+                        toggled: VoiceService.liveActive
+                        onClicked: VoiceService.toggleLive({
+                            freshSession: false
+                        })
                     }
 
                     RippleButtonWithIcon {
@@ -588,7 +703,6 @@ SidebarItemContainer {
                         implicitHeight: 50
                         implicitWidth: 50
                         readonly property bool hasContent: messageInputField.text.length > 0 || Harness._pendingAnnotations.length > 0 || Harness._pendingAttachments.length > 0
-                        readonly property bool toggled: Harness.isResponding || hasContent
 
                         SequentialAnimation {
                             loops: Animation.Infinite
@@ -629,7 +743,7 @@ SidebarItemContainer {
                         Symbol {
                             text: {
                                 if (!Harness.isResponding && !sendButton.hasContent)
-                                    return "mic";
+                                    return VoiceService.recording ? "stop" : "mic";
                                 if (Harness.isResponding)
                                     return "stop";
                                 return "arrow_upward";
@@ -642,17 +756,29 @@ SidebarItemContainer {
 
                         MouseArea {
                             anchors.fill: parent
-                            enabled: sendButton.toggled
+                            enabled: true
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
 
-                            onClicked: {
+                            onClicked: mouse => {
+                                if (VoiceService.liveActive)
+                                    return;
+                                if (mouse.button === Qt.RightButton) {
+                                    if (VoiceService.recording)
+                                        VoiceService.cancelStt();
+                                    return;
+                                }
                                 if (Harness.isResponding) {
                                     Harness.stop();
+                                } else if (VoiceService.recording) {
+                                    VoiceService.stopDictation();
                                 } else if (sendButton.hasContent) {
                                     const text = messageInputField.text;
                                     messageInputField.clear();
                                     root.sendText(text);
+                                } else {
+                                    VoiceService.startDictation();
                                 }
                             }
                         }
@@ -671,6 +797,10 @@ SidebarItemContainer {
                 }
             }
         }
+    }
+
+    LiveVoiceView {
+        anchors.fill: parent
     }
 
     component AttachmentShell: Item {

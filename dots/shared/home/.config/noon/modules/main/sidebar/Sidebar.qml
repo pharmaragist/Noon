@@ -20,6 +20,7 @@ Scope {
             property bool immersed: false
             property int selectedTabIndex: 0
             property alias selectedCategory: content.selectedCategory
+            property var _searches: ({})
             property int dragDepth: 0
             property int dragLength: 0
 
@@ -38,7 +39,7 @@ Scope {
                     return Math.min(maxDepth, Sizes.sidebar.bar);
                 const fallback = SidebarData.currentSize(false, expanded, selectedCategory);
                 const saved = expanded ? 0 : (Mem.states.sidebar?._sizes?.[selectedCategory] ?? 0);
-                return bound((resizing ? dragDepth : 0) || saved || fallback, Sizes.sidebar.minimum, maxDepth);
+                return bound((resizing ? dragDepth : 0) || saved || fallback, Math.min(Sizes.sidebar.minimum, fallback), maxDepth);
             }
             readonly property int reservedDepth: (pinned && show && !immersed) ? sidebarDepth : 0
             readonly property int sidebarLength: {

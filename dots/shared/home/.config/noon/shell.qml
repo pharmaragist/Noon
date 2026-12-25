@@ -1,17 +1,29 @@
-//@ pragma UseQApplication
-//@ pragma RespectSystemStyle
-//@ pragma Env QML_DISK_CACHE=aot,qmlc
-//@ pragma Env QT_AUTO_SCREEN_SCALE_FACTOR=1
-//@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
-//@ pragma Env QT_QPA_PLATFORM=wayland
-//@ pragma Env QT_QPA_PLATFORMTHEME=kde
-//@ pragma Env QT_WAYLAND_DISABLE_WINDOWDECORATION=1
-
+// Quickshell
+//@ pragma DropExpensiveFonts
+//@ pragma NativeTextRendering
 //@ pragma Env QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma Env QS_NO_RELOAD_POPUP=1
 //@ pragma Env QS_DISABLE_CRASH_HANDLER=1
+
+// Qt & Wayland
+//@ pragma Env QML_DISK_CACHE=aot,qmlc
+//@ pragma Env QT_QPA_PLATFORM=wayland
+//@ pragma Env QT_QPA_PLATFORMTHEME=kde
+//@ pragma Env QT_AUTO_SCREEN_SCALE_FACTOR=1
+//@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
+//@ pragma Env QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+//@ pragma Env QT_LINUX_ACCESSIBILITY_ALWAYS_ON=0
+
+// Scene Graph & Memory
+//@ pragma Env QSG_RENDER_LOOP=threaded
+//@ pragma Env QSG_TRANSIENT_IMAGES=1
+//@ pragma Env QSG_NO_DEPTH_BUFFER=1
+//@ pragma Env MALLOC_ARENA_MAX=2
+
+// Media & GPU
 //@ pragma Env QT_FFMPEG_DECODING_HW_DEVICE_TYPES=vaapi
-//@ pragma Env __NV_PRIME_RENDER_OFFLOAD=0,
+//@ pragma Env LIBVA_DRIVER_NAME=iHD
+//@ pragma Env __NV_PRIME_RENDER_OFFLOAD=0
 
 import QtQuick
 import Quickshell
@@ -43,23 +55,27 @@ ShellRoot {
         console.log(root.mode.toUpperCase() + " Initialized");
     }
 
-    LazyLoader {
-        active: !deload && Mem.ready
+    WidgetLoader {
+        enabled: !deload
         source: "modules/" + root.currentShellPath
     }
 
     WidgetLoader {
+        source: Qt.resolvedUrl("GlobalIPC.qml")
+    }
+
+    WidgetLoader {
         enabled: !deload
-        CommonModules {}
+        source: Qt.resolvedUrl("modules/common/Bg.qml")
+    }
+
+    WidgetLoader {
+        enabled: ScreenShotService.isSelecting
+        source: Qt.resolvedUrl("modules/common/WShotOverlay.qml")
     }
 
     WidgetLoader {
         enabled: deload
-        DeloadBanner {
-            visible: root.deload
-        }
-    }
-    WidgetLoader {
-        GlobalIPC {}
+        source: Qt.resolvedUrl("modules/common/DeloadBanner.qml")
     }
 }

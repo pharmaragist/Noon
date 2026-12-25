@@ -13,7 +13,7 @@ SidebarItemContainer {
         id:manager
     }
 
-    property string searchQuery: ""
+    property string debouncedQuery: ""
     property bool expanded: false
 
     function formatBytes(bytes) {
@@ -69,7 +69,7 @@ SidebarItemContainer {
         model: {
             if (!root.procs)
                 return [];
-            var q = root.searchQuery.trim().toLowerCase();
+            var q = root.debouncedQuery.trim().toLowerCase();
             var filtered = [];
             for (var i = 0; i < root.procs.length; i++) {
                 var p = root.procs[i];
@@ -170,7 +170,7 @@ SidebarItemContainer {
             title: "No Processes"
             icon: "check_circle"
             iconSize: 74
-            description: root.searchQuery.length > 0 ? "No processes match your search" : ""
+            description: root.debouncedQuery.length > 0 ? "No processes match your search" : ""
         }
 
         Keys.onPressed: event => {

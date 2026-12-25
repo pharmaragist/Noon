@@ -92,9 +92,9 @@ SidebarItemContainer {
                 if (!(event.modifiers & Qt.ControlModifier))
                     return;
                 const i = root.selectedTabIndex, n = root.totalTabs;
-                if (event.key === Qt.Key_PageDown)
+                if (event.key === Qt.Key_PageDown || event.key === Qt.Key_Right)
                     root.selectTab(i + 1);
-                else if (event.key === Qt.Key_PageUp)
+                else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_Left)
                     root.selectTab(i - 1);
                 else if (event.key === Qt.Key_Tab)
                     root.selectTab((i + 1) % n);
@@ -111,22 +111,40 @@ SidebarItemContainer {
     Component {
         id: secondaryComponent
         SecondaryTabBar {
+            id: secondaryTabBar
             colors: root.colors
             tabButtonList: root._list
             currentIndex: root.selectedTabIndex
             externalTrackedTab: root.selectedTabIndex
-            onCurrentIndexChanged: root.selectedTabIndex = currentIndex
+            onCurrentIndexChanged: if (root.selectedTabIndex !== currentIndex)
+                root.selectedTabIndex = currentIndex
+            Connections {
+                target: root
+                function onSelectedTabIndexChanged() {
+                    if (secondaryTabBar.currentIndex !== root.selectedTabIndex)
+                        secondaryTabBar.currentIndex = root.selectedTabIndex;
+                }
+            }
         }
     }
     Component {
         id: primaryComponent
 
         PrimaryTabBar {
+            id: primaryTabBar
             colors: root.colors
             tabButtonList: root._list
             currentIndex: root.selectedTabIndex
             externalTrackedTab: root.selectedTabIndex
-            onCurrentIndexChanged: root.selectedTabIndex = currentIndex
+            onCurrentIndexChanged: if (root.selectedTabIndex !== currentIndex)
+                root.selectedTabIndex = currentIndex
+            Connections {
+                target: root
+                function onSelectedTabIndexChanged() {
+                    if (primaryTabBar.currentIndex !== root.selectedTabIndex)
+                        primaryTabBar.currentIndex = root.selectedTabIndex;
+                }
+            }
         }
     }
     Component {
@@ -136,11 +154,20 @@ SidebarItemContainer {
             colors: root.colors
 
             ToolbarTabBar {
+                id: tertiaryTabBar
                 colors: root.colors
                 Layout.alignment: Qt.AlignHCenter
                 tabButtonList: root._list
                 currentIndex: root.selectedTabIndex
-                onCurrentIndexChanged: root.selectedTabIndex = currentIndex
+                onCurrentIndexChanged: if (root.selectedTabIndex !== currentIndex)
+                    root.selectedTabIndex = currentIndex
+                Connections {
+                    target: root
+                    function onSelectedTabIndexChanged() {
+                        if (tertiaryTabBar.currentIndex !== root.selectedTabIndex)
+                            tertiaryTabBar.currentIndex = root.selectedTabIndex;
+                    }
+                }
             }
         }
     }

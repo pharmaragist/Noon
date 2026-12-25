@@ -6,7 +6,7 @@ import qs.services
 
 QtObject {
     id: root
-
+    property color color: Colors.colLayer0
     property string name: ""
     property bool active: false
     property int closeDelay: 0
@@ -35,10 +35,10 @@ QtObject {
     readonly property var _G: Globals.common.states
     readonly property string _panelKey: name || toString()
     readonly property bool horiz: side === "top" || side === "bottom"
-    readonly property bool isOpen: (blob?.open ?? false) && (!morphGroup || ownsSlot())
+    readonly property bool isOpen: !!blob && !!blob.open && (!morphGroup || ownsSlot())
     readonly property bool focusActive: focusable && isOpen
     readonly property bool focusReady: focusActive && (blob?.e ?? 0) > 0
-    readonly property bool shown: blob ? ((blob.open || blob.e > 0) && (!morphGroup || ownsSlot())) : false
+    readonly property bool shown: !!blob && !!(blob.open || blob.e > 0) && (!morphGroup || ownsSlot())
     readonly property var panel: {
         const b = Exclusions.borders;
         if (b?.addBlob)
@@ -96,6 +96,7 @@ QtObject {
         b.dimAround = Qt.binding(() => root.dimAround);
         b.gap = Qt.binding(() => root.gap);
         b.snap = Qt.binding(() => root.snap);
+        b.color = Qt.binding(() => root.color);
         b.pos = Qt.binding(() => {
             if (!root.panel)
                 return 0;
@@ -318,7 +319,7 @@ QtObject {
     }
 
     property Connections blobWatch: Connections {
-        target: root.blob
+        target: root.blob ?? null
         function onEChanged() {
             if (root.blob && !root.blob.open && root.blob.e === 0)
                 root.hidden();

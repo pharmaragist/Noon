@@ -20,16 +20,9 @@ Singleton {
     readonly property string defaultState: Mem.options.beam.behavior?.defaultState ?? "launch"
     readonly property string cleanQuery: query.substring(activeState === defaultState ? 0 : (config?.prefix?.length ?? 0))
     readonly property var config: registry[activeState]
-    readonly property var subConfig: config?.subStates ? config.subStates[activeSubState] : null
+    readonly property var subConfig: config?.subStates?.[activeSubState] ?? null
     readonly property var rawBeamPlugins: PluginsManager?.beamPlugins
-    readonly property list<string> availableAnimationStyles: ["slidebottom", "expo", "springPop", "glide"]
-    readonly property var registry: {
-        const out = Object.assign({}, mainContent, buildPlugins());
-        if (Mem.options.beam.behavior.enableOldContent)
-            Object.assign(out, oldContent);
-        return out;
-    }
-
+    readonly property var registry: Object.assign({}, mainContent, buildPlugins())
     readonly property var registryKeys: Object.keys(registry)
 
     onQueryChanged: {
@@ -37,12 +30,10 @@ Singleton {
             reset();
             return;
         }
-        const pair = Object.entries(registry).find(([, c]) => c.prefix === query[0]) ?? [];
-        const [key, cfg] = pair;
-        const remainder = query.substring(1);
+        const [key, cfg] = Object.entries(registry).find(([, c]) => c.prefix === query[0]) ?? [];
         activeState = key || defaultState;
-        activeSubState = !cfg?.subStates || !remainder ? "" : Object.keys(cfg.subStates).find(k => cfg.subStates[k].prefix && remainder.startsWith(cfg.subStates[k].prefix)) ?? Object.keys(cfg.subStates)[0] ?? "";
-        getHint();
+        activeSubState = resolveSubState(cfg, query.substring(cfg?.prefix?.length ?? 1));
+        scheduleHint();
     }
 
     readonly property var mainContent: ({
@@ -67,17 +58,45 @@ Singleton {
                 showHint: true,
                 autoComplete: true,
                 hinter: () => {
-                    if (cleanQuery.length > 0) {
-                        QalcService.calculate(cleanQuery, result => {
-                            if (activeState === "calc")
-                                activeHint = result;
-                        });
-                    }
+                    if (!cleanQuery)
+                        return "";
+                    QalcService.calculate(cleanQuery, result => {
+                        if (activeState === "calc")
+                            activeHint = result;
+                    });
                     return activeHint;
                 },
                 executor: () => {
                     if (QalcService.result)
                         ClipboardService.copy(QalcService.result);
+                }
+            },
+            "translate": {
+                prefix: ">",
+                icon: "translate",
+                description: "Translate text",
+                placeholder: "Translate ..",
+                showHint: true,
+                autoComplete: true,
+                hintInterval: 120,
+                hinter: () => {
+                    if (!cleanQuery.trim())
+                        return "";
+                    TranslatorService.translate(cleanQuery, result => {
+                        if (activeState === "translate")
+                            activeHint = result;
+                    });
+                    return activeHint;
+                },
+                executor: () => {
+                    if (activeHint && TranslatorService._currentInputText === cleanQuery.trim()) {
+                        ClipboardService.copy(activeHint);
+                    } else {
+                        TranslatorService.translate(cleanQuery, result => {
+                            if (result)
+                                ClipboardService.copy(result);
+                        });
+                    }
                 }
             },
             "note": {
@@ -88,7 +107,7 @@ Singleton {
                 showHint: false,
                 hinter: () => "",
                 executor: () => {
-                    const separator = Mem.options.beam.behavior.addSeparatorForNotes ? "\n - - - " : "";
+                    const separator = Mem.options.beam.behavior?.addSeparatorForNotes ? "\n - - - " : "";
                     NotesService.note(cleanQuery + separator);
                     revealSidebar("Notes");
                 }
@@ -100,42 +119,12 @@ Singleton {
                 placeholder: "Launch An Application ..",
                 showHint: true,
                 hinter: () => {
-                    if (cleanQuery === "") {
-                        suggestedApp = null;
-                        return "";
-                    }
-                    const q = cleanQuery.toLowerCase();
-                    let bestMatch = null;
-                    let bestScore = 0;
-                    for (const app of DesktopEntries.applications.values) {
-                        const name = (app.name || "").toLowerCase();
-                        const genericName = (app.genericName || "").toLowerCase();
-                        let score = 0;
-                        if (name.startsWith(q))
-                            score = 100 + (100 - name.length);
-                        else if (name.includes(q))
-                            score = 50;
-                        if (genericName.startsWith(q))
-                            score = Math.max(score, 90);
-                        else if (genericName.includes(q))
-                            score = Math.max(score, 45);
-                        const acronym = name.split(/\s+/).map(w => w[0]).join("");
-                        if (acronym === q)
-                            score = Math.max(score, 95);
-                        if (score > bestScore) {
-                            bestScore = score;
-                            bestMatch = app;
-                        }
-                    }
-                    suggestedApp = bestMatch;
-                    return bestMatch ? bestMatch.name : "";
+                    suggestedApp = cleanQuery ? findBestApp(cleanQuery.toLowerCase()) : null;
+                    return suggestedApp?.name ?? "";
                 },
                 executor: () => {
-                    if (suggestedApp) {
-                        const entry = DesktopEntries.byId(suggestedApp.id);
-                        if (entry)
-                            entry.execute();
-                    }
+                    if (suggestedApp)
+                        DesktopEntries.byId(suggestedApp.id)?.execute();
                 }
             },
             "timer": {
@@ -147,14 +136,14 @@ Singleton {
                 hinter: () => "",
                 executor: () => {
                     const parts = cleanQuery.trim().split(/\s+/);
-                    const name = cleanQuery.includes(":") ? "Alarm" : "FocusTimer";
+                    const isAlarm = cleanQuery.includes(":");
                     const duration = TimerService.parseTimeString(parts[0]);
-                    const rest = parts.slice(1).join(" ") || name;
+                    const label = parts.slice(1).join(" ") || (isAlarm ? "Alarm" : "FocusTimer");
 
                     if (duration > 0)
-                        TimerService.addTimer(rest, duration, true, true);
-                    else if (cleanQuery.includes(":"))
-                        TimerService.wake(parts[0], rest);
+                        TimerService.addTimer(label, duration, true, true);
+                    else if (isAlarm)
+                        TimerService.wake(parts[0], label);
 
                     revealSidebar("Timers");
                 }
@@ -168,7 +157,7 @@ Singleton {
                 hinter: () => "",
                 executor: () => {
                     TodoService.addTask(cleanQuery);
-                    revealSidebar("Todo");
+                    revealSidebar("Tasks");
                 }
             },
             "search": {
@@ -178,28 +167,22 @@ Singleton {
                 placeholder: "Wanna Search Google ..?",
                 showHint: true,
                 hinter: () => {
-                    const q = cleanQuery.toLowerCase();
                     const all = Mem.store.services.search?.history ?? [];
-                    const processed = all.map(s => ({
-                                name: TextUtils.getDomain(s),
-                                url: s,
-                                domain: Fuzzy.prepare(s)
+                    const processed = all.map(url => ({
+                                name: TextUtils.getDomain(url),
+                                url: url,
+                                domain: Fuzzy.prepare(url)
                             }));
-
-                    const results = Fuzzy.go(q, processed, {
+                    const results = Fuzzy.go(cleanQuery.toLowerCase(), processed, {
                         all: true,
                         key: "domain",
                         limit: 1
                     });
-
                     return results[0]?.obj.url ?? "";
                 },
                 executor: () => {
-                    const searchText = subConfig ? cleanQuery.substring(subConfig.prefix.length) : cleanQuery;
-                    if (!subConfig?.exec)
-                        NoonUtils.searchOnline(searchText);
-                    else
-                        subConfig.exec(searchText);
+                    const searchText = cleanQuery.substring(subConfig?.prefix?.length ?? 0);
+                    subConfig?.exec ? subConfig.exec(searchText) : NoonUtils.searchOnline(searchText);
                 },
                 subStates: {
                     "search": {
@@ -213,7 +196,10 @@ Singleton {
                         icon: "music_note",
                         exec: query => {
                             BeatsService.search(query);
-                            Globals.main.sidebar.setTab(2);
+                            const tabs = Mem.states.sidebar.tabIndexCache ?? {};
+                            Mem.states.sidebar.tabIndexCache = Object.assign({}, tabs, {
+                                Beats: 2
+                            });
                             revealSidebar("Beats");
                         }
                     },
@@ -221,10 +207,7 @@ Singleton {
                         prefix: "/y",
                         description: "Search In Youtube",
                         icon: "play_arrow",
-                        exec: query => {
-                            const link = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
-                            NoonUtils.open(`"${link}"`);
-                        }
+                        exec: query => NoonUtils.open(`"https://www.youtube.com/results?search_query=${encodeURIComponent(query)}"`)
                     },
                     "spotify": {
                         prefix: "/s",
@@ -241,20 +224,15 @@ Singleton {
                 placeholder: "Download ..?",
                 showHint: false,
                 hinter: () => "",
-                executor: () => {
-                    const prefix = subConfig?.prefix ?? "";
-                    subConfig?.exec?.(cleanQuery.substring(prefix.length));
-                },
+                executor: () => subConfig?.exec?.(cleanQuery.substring(subConfig?.prefix?.length ?? 0)),
                 subStates: {
                     "download": {
                         prefix: "",
-                        exec: query => {
-                            NoonUtils.inlineTimer(() => {
+                        exec: query => NoonUtils.inlineTimer(() => {
                                 Globals.main.beam.payload = query;
                                 Globals.main.beam.reason = "dlp";
                                 Globals.main.beam.show = true;
-                            }, 500);
-                        }
+                            }, 500)
                     },
                     "audio_search": {
                         prefix: "?m",
@@ -267,64 +245,6 @@ Singleton {
                             })
                     }
                 }
-            }
-        })
-
-    readonly property var oldContent: ({
-            "commands": {
-                prefix: ";",
-                description: "Execute Bash Commands",
-                icon: "keyboard_return",
-                placeholder: "Command Master ..",
-                showHint: true,
-                hinter: () => {
-                    if (Mem.store.misc.systemCommands.length < 1)
-                        NoonUtils.fetchCommands();
-                    const q = cleanQuery.toLowerCase();
-                    for (const cmd of Mem.store.misc.systemCommands) {
-                        if (cmd.toLowerCase().startsWith(q))
-                            return cmd;
-                    }
-                    return "";
-                },
-                executor: () => Quickshell.execDetached(["bash", "-c", cleanQuery])
-            },
-            "translate": {
-                prefix: ">",
-                icon: "translate",
-                description: "Translate Query",
-                placeholder: "Translate ..?",
-                showHint: true,
-                autoComplete: true,
-                hinter: () => {
-                    if (cleanQuery.length > 0) {
-                        TranslatorService.translate(cleanQuery, result => {
-                            if (activeState === "translate")
-                                activeHint = result;
-                        });
-                    }
-                    return activeHint;
-                },
-                executor: () => {
-                    if (TranslatorService.translatedText)
-                        ClipboardService.copy(TranslatorService.translatedText);
-                }
-            },
-            "ipc": {
-                prefix: "!",
-                description: "Launch ipc command",
-                icon: "moon_stars",
-                placeholder: "Just Order ..?",
-                showHint: true,
-                hinter: () => {
-                    const q = cleanQuery.toLowerCase();
-                    for (const cmd of Ipc.commands) {
-                        if (cmd.toLowerCase().startsWith(q))
-                            return cmd;
-                    }
-                    return "";
-                },
-                executor: () => Ipc.call(Ipc.split(cleanQuery))
             }
         })
 
@@ -341,12 +261,34 @@ Singleton {
         }
     ]
 
+    readonly property var availableDefaultThemes: ({
+            "primary": {
+                component: "PrimaryContentView",
+                canPin: true,
+                ignoreRadiusComplement: false,
+                radius: Rounding.silly
+            },
+            "secondary": {
+                component: "SecondaryContentView",
+                transparent: true,
+                canPin: true,
+                popupRadius: Rounding.huge,
+                ignoreRadiusComplement: true
+            },
+            "tertiary": {
+                haze: true,
+                component: "TertiaryContentView",
+                canPin: true,
+                ignoreRadiusComplement: false,
+                radius: Rounding.silly
+            }
+        })
+
     readonly property var contentMap: ({
-            "default": getDefaultBeamOptions(),
+            "default": availableDefaultThemes[Mem.options.beam.appearance?.theme ?? "primary"] ?? availableDefaultThemes.primary,
             "shot": {
                 timeout: false,
                 canPin: true,
-                overlay: "ScreenShotOverlay",
                 component: "ScreenShotContentView"
             },
             "music": {
@@ -411,32 +353,72 @@ Singleton {
             }
         })
 
+    function resolveSubState(cfg, remainder) {
+        if (!cfg?.subStates || !remainder)
+            return "";
+        const keys = Object.keys(cfg.subStates);
+        return keys.find(k => cfg.subStates[k].prefix && remainder.startsWith(cfg.subStates[k].prefix)) ?? keys[0] ?? "";
+    }
+
+    function matchPrefix(list, queryText) {
+        const q = queryText.toLowerCase();
+        return list.find(item => item.toLowerCase().startsWith(q)) ?? "";
+    }
+
+    function findBestApp(q) {
+        let bestMatch = null;
+        let bestScore = 0;
+        for (const app of DesktopEntries.applications.values) {
+            const name = (app.name || "").toLowerCase();
+            const genericName = (app.genericName || "").toLowerCase();
+            let score = 0;
+            if (name.startsWith(q))
+                score = 100 + (100 - name.length);
+            else if (name.includes(q))
+                score = 50;
+            if (genericName.startsWith(q))
+                score = Math.max(score, 90);
+            else if (genericName.includes(q))
+                score = Math.max(score, 45);
+            if (name.split(/\s+/).map(w => w[0]).join("") === q)
+                score = Math.max(score, 95);
+            if (score > bestScore) {
+                bestScore = score;
+                bestMatch = app;
+            }
+        }
+        return bestMatch;
+    }
+
     function reset() {
+        hintTimer.stop();
         query = "";
+        activeHint = "";
         activeSubState = "";
         suggestedApp = null;
         activeState = defaultState;
     }
 
     function getIcon() {
-        if (subConfig)
-            return subConfig.icon;
-        return config?.icon || "question_mark";
+        return subConfig?.icon ?? config?.icon ?? "question_mark";
     }
 
     function getShape(shapeComp) {
-        const all = shapeComp.shapes
+        const all = shapeComp.shapes;
         return all[Math.max(0, registryKeys.indexOf(activeState)) % all.length];
     }
 
-    function getHint() {
+    function scheduleHint() {
         if (!config?.showHint) {
+            hintTimer.stop();
             activeHint = "";
-            return "";
+            return;
         }
-        NoonUtils.inlineTimer(() => {
-            activeHint = config?.hinter ? config.hinter() : "";
-        }, 50);
+        hintTimer.restart();
+    }
+
+    function getHint() {
+        scheduleHint();
         return activeHint;
     }
 
@@ -497,32 +479,10 @@ Singleton {
         return activeState === defaultState ? hintText : (config?.prefix ?? "") + hintText;
     }
 
-    readonly property var availableDefaultThemes: ({
-            "primary": {
-                component: "PrimaryContentView",
-                canPin: true,
-                ignoreRadiusComplement: false,
-                radius: Rounding.silly
-            },
-            "secondary": {
-                component: "SecondaryContentView",
-                transparent: true,
-                canPin: true,
-                popupRadius: Rounding.huge,
-                ignoreRadiusComplement: true
-            },
-            "tertiary": {
-                haze: true,
-                component: "TertiaryContentView",
-                canPin: true,
-                ignoreRadiusComplement: false,
-                radius: Rounding.silly
-            }
-        })
-
-    function getDefaultBeamOptions() {
-        const currentBeam = Mem.options.beam.appearance?.theme ?? "primary";
-        return availableDefaultThemes[currentBeam] ?? availableDefaultThemes.primary;
+    Timer {
+        id: hintTimer
+        interval: root.config?.hintInterval ?? 50
+        onTriggered: root.activeHint = root.config?.hinter ? root.config.hinter() : ""
     }
 
     Process {

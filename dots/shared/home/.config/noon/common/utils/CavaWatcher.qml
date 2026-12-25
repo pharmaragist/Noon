@@ -13,8 +13,11 @@ QtObject {
     property string source: "auto"
 
     property var _previousWeights: []
+    property bool _ready: false
+    property bool _restarting: false
 
-    readonly property string _configText: `[general]\nbars = ${barCount}\nframerate = ${framerate}\n\n[input]\nmethod = ${input}\nsource = ${source}\n\n[output]\nmethod = raw\ndata_format = ascii\nascii_max_range = 1000\nraw_target = /dev/stdout\n`
+    readonly property int _evenBars: Math.max(2, barCount % 2 === 0 ? barCount : barCount - 1)
+    readonly property string _configText: `[general]\nbars = ${_evenBars}\nframerate = ${framerate}\n\n[input]\nmethod = ${input}\nsource = ${source}\n\n[output]\nmethod = raw\ndata_format = ascii\nascii_max_range = 1000\nraw_target = /dev/stdout\n`
 
     function _resizeBuffers() {
         root.data = new Array(root.barCount).fill(0.0);
@@ -22,13 +25,22 @@ QtObject {
     }
 
     function _restartIfActive() {
-        if (proc.running) {
-            proc.running = false;
-            proc.running = true;
-        }
+        if (!root._ready || !root.active)
+            return;
+        root._restarting = true;
+        restartTimer.restart();
     }
 
-    Component.onCompleted: _resizeBuffers()
+    property Timer restartTimer: Timer {
+        interval: 60
+        repeat: false
+        onTriggered: root._restarting = false
+    }
+
+    Component.onCompleted: {
+        _resizeBuffers();
+        root._ready = true;
+    }
 
     onSmoothingChanged: _previousWeights = new Array(barCount).fill(0.0)
     onBarCountChanged: {
@@ -41,7 +53,7 @@ QtObject {
 
     property Process proc: Process {
         id: proc
-        running: root.active
+        running: root.active && !root._restarting
         command: ["sh", "-c", "printf '%s' \"$1\" | cava -p /dev/stdin", "sh", root._configText]
 
         stdout: SplitParser {
@@ -69,11 +81,8 @@ QtObject {
         }
 
         onRunningChanged: {
-            if (!running) {
-                if (root.active)
-                    root.active = false;
+            if (!running && !root._restarting)
                 root._resizeBuffers();
-            }
         }
     }
 }

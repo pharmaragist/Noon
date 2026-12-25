@@ -7,9 +7,8 @@ StyledRect {
     property bool detached: false
     property bool expanded: false
     property var colors: Colors
-    property string searchQuery: ""
     property string debouncedQuery: ""
-    property StyledPanel panelWindow: null
+    property var panelWindow: null
     property int selectedTabIndex: 0
     signal dismiss
     signal searchFocusRequested

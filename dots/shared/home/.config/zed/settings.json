@@ -1,10 +1,25 @@
 {
+  "use_display_p3": false,
+  "text_rendering_mode": "subpixel",
+  "session": {
+    "trust_all_worktrees": true
+  },
+  "on_new_window": "readme",
+  "agent": {
+    "threads_sidebar": {
+      "auto_open": false,
+      "default_width": 200.0,
+      "position": "right"
+    },
+    "favorite_models": [],
+    "model_parameters": []
+  },
   "agent_servers": {
     "antigravity-acp": {
       "type": "registry"
     }
   },
-  "restore_on_startup": "launchpad",
+  "restore_on_startup": "last_session",
   "tasks": {
     "prefer_lsp": false,
   },
@@ -16,37 +31,33 @@
     "metrics": false,
     "anthropic_retention": false,
   },
-  "default_open_behavior": "new_window",
   "edit_predictions": {
     "provider": "none",
   },
-  "disable_ai": false,
+  "disable_ai": true,
   "cli_default_open_behavior": "existing_window",
   "project_panel": {
+    "entry_spacing": "standard",
     "default_width": 400.0,
     "dock": "right",
   },
-  "ui_font_family": "ZedMono Nerd Font Mono",
-  "icon_theme": {
-    "mode": "system",
-    "light": "Zed (Default)",
-    "dark": "Zed (Default)",
-  },
+  "ui_font_family": "VictorMono Nerd Font Mono",
+  "icon_theme": "Zed (Default)",
   "buffer_line_height": "standard",
   "ui_font_weight": 400.0,
   "buffer_font_weight": 400.0,
-  "buffer_font_family": "ZedMono Nerd Font Mono",
-  "ui_font_size": 24.0,
+  "buffer_font_family": "VictorMono Nerd Font Mono",
+  "ui_font_size": 20.0,
   "buffer_font_size": 30.0,
-  "theme": {
-    "mode": "dark",
-    "light": "Noon (High Contrast)",
-    "dark": "Noon (High Contrast)",
-  },
+  "theme": "Noon (High Contrast)",
   "status_bar": {
     "experimental.show": false,
   },
   "title_bar": {
+    "show_user_picture": false,
+    "show_onboarding_banner": false,
+    "show_user_menu": false,
+    "show_sign_in": false,
     "show": "never",
     "button_layout": "platform_default",
   },

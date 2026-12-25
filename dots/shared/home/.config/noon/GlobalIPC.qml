@@ -16,9 +16,39 @@ NpcHandler {
         FirstRunService.init(true);
     }
 
-    //* toggle_stt runs local speach to text model and copy it to clipboard.
+    //* toggle_stt runs speech to text (routes to live turn when /live is active).
     function toggle_stt() {
-        SttService.toggle()
+        VoiceService.handleSttToggle();
+    }
+
+    //* speak <text> — synthesize and play speech via VoiceService.
+    function speak(text: string): void {
+        VoiceService.speak(text);
+    }
+
+    //* stop_tts — stop active speech synthesis/playback.
+    function stop_tts(): void {
+        VoiceService.stopSpeaking();
+    }
+
+    //* toggle_live — start/stop continuous live AI agent voice session.
+    function toggle_live(): void {
+        VoiceService.toggleLive();
+    }
+
+    //* start_live — start continuous live AI agent voice session.
+    function start_live(): void {
+        VoiceService.startLive();
+    }
+
+    //* stop_live — stop continuous live AI agent voice session.
+    function stop_live(): void {
+        VoiceService.stopLive();
+    }
+
+    //* interrupt_live — stop live agent speech and listen again immediately.
+    function interrupt_live(): void {
+        VoiceService.interruptLive();
     }
 
     //* reload — hot-reload shell in place.

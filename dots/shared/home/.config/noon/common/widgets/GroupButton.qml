@@ -20,14 +20,15 @@ Button {
     property bool bounce: true
     property int buttonTextPadding: Padding.small
     property real baseSize: -1
-    property real baseWidth: baseSize > 0 ? baseSize : (contentItem?.contentWidth ?? contentItem.implicitWidth) + horizontalPadding
-    property real baseHeight: baseSize > 0 ? baseSize : (contentItem?.contentHeight ?? contentItem.implicitHeight) + verticalPadding
-    property real clickedWidth: (parentGroup?.vertical ?? false) ? baseWidth : baseWidth + 20
-    property real clickedHeight: (parentGroup?.vertical ?? false) ? baseHeight + 20 : baseHeight
+    property real baseWidth: baseSize > 0 ? baseSize : ((contentItem?.contentWidth ?? contentItem?.implicitWidth ?? 0) + horizontalPadding)
+    property real baseHeight: baseSize > 0 ? baseSize : ((contentItem?.contentHeight ?? contentItem?.implicitHeight ?? 0) + verticalPadding)
+    property real clickedWidth: ((parentGroup && parentGroup.vertical) ? baseWidth : baseWidth + 20) || 0
+    property real clickedHeight: ((parentGroup && parentGroup.vertical) ? baseHeight + 20 : baseHeight) || 0
     property var parentGroup: root.parent
-    property int clickIndex: parentGroup?.clickIndex ?? -1
-    Layout.fillWidth: (clickIndex - 1 <= parentGroup.children.indexOf(root) && parentGroup.children.indexOf(root) <= clickIndex + 1)
-    Layout.fillHeight: (clickIndex - 1 <= parentGroup.children.indexOf(root) && parentGroup.children.indexOf(root) <= clickIndex + 1)
+    property int clickIndex: (parentGroup && parentGroup.clickIndex !== undefined) ? parentGroup.clickIndex : -1
+    readonly property int _groupIndex: (parentGroup && parentGroup.children) ? parentGroup.children.indexOf(root) : -1
+    Layout.fillWidth: clickIndex >= 0 && _groupIndex >= 0 && clickIndex - 1 <= _groupIndex && _groupIndex <= clickIndex + 1
+    Layout.fillHeight: clickIndex >= 0 && _groupIndex >= 0 && clickIndex - 1 <= _groupIndex && _groupIndex <= clickIndex + 1
     implicitWidth: (root.down && bounce) ? clickedWidth : baseWidth
     implicitHeight: (root.down && bounce) ? clickedHeight : baseHeight
     property var colors: Colors

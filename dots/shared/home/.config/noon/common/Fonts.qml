@@ -21,7 +21,32 @@ Singleton {
         property string iconMaterial: "Material Symbols Rounded"
     }
     readonly property QtObject candidates: QtObject {
-        property list<string> display: ["Eat Boy", "Modak", "Badeen Display", "Bagel Fat One", "Climate Crisis"]
+        property list<string> display: [
+            "Eat Boy",
+            "Modak",
+            "Badeen Display",
+            "Bagel Fat One",
+            "Climate Crisis",
+            "Alfa Slab One",
+            "Bebas Neue",
+            "Bricolage Grotesque",
+            "Dorsa",
+            "Holtwood One SC",
+            "Monoton",
+            "Nagasaki",
+            "Norse",
+            "Notable",
+            "Nothing Font (5x7)",
+            "Oswald",
+            "Pathway Gothic One",
+            "Press Start 2P",
+            "Six Caps",
+            "Space Grotesk",
+            "Titan One",
+            "Unbounded",
+            "UnifrakturCook",
+            "UnifrakturMaguntia"
+        ]
     }
     readonly property QtObject sizes: QtObject {
         property real scale: 1

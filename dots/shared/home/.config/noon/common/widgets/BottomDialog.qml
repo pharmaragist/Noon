@@ -161,8 +161,8 @@ Item {
             }
         }
 
-        Component.onCompleted: if (contentItem)
-            contentItem.anchors.fill = bg
+        Component.onCompleted: if (contentItem && contentItem.parent)
+            contentItem.anchors.fill = contentItem.parent
 
         Behavior on anchors.leftMargin {
             SAnim {}

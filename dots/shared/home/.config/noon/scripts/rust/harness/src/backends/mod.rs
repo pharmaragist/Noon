@@ -3,6 +3,7 @@
 pub mod antigravity;
 pub mod codex;
 pub mod hermes;
+pub mod ollama;
 pub mod opencode;
 pub mod pi;
 
@@ -26,6 +27,7 @@ pub fn resolve(name: &str) -> Result<Box<dyn Backend>> {
         "antigravity" | "agy" => Ok(Box::new(antigravity::AntigravityBackend)),
         "codex" => Ok(Box::new(codex::CodexBackend)),
         "hermes" => Ok(Box::new(hermes::HermesBackend)),
-        other => bail!("unknown backend: {other} (expected: opencode, pi, antigravity, codex, hermes)"),
+        "ollama" => Ok(Box::new(ollama::OllamaBackend)),
+        other => bail!("unknown backend: {other} (expected: opencode, pi, antigravity, codex, hermes, ollama)"),
     }
 }

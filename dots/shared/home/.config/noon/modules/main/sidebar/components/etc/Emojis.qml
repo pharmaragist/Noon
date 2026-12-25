@@ -8,13 +8,24 @@ import qs.services
 SidebarItemContainer {
     id: root
 
-    readonly property int columns: expanded ? 6 : 3
+    readonly property int columns: expanded ? 10 : 5
+
+    function dispatchCurrent() {
+        const items = filteredModel.values;
+        if (!items.length)
+            return;
+        const idx = gridView.currentIndex >= 0 && gridView.currentIndex < items.length ? gridView.currentIndex : 0;
+        const e = items[idx].emoji;
+        ClipboardService.copy(e);
+        EmojisService.recordEmojiUse(e);
+        root.dismiss();
+    }
 
     ScriptModel {
         id: filteredModel
         values: {
             const all = EmojisService.list;
-            const q = root.searchQuery.toLowerCase().trim();
+            const q = root.debouncedQuery.toLowerCase().trim();
 
             if (q === "") {
                 const frequent = EmojisService.frequentEmojis;
@@ -35,6 +46,7 @@ SidebarItemContainer {
         anchors.fill: parent
         columns: root.columns
         clip: true
+        keyNavigationEnabled: false
         currentIndex: -1
         model: filteredModel
         add: null
@@ -61,7 +73,7 @@ SidebarItemContainer {
             implicitWidth: gridView.cellWidth
             property bool isSelected: gridView.currentIndex === index && gridView.activeFocus
 
-            radius: Rounding.verylarge
+            radius: Rounding.large
             color: isSelected ? Colors.colSecondaryContainerActive : (eventArea.containsMouse ? Colors.colSecondaryContainerHover : "transparent")
 
             MouseArea {
@@ -78,11 +90,13 @@ SidebarItemContainer {
             StyledText {
                 anchors.centerIn: parent
                 text: modelData.emoji
-                font.pixelSize: 64
+                font.pixelSize: Math.max(1, Math.round(emojiButton.implicitHeight / 1.5))
             }
         }
 
         Keys.onPressed: event => {
+            if (event.modifiers & Qt.ControlModifier)
+                return;
             const cols = root.columns;
             if (event.key === Qt.Key_Up) {
                 if (currentIndex < cols) {
@@ -92,15 +106,21 @@ SidebarItemContainer {
                     currentIndex -= cols;
                 }
             } else if (event.key === Qt.Key_Down) {
-                if (currentIndex + cols < count)
+                if (currentIndex < 0 && count > 0)
+                    currentIndex = 0;
+                else if (currentIndex + cols < count)
                     currentIndex += cols;
+            } else if (event.key === Qt.Key_Left) {
+                if (currentIndex > 0)
+                    currentIndex--;
+            } else if (event.key === Qt.Key_Right) {
+                if (currentIndex < count - 1)
+                    currentIndex++;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (currentIndex >= 0) {
-                    const e = model.values[currentIndex].emoji;
-                    ClipboardService.copy(e);
-                    EmojisService.recordEmojiUse(e);
-                    root.dismiss();
-                }
+                if (currentIndex >= 0 && currentIndex < filteredModel.values.length)
+                    root.dispatchCurrent();
+            } else if (event.key === Qt.Key_Escape) {
+                root.dismiss();
             } else
                 return;
             event.accepted = true;

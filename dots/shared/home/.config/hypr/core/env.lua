@@ -16,6 +16,7 @@ local envs = {
     EDITOR = editor,
     SHELL_VENV = home .. "/.local/state/noon",
     SHELL_EXECUTABLE = "qs -c " .. home .. "/.config/noon",
+    QS_DISABLE_CRASH_HANDLER = 1,
     SHELL_PATH = home .. "/.config/noon",
     SHELL_CONFIG_PATH = home .. "/.noon",
     SHELL_CONFIG_FILE = home .. "/.noon/options.json",

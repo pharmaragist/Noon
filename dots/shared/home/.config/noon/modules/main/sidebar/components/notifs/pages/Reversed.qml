@@ -15,6 +15,7 @@ ColumnLayout {
         source: Qt.resolvedUrl("../notifications/NotificationList.qml")
     }
 
+    SlidersGroup {}
     MainQuickToggles {
         id: mainQuickToggles
     }

@@ -39,17 +39,13 @@ Singleton {
         property bool showKeyboardOL: false
         property bool showOsdValues: false
         property bool showScreenshot: false
-        property bool canNotify: sidebar?.hoverMode ?? true
+        property bool canNotify: sidebar ? (sidebar.hoverMode ?? true) : true
 
         property QtObject beam: QtObject {
             property bool pinned: false
             property bool show: false
             property string reason: "default"
             property var payload: null
-        }
-
-        property QtObject clipboard: QtObject {
-            property string mode: ""
         }
 
         property QtObject dmenu: QtObject {

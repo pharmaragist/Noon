@@ -1,7 +1,6 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 
@@ -121,13 +120,10 @@ Singleton {
     }
 
     function addNewFolder() {
-        addFolderDialog.open();
-    }
-
-    FolderDialog {
-        id: addFolderDialog
-        title: "Select Folder"
-        onAccepted: root.opts.folders.push(Paths.methods.trim(currentFolder))
+        DBusService.pickFiles({
+            title: "Select Folder",
+            directory: true
+        }, uris => root.opts.folders.push(Paths.methods.trim(uris[0])));
     }
 
     Process {
@@ -175,7 +171,7 @@ Singleton {
 
     FolderListModel {
         folder: Qt.resolvedUrl(root.tracksDir)
-        nameFilters: NameFilters.music
+        nameFilters: NameFilters.audio
         showDirs: false
         showFiles: true
         onCountChanged: if (count > 0) {

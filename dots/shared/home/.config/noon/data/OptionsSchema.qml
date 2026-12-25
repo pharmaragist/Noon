@@ -99,6 +99,34 @@ JsonAdapter {
             property bool copyToClipboard: true
         }
 
+        property JO tts: JO {
+            property string mode: "off"
+            property string policy: "external"
+            property string provider: "edge_tts"
+            property string voice: "en-US-AriaNeural"
+            property string language: "en"
+            property real speed: 1.0
+        }
+
+        property JO liveVoice: JO {
+            property string policy: "external"
+            property string provider: "edge_tts"
+            property string voice: "en-US-AriaNeural"
+            property string language: "en"
+            property real speed: 1.0
+            property bool freshSession: true
+            property int restartDelayMs: 250
+        }
+
+        property JO wakeWord: JO {
+            property bool enabled: false
+            property list<string> phrases: ["hey noon", "ok noon", "okay noon"]
+            property bool chime: true
+            property real threshold: 0.12
+            property real boost: 2.4
+            property int cooldownMs: 2500
+        }
+
         property JO weather: JO {
             property bool useFehrenheit: false
             property string location: "Cairo"
@@ -149,7 +177,6 @@ JsonAdapter {
             property string style: "float"
         }
         property JO behavior: JO {
-            property bool enableOldContent: false
             property bool scrollToReveal: true
             property bool enableApplets: true
             property string defaultState: "launch"
@@ -219,7 +246,7 @@ JsonAdapter {
     property JO osd: JO {
         property int timeout: 2000
         property bool enabled: true
-        property string style: "Simple"
+        property bool bottomMode: false
     }
 
     property JO networking: JO {

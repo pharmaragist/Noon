@@ -86,7 +86,8 @@ Singleton {
 
         // Python
         readonly property string rembg: python + "/bg_remover.py"
-        readonly property string stt: python + "/stt_engine.py"
+        readonly property string voice: python + "/voice_engine.py"
+        readonly property string wake: python + "/wake_engine.py"
 
 
         // Bash

@@ -113,7 +113,7 @@ binds {
     Super+Ctrl+0 { spawn "npc" "call" "sidebar" "reveal_no" "10"; }
 
     Super+Ctrl+R { spawn-sh "~/.config/noon/scripts/bash/reload_shell.sh"; }
-    Super+Ctrl+Period { spawn-sh "wl-paste -p | xargs -0 npc call noon translate"; }
+    Super+Ctrl+Period { spawn-sh "wl-paste -p | xargs -0 npc call noon beam_translate"; }
     Super+L { spawn "npc" "call" "global" "lock"; }
     Super+Shift+R { spawn "npc" "call" "global" "pick_random_wall"; }
     Super+Alt+D { spawn "npc" "call" "global" "toggle_dormant_state"; }

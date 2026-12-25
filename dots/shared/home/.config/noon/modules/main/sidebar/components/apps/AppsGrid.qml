@@ -13,7 +13,7 @@ LayerRect {
 
     property bool expanded
     readonly property alias gridView: contentView
-    property string searchQuery: ""
+    property string debouncedQuery: ""
     signal dismiss
     signal searchFocusRequested
     signal contentFocusRequested
@@ -24,7 +24,7 @@ LayerRect {
     ScriptModel {
         id: filteredModel
         values: {
-            const query = root.searchQuery.toLowerCase().trim();
+            const query = root.debouncedQuery.toLowerCase().trim();
             const groups = {};
             const others = new Set();
 
@@ -179,7 +179,7 @@ LayerRect {
     PagePlaceholder {
         shown: contentView.count === 0
         icon: "search"
-        title: "No results for '" + root.searchQuery + "'"
+        title: "No results for '" + root.debouncedQuery + "'"
         anchors.centerIn: parent
     }
 }

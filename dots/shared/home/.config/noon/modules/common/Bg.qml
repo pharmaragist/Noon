@@ -5,6 +5,7 @@ import qs.services
 import qs.common
 import qs.common.utils
 import qs.common.widgets
+import "bg"
 
 Scope {
     id: background

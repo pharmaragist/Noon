@@ -134,7 +134,9 @@ Item {
         fade: true
         active: Mem.options.desktop.clock?.enabled ?? false
         anchors.fill: parent
-        sourceComponent: LayerClock {}
+        sourceComponent: LayerClock {
+            targetScreen: screen
+        }
     }
 
     StyledLoader {

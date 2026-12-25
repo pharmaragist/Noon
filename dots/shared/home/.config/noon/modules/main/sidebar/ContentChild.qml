@@ -63,6 +63,11 @@ Item {
             panel.parentRoot?.hide();
         }
 
+        function onExpandRequested() {
+            if (panel.parentRoot && SidebarData.isExpandable(panel.category))
+                panel.parentRoot.expanded = !panel.parentRoot.expanded;
+        }
+
         function onSelectedTabIndexChanged() {
             panel.cacheTab();
         }
@@ -103,9 +108,6 @@ Item {
                     else
                         panel.cacheTab();
                 }
-                if ("searchQuery" in item)
-                    item.searchQuery = Qt.binding(() => searchBar.searchText);
-
                 if ("debouncedQuery" in item)
                     item.debouncedQuery = Qt.binding(() => searchBar.debouncedQuery);
 
@@ -130,8 +132,12 @@ Item {
             onAccepted: panel.contentItem?.accepted?.()
             onContentFocusRequested: panel.contentItem?.contentFocusRequested?.()
             onDebouncedQueryChanged: {
-                if (!debouncedQuery)
+                if (!panel.parentRoot?._searches)
                     return;
+                if (!debouncedQuery) {
+                    delete panel.parentRoot._searches[panel.category];
+                    return;
+                }
                 panel.parentRoot._searches[panel.category] = debouncedQuery;
                 flushTimer.restart();
             }

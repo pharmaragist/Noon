@@ -11,7 +11,6 @@ import "notifications"
 import "osd"
 import "sidebar"
 import "desktop"
-import "clipboard"
 
 Scope {
     id: root
@@ -43,11 +42,6 @@ Scope {
     }
 
     WidgetLoader {
-        enabled: root.active && !Mem.options.sidebar.content.history && (Globals.main?.clipboard?.mode?.length ?? 0) > 0
-        source: Qt.resolvedUrl("clipboard/ClipboardPanel.qml")
-    }
-
-    WidgetLoader {
         enabled: root.active
         reloadOn: Mem.options.beam.behavior.topMode
         source: Qt.resolvedUrl("beam/Beam.qml")
@@ -67,6 +61,11 @@ Scope {
         enabled: root.osdActive
         source: Qt.resolvedUrl("osd/VolumeOSD.qml")
     }
+
+    // WidgetLoader {
+    //     enabled: root.osdActive
+    //     source: Qt.resolvedUrl("osd/VoiceOSD.qml")
+    // }
 
     WidgetLoader {
         enabled: root.osdActive

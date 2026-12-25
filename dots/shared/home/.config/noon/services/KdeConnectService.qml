@@ -1,7 +1,6 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
-import Qt.labs.platform
 import Quickshell
 import Noon.DBus
 
@@ -87,8 +86,10 @@ Singleton {
     function shareFiles(id) {
         if (!id || id === -1)
             return;
-        filePickerDialog.device = id;
-        filePickerDialog.open();
+        DBusService.pickFiles({
+            title: "Select files to send",
+            multiple: true
+        }, uris => root.sendFiles(id, uris));
     }
 
     function ringDevice(id) {
@@ -118,21 +119,6 @@ Singleton {
             watchProperties: true
             onSignalReceived: refreshProperties()
             onPropsChanged: root.batteries = Object.assign({}, root.batteries, { [modelData.id]: props })
-        }
-    }
-
-    FileDialog {
-        id: filePickerDialog
-        title: "Select files to send"
-        fileMode: FileDialog.OpenFiles
-        property string device: ""
-
-        onAccepted: {
-            if (!device) {
-                root.spitErr("No device given");
-                return;
-            }
-            root.sendFiles(device, filePickerDialog.files);
         }
     }
 }

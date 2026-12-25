@@ -141,42 +141,6 @@ QtObject {
                     "key": "desktop.clock.enabled"
                 },
                 {
-                    "store": "states",
-                    "icon": "font_download",
-                    "name": "Clock Weight",
-                    "hint": "Variable font weight axis for clock",
-                    "key": "fonts.variableAxes.display.wght",
-                    "type": "slider",
-                    "minValue": 100,
-                    "maxValue": 1000
-                },
-                {
-                    "store": "states",
-                    "icon": "font_download",
-                    "name": "Clock Width",
-                    "hint": "Variable font width axis for clock",
-                    "key": "fonts.variableAxes.display.wdth",
-                    "type": "slider",
-                    "minValue": 0,
-                    "maxValue": 800
-                },
-                {
-                    "icon": "height",
-                    "name": "Vertical Mode",
-                    "hint": "Stack clock numbers vertically",
-                    "key": "desktop.clock.verticalMode"
-                },
-                {
-                    "store": "states",
-                    "icon": "timer",
-                    "name": "Clock Size",
-                    "hint": "Scale of the desktop clock",
-                    "key": "desktop.clock.scale",
-                    "type": "slider",
-                    "minValue": 0.25,
-                    "maxValue": 4
-                },
-                {
                     "icon": "extension",
                     "name": "Widgets",
                     "hint": "Show desktop widgets",
@@ -572,11 +536,10 @@ QtObject {
                     "key": "osd.enabled"
                 },
                 {
-                    "icon": "notifications",
-                    "name": "OSD Mode",
-                    "key": "osd.style",
-                    "type": "combobox",
-                    "values": ["Pixel", "BottomPill", "Simple"]
+                    "icon": "dock_to_bottom",
+                    "name": "Bottom OSD",
+                    "hint": "Show both volume and brightness OSD at the bottom",
+                    "key": "osd.bottomMode"
                 }
             ]
         },
@@ -699,11 +662,6 @@ QtObject {
                     "key": "sidebar.content.bookmarks"
                 },
                 {
-                    "icon": "emoji_emotions",
-                    "name": "Emojis",
-                    "key": "sidebar.content.emojies"
-                },
-                {
                     "icon": "music_note",
                     "name": "Beats",
                     "key": "sidebar.content.beats"
@@ -800,7 +758,7 @@ QtObject {
                     "name": "Stt Model",
                     "key": "services.stt.modelName",
                     "type": "combobox",
-                    "values": SttService.availableModels
+                    "values": VoiceService.availableModels
                 }
             ]
         },

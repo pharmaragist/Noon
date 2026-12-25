@@ -119,7 +119,7 @@
 "Super" = "spawn npc call global toggle_beam"
 "Super+Backslash" = "spawn npc call global toggle_beam"
 "Super+Ctrl+R" = { action = "spawn ~/.config/noon/scripts/bash/reload_shell.sh", repeat = false }
-"Super+Ctrl+Period" = { action = "spawn wl-paste -p | xargs -0 npc call noon translate", repeat = false }
+"Super+Ctrl+Period" = { action = "spawn wl-paste -p | xargs -0 npc call noon beam_translate", repeat = false }
 "Super+L" = { action = "spawn npc call global lock", allow_when_locked = true, repeat = false }
 "Super+Shift+R" = { action = "spawn npc call global pick_random_wall", allow_when_locked = true, repeat = false }
 "Super+Alt+D" = { action = "spawn npc call global toggle_dormant_state", repeat = false }
@@ -142,8 +142,7 @@
 "Super+J" = { action = "spawn npc call sidebar reveal Downloads", repeat = false }
 "Super+M" = { action = "spawn npc call sidebar reveal Beats", repeat = false }
 "Super+A" = { action = "spawn npc call sidebar reveal AI", repeat = false }
-"Super+V" = { action = "spawn npc call noon toggle_history", repeat = false }
-# "Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
+"Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
 "Super+Period" = { action = "spawn npc call sidebar reveal Emojis", repeat = false }
 "Super+Grave" = { action = "spawn npc call sidebar reveal Sounds", repeat = false }
 "Super+Alt+Tab" = { action = "spawn npc call sidebar reveal Widgets", repeat = false }
@@ -176,6 +175,7 @@
 "XF86MonBrightnessUp" = { action = "spawn npc call global inc_brightness || brightnessctl set +5%", allow_when_locked = true }
 "XF86MonBrightnessDown" = { action = "spawn npc call global dec_brightness || brightnessctl set 5%-", allow_when_locked = true }
 "Super+Shift+grave" = { action = "spawn npc call global toggle_stt" }
+"Super+Alt+grave" = { action = "spawn npc call noon toggle_live_ai", repeat = false }
 
 # Special
 "Super+Alt+S" = { action =  "window-move-to-scratchpad special" }

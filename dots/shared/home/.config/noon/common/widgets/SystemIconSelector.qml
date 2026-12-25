@@ -11,6 +11,7 @@ Item {
     id: root
     anchors.fill: parent
     implicitHeight: 115
+    property int iconSize: 38
 
     ColumnLayout {
         anchors.fill: parent

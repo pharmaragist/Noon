@@ -101,7 +101,7 @@ Item {
     }
 
     SequentialAnimation {
-        running: Boolean(SttService.transcribing)
+        running: Boolean(VoiceService.transcribing)
         loops: Animation.Infinite
         onStopped: eyeRow.opacity = 1
         NumberAnimation {

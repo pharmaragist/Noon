@@ -2,8 +2,8 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.common
-import qs.common.utils
 import qs.common.functions
 import Qt.labs.folderlistmodel
 
@@ -11,7 +11,7 @@ Singleton {
     id: root
 
     readonly property string folderPath: Paths.standard.documents + "/Notes/"
-    property string fileName: Mem.states.services.notes?.currentFile ?? "noon_notes.md"
+    property string fileName: Mem.states.services.notes?.currentFile ?? "note.md"
     property string filePath: folderPath + fileName
     property string content: ""
     property bool isDirty: false
@@ -35,6 +35,7 @@ Singleton {
     FileView {
         id: noteFile
         path: root.filePath
+        printErrors: false
 
         onLoaded: {
             root.content = noteFile.text();
@@ -48,7 +49,7 @@ Singleton {
             if (error == FileViewError.FileNotFound) {
                 root.content = "";
                 root.isLoaded = true;
-                save();
+                Paths.methods.createFileWith(root.filePath, "");
             }
         }
 

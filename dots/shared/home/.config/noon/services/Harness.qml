@@ -1,7 +1,6 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
-import Qt.labs.platform
 import Quickshell
 import Quickshell.Io
 import qs.common
@@ -19,13 +18,13 @@ Singleton {
     readonly property var states: Mem.ai
     readonly property string currentSessionId: states.currentSessionId
     readonly property var tokenCount: states.tokenCount
-    readonly property var modelList: states.models ?? []
-    readonly property string currentModelId: states.model
+    property var modelList: []
+    readonly property string currentModelId: (states.currentModel && states.currentModel[root.backend]) ?? ""
     readonly property string currentEffortId: states.effort ?? ""
     readonly property string currentAgentId: states.agent ?? "plan"
     property var skills: []
     readonly property string backend: states.backend ?? "opencode"
-    readonly property var availableBackends: states.availableBackends ?? ["opencode", "pi", "antigravity", "codex", "hermes"]
+    readonly property var availableBackends: states.availableBackends ?? ["opencode", "pi", "antigravity", "codex", "hermes", "ollama"]
     readonly property string baseCmd: Paths.scripts.harness
     readonly property int maxLoadedMessages: 200
     readonly property var bridgeEnv: ({
@@ -76,6 +75,7 @@ Singleton {
     property var _permDialog: null
     property var _pendingAttachments: []
     property string _lastCompactionPhase: ""
+    property bool _switchingBackend: false
 
     Component.onCompleted: {
         NoonUtils.execDetached(`python3 "${Paths.shellDir}/scripts/noon_mcp.py"`);
@@ -120,7 +120,8 @@ Singleton {
             "pi": "pi.svg",
             "antigravity": "antigravity.svg",
             "codex": "codex.svg",
-            "hermes": "hermes.svg"
+            "hermes": "hermes.svg",
+            "ollama": "ollama-symbolic.svg"
         };
         return "file://" + Paths.shellDir + "/assets/icons/" + (map[b] ?? "opencode.svg");
     }
@@ -139,13 +140,19 @@ Singleton {
         root.contextUsage = null;
         root.turnCost = null;
         root.states.currentSessionId = "";
-        root.states.models = [];
-        root.states.model = "";
+        root.modelList = [];
         root.states.effort = "";
         root._restartCount = 0;
+        sessionsFetcher.running = false;
+        skillsFetcher.running = false;
         root.setupPersonality();
-        acpProc.running = false;
-        acpProc.running = true;
+        if (acpProc.running) {
+            root._switchingBackend = true;
+            acpProc.running = false;
+        } else {
+            root._switchingBackend = false;
+            acpProc.running = true;
+        }
         root.refreshSessions();
         skillsFetcher.refresh();
     }
@@ -470,20 +477,18 @@ Singleton {
             obj[key] = value;
     }
 
-    function adoptModels(list) {
-        if (!Array.isArray(list) || list.length === 0)
+    function _saveModel(modelId) {
+        if (typeof modelId !== "string" || modelId.length === 0)
             return;
-        const known = Array.isArray(states.models) ? states.models : [];
-        const seen = new Set(known);
-        const merged = known.slice();
-        for (const m of list) {
-            if (!seen.has(m)) {
-                seen.add(m);
-                merged.push(m);
-            }
-        }
-        if (merged.length !== known.length)
-            states.models = merged;
+        const map = Object.assign({}, states.currentModel ?? {});
+        map[root.backend] = modelId;
+        states.currentModel = map;
+    }
+
+    function adoptModels(list) {
+        if (!Array.isArray(list))
+            return;
+        root.modelList = Array.from(new Set(list));
     }
 
     function handleSSELine(line) {
@@ -508,7 +513,7 @@ Singleton {
         if (Array.isArray(event.modes))
             root.modeOptions = event.modes;
         root.adoptModels(event.models);
-        root.adoptStr(states, "model", event.model);
+        root._saveModel(event.model);
         root.adoptStr(states, "agent", event.mode);
         root.adoptStr(states, "effort", event.effort);
         const pending = root._pendingSend;
@@ -534,7 +539,7 @@ Singleton {
             root.adoptStr(states, "effort", event.effort);
             return;
         case "model":
-            root.adoptStr(states, "model", event.model);
+            root._saveModel(event.model);
             return;
         case "models":
             root.adoptModels(event.models);
@@ -926,7 +931,7 @@ Singleton {
     function setModel(modelId) {
         if (!modelId || modelId.length === 0)
             return;
-        states.model = modelId;
+        root._saveModel(modelId);
         if (root.currentSessionId)
             root.acpWrite(root.sessionCmd("model", {
                 model: modelId
@@ -1174,7 +1179,13 @@ Singleton {
     }
 
     function pickAttachments() {
-        attachmentFileDialog.open();
+        DBusService.pickFiles({
+            title: qsTr("Attach files"),
+            multiple: true
+        }, uris => {
+            for (const f of uris)
+                root.addAttachment(f);
+        });
     }
 
     function addAttachment(path) {
@@ -1223,16 +1234,6 @@ Singleton {
         }
     }
 
-    FileDialog {
-        id: attachmentFileDialog
-        title: qsTr("Attach files")
-        fileMode: FileDialog.OpenFiles
-        onAccepted: {
-            for (const f of files)
-                root.addAttachment(f);
-        }
-    }
-
     Component {
         id: permissionDialogComponent
         CenterDialog {
@@ -1267,24 +1268,31 @@ Singleton {
         id: acpProc
         running: true
         stdinEnabled: true
-        command: [root.baseCmd, "acp"]
+        command: [root.baseCmd, "--backend", root.backend, "acp"]
         stdout: SplitParser {
             onRead: data => root.handleSSELine(data)
         }
         environment: root.bridgeEnv
         onExited: {
-            console.warn("acp bridge exited, restarting");
             root.settleTurn();
-            root._restartCount++;
-            NoonUtils.inlineTimer(() => {
+            if (root._switchingBackend) {
+                root._switchingBackend = false;
                 acpProc.running = true;
-            }, Math.min(1000 * root._restartCount, 10000));
+                return;
+            }
+            console.warn("acp bridge exited, restarting");
+            root._restartCount++;
+            const gen = root._restartCount;
+            NoonUtils.inlineTimer(() => {
+                if (!acpProc.running && !root._switchingBackend && root._restartCount === gen)
+                    acpProc.running = true;
+            }, Math.min(1000 * gen, 10000));
         }
     }
 
     Fetcher {
         id: sessionsFetcher
-        command: [root.baseCmd, "sessions"]
+        command: [root.baseCmd, "--backend", root.backend, "sessions"]
         environment: root.bridgeEnv
         onStreamFinished: {
             if (Array.isArray(sessionsFetcher.data))
@@ -1294,7 +1302,7 @@ Singleton {
 
     Fetcher {
         id: skillsFetcher
-        command: [root.baseCmd, "skills"]
+        command: [root.baseCmd, "--backend", root.backend, "skills"]
         environment: root.bridgeEnv
         onStreamFinished: {
             if (Array.isArray(skillsFetcher.data))

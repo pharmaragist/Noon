@@ -1358,6 +1358,7 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
+        .kill_on_drop(true)
         .spawn()
         .with_context(|| format!("spawn {bin}"))?;
 
@@ -1393,13 +1394,20 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
         .detach();
     }
 
-    // Watch the child's exit status. Go only fails pendings/emits when Wait()
-    // returned an error (i.e. non-zero exit or spawn error); a clean exit is
-    // deliberately silent.
+    // Watch the child's exit status and kill it immediately on shutdown signal.
+    let (stop_tx, stop_rx) = oneshot::channel::<()>();
     {
         let b = bridge.clone();
         smol::spawn(async move {
-            let status = child.status().await;
+            let status_fut = Box::pin(child.status());
+            let stop_fut = Box::pin(stop_rx);
+            let status = match futures::future::select(status_fut, stop_fut).await {
+                futures::future::Either::Left((st, _)) => st,
+                futures::future::Either::Right((_, _)) => {
+                    let _ = child.kill();
+                    return;
+                }
+            };
             let message = match status {
                 Ok(s) if s.success() => {
                     // Go stays silent on a clean exit, but its next write fails
@@ -1494,6 +1502,7 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
         }
     }
 
+    let _ = stop_tx.send(());
     Ok(())
 }
 
@@ -1515,6 +1524,7 @@ async fn spawn_oneshot_for(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
+        .kill_on_drop(true)
         .spawn()
         .with_context(|| format!("spawn {bin}"))?;
 

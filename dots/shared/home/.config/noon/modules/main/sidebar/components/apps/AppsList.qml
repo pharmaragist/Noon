@@ -12,8 +12,7 @@ LayerRect {
     radius: Rounding.verylarge
     clip: true
     readonly property int columns: 3
-    property string searchQuery: ""
-    property string _debouncedQuery: ""
+    property string debouncedQuery: ""
 
     signal searchFocusRequested
     signal contentFocusRequested
@@ -23,18 +22,10 @@ LayerRect {
         filteredModel.values[0].execute();
     }
 
-    Timer {
-        id: debounceTimer
-        interval: 200
-        onTriggered: root._debouncedQuery = root.searchQuery
-    }
-
-    onSearchQueryChanged: debounceTimer.restart()
-
     ScriptModel {
         id: filteredModel
         values: {
-            const query = root._debouncedQuery.toLowerCase().trim();
+            const query = root.debouncedQuery.toLowerCase().trim();
             const apps = DesktopEntries.applications.values;
             if (query === "")
                 return apps;
@@ -115,13 +106,12 @@ LayerRect {
     }
     ScrollEdgeFade {
         target: contentView
-        anchors.fill: root
     }
 
     BottomScaleDialog {}
     PagePlaceholder {
         shown: contentView.count === 0
-        title: root.searchQuery === "" ? "No applications found" : "No results for '" + root.searchQuery + "'"
+        title: root.debouncedQuery === "" ? "No applications found" : "No results for '" + root.debouncedQuery + "'"
         icon: "search_off"
         anchors.centerIn: parent
     }

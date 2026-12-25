@@ -46,7 +46,7 @@ SidebarItemContainer {
 
     function syncSections() {
         const r = root.res;
-        if (!r) {
+        if (!r || r.cpu_percent === undefined) {
             sectionsModel.clear();
             return;
         }

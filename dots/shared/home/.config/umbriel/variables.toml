@@ -2,10 +2,10 @@
 
 [layout]
 mode = 'scrolling'
-gap = 4
+gap = 2
 
 [input.cursor]
-theme = 'MacOSX-Cursor'
+theme = 'MacOS-Tahoe-Cursor'
 size = 29
 
 [overview]
@@ -19,9 +19,9 @@ corner_radius = 6
 
 [appearance.blur]
 enabled = false
-passes = 4
-radius = 3
-noise = 0
+passes = 2
+radius = 2
+noise = 0.02
 optimized = true
 
 [appearance.shadow]
@@ -49,4 +49,4 @@ blur = false
 tearing = false
 
 [include.optional]
-files = ["core/animations/bouncy.toml"]
+files = ["core/animations/snappy.toml"]

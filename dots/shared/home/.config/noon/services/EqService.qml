@@ -55,6 +55,7 @@ Singleton {
 
     property bool _dirty: false
     property bool _wantBypass: false
+    property bool _serverRunning: false
     property var _pending: []
     property var _queue: []
     property double _lastSendAt: 0
@@ -79,14 +80,35 @@ Singleton {
 
         onError: e => {
             engine.lastError = "" + e;
+            engine._serverRunning = false;
         }
 
         onConnectionStateChanged: engine._onConnectionChanged()
     }
 
+    Process {
+        id: checkProc
+        command: ["pgrep", "-x", "easyeffects"]
+        onExited: exitCode => {
+            engine._serverRunning = (exitCode === 0);
+        }
+    }
+
+    Timer {
+        id: probeTimer
+        interval: 3000
+        running: !engine.connected
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!checkProc.running)
+                checkProc.running = true;
+        }
+    }
+
     Timer {
         interval: 1500
-        running: true
+        running: engine._serverRunning && !sock.connected
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -104,6 +126,8 @@ Singleton {
             onRead: chunk => engine._onBypassChunk(chunk)
         }
 
+        onError: engine._serverRunning = false
+
         onConnectionStateChanged: {
             if (bypassSock.connected && engine._wantBypass) {
                 bypassSock.write("get_global_bypass\n");
@@ -114,7 +138,7 @@ Singleton {
 
     Timer {
         interval: 1500
-        running: true
+        running: engine._serverRunning && engine._wantBypass && !bypassSock.connected
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -443,7 +467,8 @@ Singleton {
     function queryGlobalBypass() {
         _wantBypass = true;
         if (!bypassSock.connected) {
-            bypassSock.connected = true;
+            if (engine._serverRunning)
+                bypassSock.connected = true;
             return;
         }
         bypassSock.write("get_global_bypass\n");
@@ -488,7 +513,6 @@ Singleton {
     }
 
     Component.onCompleted: {
-        sock.connected = true;
-        queryGlobalBypass();
+        _wantBypass = true;
     }
 }

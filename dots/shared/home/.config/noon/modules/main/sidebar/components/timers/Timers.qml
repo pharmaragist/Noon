@@ -116,7 +116,7 @@ SidebarItemContainer {
                     Spacer {}
 
                     RippleButtonWithIcon {
-                        materialIcon: addDialog.alarmMode ? "timer" : "alarm-clock-elapsed"
+                        materialIcon: addDialog.alarmMode ? "timer" : "alarm"
 
                         Layout.alignment: Qt.AlignRight | Qt.AlignTop
 
@@ -125,9 +125,7 @@ SidebarItemContainer {
 
                     RippleButtonWithIcon {
                         materialIcon: "close"
-
                         Layout.alignment: Qt.AlignRight | Qt.AlignTop
-
                         releaseAction: () => addDialog.show = false
                     }
                 }
@@ -219,7 +217,7 @@ SidebarItemContainer {
                     spacing: Padding.normal
 
                     Symbol {
-                        text: addDialog.alarmMode ? "alarm-clock-elapsed" : "edit"
+                        text: addDialog.alarmMode ? "alarm" : "edit"
 
                         fill: 1
 

@@ -170,15 +170,15 @@ BlobPanel {
                         LabelRow {
                             icon: "mic"
                             text: "STT Policy"
-                            meta: SttService.activeProvider || ""
+                            meta: VoiceService.activeSttProvider || ""
                         }
 
                         StyledComboBox {
                             Layout.fillWidth: true
-                            _model: SttService.policies
-                            currentIndex: Math.max(0, SttService.policies.indexOf(SttService.policy))
+                            _model: VoiceService.sttPolicies
+                            currentIndex: Math.max(0, VoiceService.sttPolicies.indexOf(VoiceService.sttPolicy))
                             onCurrentIndexChanged: {
-                                const v = SttService.policies[currentIndex];
+                                const v = VoiceService.sttPolicies[currentIndex];
                                 if (v && Mem.options.services.stt.policy !== v)
                                     Mem.options.services.stt.policy = v;
                             }
@@ -197,13 +197,91 @@ BlobPanel {
 
                         StyledComboBox {
                             Layout.fillWidth: true
-                            _model: SttService.availableProviders
-                            currentIndex: Math.max(0, SttService.availableProviders.indexOf(SttService.provider || "auto"))
+                            _model: VoiceService.availableSttProviders
+                            currentIndex: Math.max(0, VoiceService.availableSttProviders.indexOf(VoiceService.sttProvider || "auto"))
                             onCurrentIndexChanged: {
-                                const v = SttService.availableProviders[currentIndex];
+                                const v = VoiceService.availableSttProviders[currentIndex];
                                 const next = (!v || v === "auto") ? "" : v;
                                 if (Mem.options.services.stt.provider !== next)
                                     Mem.options.services.stt.provider = next;
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Padding.huge
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        spacing: Padding.small
+
+                        LabelRow {
+                            icon: "record_voice_over"
+                            text: "TTS Policy"
+                            meta: VoiceService.activeTtsProvider || ""
+                        }
+
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            _model: VoiceService.ttsPolicies
+                            currentIndex: Math.max(0, VoiceService.ttsPolicies.indexOf(VoiceService.ttsPolicy))
+                            onCurrentIndexChanged: {
+                                const v = VoiceService.ttsPolicies[currentIndex];
+                                if (v && Mem.options.services.tts.policy !== v)
+                                    Mem.options.services.tts.policy = v;
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        spacing: Padding.small
+
+                        LabelRow {
+                            icon: "cloud"
+                            text: "TTS Provider"
+                        }
+
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            _model: VoiceService.availableTtsProviders
+                            currentIndex: Math.max(0, VoiceService.availableTtsProviders.indexOf(VoiceService.ttsProvider || "auto"))
+                            onCurrentIndexChanged: {
+                                const v = VoiceService.availableTtsProviders[currentIndex];
+                                const next = (!v || v === "auto") ? "" : v;
+                                if (Mem.options.services.tts.provider !== next)
+                                    Mem.options.services.tts.provider = next;
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Padding.huge
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        spacing: Padding.small
+
+                        LabelRow {
+                            icon: "volume_up"
+                            text: "TTS Mode"
+                        }
+
+                        StyledComboBox {
+                            Layout.fillWidth: true
+                            _model: VoiceService.ttsModes
+                            currentIndex: Math.max(0, VoiceService.ttsModes.indexOf(VoiceService.ttsMode))
+                            onCurrentIndexChanged: {
+                                const v = VoiceService.ttsModes[currentIndex];
+                                if (v && Mem.options.services.tts.mode !== v)
+                                    Mem.options.services.tts.mode = v;
                             }
                         }
                     }

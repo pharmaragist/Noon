@@ -18,7 +18,9 @@ Item {
         const value = root.source || root._source;
         if (!value)
             return "";
-        if (value.startsWith("/") || value.startsWith("file:") || value.startsWith("image:") || value.startsWith("qrc:"))
+        if (value.startsWith("/"))
+            return "file://" + value;
+        if (value.startsWith("file:") || value.startsWith("image:") || value.startsWith("qrc:"))
             return value;
         return NoonUtils.iconPath(value) ?? "";
     }

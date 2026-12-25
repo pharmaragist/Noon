@@ -13,7 +13,7 @@ Item {
     required property string selectedCategory
     required property var colors
 
-    readonly property bool hovered: hoverArea.hovered
+    readonly property bool hovered: hoverArea?.hovered ?? false
     readonly property bool stealth: SidebarData?.isStealth(selectedCategory) || panel.immersed
     readonly property var optionKeys: Object.keys(options).filter(k => options[k].visible?.() ?? true)
     readonly property var options: ({

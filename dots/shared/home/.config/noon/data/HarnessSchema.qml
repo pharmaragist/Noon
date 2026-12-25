@@ -5,11 +5,10 @@ import qs.common.utils
 JsonAdapter {
     id: root
     property string backend: "opencode"
-    property list<var> availableBackends: ["opencode", "pi", "antigravity", "codex", "hermes"]
-    property list<var> models: []
+    property list<var> availableBackends: ["opencode", "pi", "antigravity", "codex", "hermes", "ollama"]
+    property var currentModel: ({})
     property string agent: "plan"
     property string effort: ""
-    property string model: ""
     property string currentSessionId: ""
     property int recallLimit: 10
     property bool preloadMessages: false

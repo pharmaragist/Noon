@@ -14,9 +14,8 @@ RedunduntMultiViewPanel {
             "name": "Local",
             "component": "LocalWallsContent",
             "preloadTable": {
-                "searchQuery": root.searchQuery,
-                "debouncedQuery": root.debouncedQuery,
-                "expanded": root.expanded
+                "debouncedQuery": null,
+                "expanded": null
             }
         },
         {
@@ -24,9 +23,8 @@ RedunduntMultiViewPanel {
             "name": "Online",
             "component": "OnlineWallsContent",
             "preloadTable": {
-                "searchQuery": root.searchQuery,
-                "debouncedQuery": root.debouncedQuery,
-                "expanded": root.expanded
+                "debouncedQuery": null,
+                "expanded": null
             }
         }
     ]

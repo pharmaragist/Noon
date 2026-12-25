@@ -5,12 +5,13 @@ import QtQuick
 
 Scope {
     id: root
-    property bool visible: false
+    readonly property bool deload: Globals.deload || (Mem.options.desktop.shell.deloadOnFullscreen && (Globals.topLevel?.fullscreen ?? false))
+
     Variants {
         model: MonitorsInfo.all
         StyledPanel {
             required property var modelData
-            visible: root.visible
+            visible: root.deload
             screen: modelData
             fill: true
             color: Colors.colLayer0

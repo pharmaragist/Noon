@@ -667,6 +667,7 @@ pub async fn cmd_rpc() -> Result<()> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
+        .kill_on_drop(true)
         .spawn()
         .context("spawn pi --mode rpc")?;
 
@@ -697,10 +698,20 @@ pub async fn cmd_rpc() -> Result<()> {
         .detach();
     }
 
+    let (stop_tx, stop_rx) = oneshot::channel::<()>();
     {
         let b = bridge.clone();
         smol::spawn(async move {
-            match child.status().await {
+            let status_fut = Box::pin(child.status());
+            let stop_fut = Box::pin(stop_rx);
+            let status = match futures::future::select(status_fut, stop_fut).await {
+                futures::future::Either::Left((st, _)) => st,
+                futures::future::Either::Right((_, _)) => {
+                    let _ = child.kill();
+                    return;
+                }
+            };
+            match status {
                 Ok(s) if s.success() => b.exited.store(true, Ordering::Relaxed),
                 Ok(s) => b.on_child_exit(s.to_string()),
                 Err(e) => b.on_child_exit(e.to_string()),
@@ -739,5 +750,6 @@ pub async fn cmd_rpc() -> Result<()> {
         }
     }
 
+    let _ = stop_tx.send(());
     Ok(())
 }

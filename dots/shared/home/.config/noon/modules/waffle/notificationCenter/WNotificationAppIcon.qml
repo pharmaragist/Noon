@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
-import org.kde.kirigami as Kirigami
+import Quickshell.Widgets
 import qs.services
 import qs.common
 import qs.common.widgets
@@ -13,18 +14,25 @@ Item {
 
     property string icon: ""
     property real implicitSize: 16
+    readonly property string fallbackSource: `${Looks.iconsPath}/apps.svg`
+
     implicitWidth: implicitSize
     implicitHeight: implicitSize
 
-    Kirigami.Icon {
+    IconImage {
+        id: img
         anchors.fill: parent
-        implicitWidth: root.implicitSize
-        implicitHeight: root.implicitSize
+        implicitSize: root.implicitSize
+        source: root.icon ? (NoonUtils.iconPath(root.icon) || root.fallbackSource) : root.fallbackSource
+    }
 
-        source: root.icon || fallback
-        fallback: `${Looks.iconsPath}/apps.svg`
-        roundToIconSize: false
-        isMask: !root.icon
-        color: Looks.colors.fg
+    Loader {
+        anchors.fill: img
+        active: !root.icon
+        sourceComponent: ColorOverlay {
+            anchors.fill: img
+            source: img
+            color: Looks.colors.fg
+        }
     }
 }

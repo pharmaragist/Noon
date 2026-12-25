@@ -59,8 +59,8 @@ Item {
     readonly property real arousal: snap((persona.bias?.a ?? 0) + _impA + Math.cos(_phase * 0.48) * 0.09 - (idle ? 0.35 : 0))
     readonly property real gazeX: hovered ? (hoverX - 0.5) * 1.6 : idle ? 0 : _lookX
     readonly property real gazeY: hovered ? (hoverY - 0.5) * 1.4 : idle ? 0.18 : _lookY
-    readonly property bool bobbing: Boolean(MediaPlayerService._playing) && !idle
-    readonly property bool glowActive: Boolean(SttService.recording)
+    readonly property bool bobbing: (Boolean(MediaPlayerService._playing) || Boolean(VoiceService.speaking)) && !idle
+    readonly property bool glowActive: Boolean(VoiceService.recording)
 
     function snap(x) {
         return Math.round(Math.max(-1, Math.min(1, x)) * 20) / 20;
@@ -91,6 +91,8 @@ Item {
         _lastSayAt = now;
         bubbleText = _lastLine[key] = Lines.pickFrom(pool, _lastLine[key]);
         bubbleTick++;
+        if (VoiceService.bubblesEnabled && bubbleText)
+            VoiceService.speak(bubbleText);
     }
 
     function flash(name, ms, key) {
@@ -124,7 +126,7 @@ Item {
     }
 
     function rest() {
-        emote = panel?.dragging ? "angry:0.7" : idle ? "sleep" : SttService.recording ? "listen" : Harness.isResponding || Harness.liveThinking || SttService.transcribing ? "think" : "";
+        emote = panel?.dragging ? "angry:0.7" : idle ? "sleep" : VoiceService.recording ? "listen" : Harness.isResponding || Harness.liveThinking || VoiceService.transcribing ? "think" : "";
     }
 
     function cool() {
@@ -238,13 +240,13 @@ Item {
                         react("alert", 3400, "notifCrit", -0.25, 0.65);
                     else
                         react("curious:0.6", 2400, "notif", 0.1, 0.25);
-                }], [SttService.recordingChanged, () => {
-                    if (!SttService.recording)
+                }], [VoiceService.recordingChanged, () => {
+                    if (!VoiceService.recording)
                         return settle("listen");
                     pose("listen");
                     say("sttListen", true);
-                }], [SttService.transcribingChanged, () => {
-                    if (!SttService.transcribing)
+                }], [VoiceService.transcribingChanged, () => {
+                    if (!VoiceService.transcribing)
                         return settle("think");
                     pose("think");
                     say("sttThink");

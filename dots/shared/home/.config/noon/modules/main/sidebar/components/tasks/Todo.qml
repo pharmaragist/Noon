@@ -19,7 +19,7 @@ SidebarItemContainer {
     }
 
     function _filter(onlyDone) {
-        const query = root.searchQuery.toLowerCase();
+        const query = root.debouncedQuery.toLowerCase();
         const seen = new Set();
         const out = [];
         const src = TodoService.list;

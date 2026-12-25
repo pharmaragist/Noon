@@ -16,14 +16,14 @@ PopupWindow {
     readonly property var hostWindow: anchorItem ? (anchorItem.QsWindow?.window ?? null) : null
     readonly property bool isPlugin: BeamData?.config?.isPlugin ?? false
     readonly property bool shown: !inhibit && reveal && hintText.length > 0 && root.hostWindow !== null
-    readonly property string hintText: BeamData.getHint() ?? ""
+    readonly property string hintText: BeamData.activeHint
     readonly property var appEntry: BeamData.suggestedApp
 
     visible: root.shown || bg.opacity > 0
     color: "transparent"
 
-    implicitWidth: Math.max(65, anchorItem?.width - Padding.huge)
-    implicitHeight: 80 //Math.max(65, Math.min(500, popupText?.contentHeight))
+    implicitWidth: Math.max(100, Math.max(popupText.contentWidth, anchorItem?.width - Padding.huge))
+    implicitHeight: Math.max(100, Math.min(700, popupText.contentHeight))
 
     anchor.item: root.anchorItem
     anchor.edges: side === "top" ? Edges.Bottom : Edges.Top
@@ -72,11 +72,12 @@ PopupWindow {
             }
 
             StyledText {
+                id: popupText
                 Layout.fillWidth: true
-                truncate: true
+                Layout.fillHeight: true
                 text: root.hintText ?? ""
                 color: Colors.colOnSurface
-                font: Fonts.request("banner", 26)
+                font: Fonts.request("title", 26)
             }
         }
     }

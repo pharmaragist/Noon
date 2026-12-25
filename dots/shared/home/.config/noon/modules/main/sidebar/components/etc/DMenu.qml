@@ -46,7 +46,7 @@ SidebarItemContainer {
                 }
             });
 
-            const query = root.searchQuery.trim();
+            const query = root.debouncedQuery.trim();
             if (!query)
                 return processed;
 

@@ -97,7 +97,7 @@
 "CTRL+SUPER+SHIFT+Escape" = "spawn,$term fish -c nvtop"
 
 "SUPER+CTRL+r" = "spawn,$scripts/bash/reload_shell.sh"
-"SUPER+CTRL+period" = "spawn_shell,wl-paste -p | xargs -0 npc call noon translate"
+"SUPER+CTRL+period" = "spawn_shell,wl-paste -p | xargs -0 npc call noon beam_translate"
 "SUPER+ALT+d" = "spawn,npc call global toggle_dormant_state"
 "SUPER+r" = "spawn,npc call xp toggle_run"
 "SUPER+comma" = "spawn,npc call nobuntu toggle_db"

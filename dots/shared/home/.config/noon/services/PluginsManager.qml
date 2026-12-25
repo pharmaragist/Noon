@@ -3,7 +3,6 @@ import QtQuick
 import Noon.Utils
 import Quickshell
 import Quickshell.Io
-import Qt.labs.platform
 import qs.common
 import qs.common.utils
 import qs.common.functions
@@ -72,15 +71,27 @@ Singleton {
         group: "widgets"
     }
 
+    function _openPicker(afterPick) {
+        DBusService.pickFiles({
+            title: "Select Plugin Dir",
+            multiple: false,
+            filters: [
+                ["Plugin archives", [[0, "*.zip"], [0, "*.tar.gz"], [0, "*.tar"]]],
+                ["All files", [[0, "*"]]]
+            ]
+        }, uris => {
+            root.selectedLocation = Paths.methods.trim(uris[0]);
+            Ipc.call(["sidebar", "reveal", "Plugins"]);
+            afterPick?.();
+        });
+    }
+
     function select() {
-        selectionDialog.open();
+        _openPicker(null);
     }
 
     function selectAndInstall() {
-        selectionDialog.open();
-        selectionDialog.onAccepted.connect(() => {
-            install();
-        });
+        _openPicker(() => install());
     }
 
     function disable(group, name) {
@@ -111,16 +122,6 @@ Singleton {
         enabled: root.developmentMode
         folder: Qt.resolvedUrl(Paths.plugins.main)
         onContentsChanged: Quickshell.reload(true)
-    }
-
-    FileDialog {
-        id: selectionDialog
-        title: "Select Plugin Dir"
-        nameFilters: ["*.zip *.tar.gz *.tar", "All files (*)"]
-        onAccepted: {
-            root.selectedLocation = Paths.methods.trim(currentFile);
-            Ipc.call(["sidebar", "reveal", "Plugins"]);
-        }
     }
 
     function refreshAll() {

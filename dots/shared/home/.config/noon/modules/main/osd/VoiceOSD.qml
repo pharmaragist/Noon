@@ -16,8 +16,9 @@ Variants {
         persistKey: "voice_orb"
         length: 55
         depth: 55
-        active: SttService.recording
+        active: VoiceService.recording
         closeDelay: 3000
+        color: "transparent"
 
         Item {
             StyledRect {
@@ -25,14 +26,14 @@ Variants {
                 radius: 999
                 clip: true
                 implicitSize: 40
-                opacity: SttService.ready || SttService.active ? 1.0 : 0.45
-                border.width: SttService.active ? 3 : (SttService.ready ? 2 : 1)
-                border.color: SttService.transcribing ? Colors.colSecondary : (SttService.recording ? Colors.colSecondaryContainer : (SttService.ready ? Colors.colOutline : "transparent"))
+                opacity: VoiceService.sttReady || VoiceService.sttActive ? 1.0 : 0.45
+                border.width: VoiceService.sttActive ? 3 : (VoiceService.sttReady ? 2 : 1)
+                border.color: VoiceService.transcribing ? Colors.colSecondary : (VoiceService.recording ? Colors.colSecondaryContainer : (VoiceService.sttReady ? Colors.colOutline : "transparent"))
                 anchors.centerIn: parent
                 color: Colors.colLayer1
 
                 SequentialAnimation on opacity {
-                    running: SttService.transcribing || !SttService.ready
+                    running: VoiceService.transcribing || !VoiceService.sttReady
                     loops: Animation.Infinite
                     onRunningChanged: {
                         if (!running)
@@ -41,17 +42,17 @@ Variants {
                     NumberAnimation {
                         from: 1.0
                         to: 0.4
-                        duration: SttService.transcribing ? 500 : 1000
+                        duration: VoiceService.transcribing ? 500 : 1000
                     }
                     NumberAnimation {
                         from: 0.4
                         to: 1.0
-                        duration: SttService.transcribing ? 500 : 1000
+                        duration: VoiceService.transcribing ? 500 : 1000
                     }
                 }
 
                 Visualizer {
-                    active: SttService.recording
+                    active: VoiceService.recording
                     anchors.fill: parent
                     sensitivity: 0.75
                     _mode: "NeuralMist"
@@ -59,14 +60,14 @@ Variants {
 
                 MouseArea {
                     anchors.fill: parent
-                    enabled: SttService.ready || SttService.recording
+                    enabled: VoiceService.sttReady || VoiceService.recording
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.BusyCursor
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton)
-                            SttService.cancel();
+                            VoiceService.cancelStt();
                         else
-                            SttService.toggle();
+                            VoiceService.toggleDictation();
                     }
                 }
             }

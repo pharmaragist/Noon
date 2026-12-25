@@ -169,7 +169,7 @@ Singleton {
     }
 
     function createFileWith(path, content) {
-        NoonUtils.execDetached(["echo", `"${content}"`, ">", trim(path)]);
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")" && printf "%s" "$1" > "$2"', "sh", String(content ?? ""), trim(path)]);
     }
 
     function createLink(file, dist) {

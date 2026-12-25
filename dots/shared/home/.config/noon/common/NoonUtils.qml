@@ -118,14 +118,14 @@ Singleton {
     }
 
     function playSound(sound, opts = {}) {
-        if (Mem.ready && Mem.options.desktop.behavior.sounds.enabled && !Mem.options.desktop.behavior.sounds.enabled) {
-            const name = (typeof sound === "function") ? sound() : sound;
-            startPlayer(Object.assign({}, {
-                name: name,
-                repeats: 1,
-                volume: 0.01
-            }, opts));
-        }
+        if (!Mem.options.desktop.behavior.sounds.enabled || Notifications.silent || !Mem.ready)
+            return;
+        const name = (typeof sound === "function") ? sound() : sound;
+        startPlayer(Object.assign({}, {
+            name: name,
+            repeats: 1,
+            volume: 0.01
+        }, opts));
     }
 
     function wake(name = "Wake Up!", message = "Click Below to Dismiss") {

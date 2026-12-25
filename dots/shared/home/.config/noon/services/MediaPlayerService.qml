@@ -116,7 +116,7 @@ Singleton {
 
     Timer {
         id: positionTimer
-        interval: 250
+        interval: 1000
         repeat: true
         running: root._playing && root.duration > 0
         onTriggered: {

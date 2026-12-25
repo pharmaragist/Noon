@@ -56,7 +56,7 @@ SidebarItemContainer {
         cellWidth: root._cellWidth
         cellHeight: root._cellHeight
         boundsBehavior: Flickable.StopAtBounds
-        _model: OnlineWallpaperService?.results.length > 0 ? OnlineWallpaperService?.results : 20
+        _model: OnlineWallpaperService?.results ?? []
 
         onContentYChanged: maybeLoadMore()
         onContentHeightChanged: maybeLoadMore()

@@ -14,7 +14,7 @@ BottomDialog {
     clip: true
     baseHeight: parent?.height / 2.25
     onFocusChanged: focus ? appsList.forceActiveFocus() : null
-    onShowChanged: !active ? parent?.gridView?.forceActiveFocus() : null
+    onShowChanged: !show ? parent?.gridView?.forceActiveFocus() : null
     revealOnWheel: false
 
     contentItem: ColumnLayout {

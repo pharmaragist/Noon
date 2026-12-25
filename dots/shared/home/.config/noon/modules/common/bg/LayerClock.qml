@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.common
+import qs.data
 import qs.services
 import qs.common.widgets
 import qs.common.utils
@@ -21,6 +22,7 @@ Item {
     readonly property real minStretch: 0.3
     readonly property real maxStretch: 2.8
 
+    property var targetScreen: MonitorsInfo.focused
     property bool editMode: false
     property real previewScale: -1
     property real previewStretchX: -1
@@ -54,10 +56,16 @@ Item {
 
     readonly property bool dragging: dragX >= 0
     readonly property bool busy: dragging || previewScale > 0 || previewStretchX > 0 || previewStretchY > 0
+    readonly property real insetLeft: edgeInset("left")
+    readonly property real insetRight: edgeInset("right")
+    readonly property real insetTop: edgeInset("top")
+    readonly property real insetBottom: edgeInset("bottom")
     readonly property real maxFrameX: Math.max(0, width - frame.width)
     readonly property real maxFrameY: Math.max(0, height - frame.height)
-    readonly property real restX: docked ? dockMargin : clamp(width * (clock.x ?? 0), 0, maxFrameX)
-    readonly property real restY: docked ? Math.max(0, maxFrameY - dockMargin) : clamp(height * (clock.y ?? 0), 0, maxFrameY)
+    readonly property real dockX: clamp(insetLeft + dockMargin, 0, Math.max(0, width - insetRight - dockMargin - frame.width))
+    readonly property real dockY: clamp(height - insetBottom - dockMargin - frame.height, Math.min(insetTop + dockMargin, maxFrameY), maxFrameY)
+    readonly property real restX: docked ? dockX : clamp(width * (clock.x ?? 0), 0, maxFrameX)
+    readonly property real restY: docked ? dockY : clamp(height * (clock.y ?? 0), 0, maxFrameY)
 
     Connections {
         target: root.clock
@@ -93,6 +101,13 @@ Item {
 
     function clamp(v, lo, hi) {
         return Math.max(lo, Math.min(v, hi));
+    }
+
+    function edgeInset(side) {
+        const base = Sizes.frameThickness ?? 0;
+        const bar = BarData.position === side ? (BarData.currentBarExclusiveSize ?? 0) : 0;
+        const reserved = Exclusions.table?.[side] ?? 0;
+        return base + bar + reserved;
     }
 
     function stretchLimit(avail, unit) {
@@ -169,7 +184,7 @@ Item {
         id: editTimer
 
         interval: 5000
-        running: root.editMode && !root.busy
+        running: root.editMode && !root.busy && !clockSettings.requested
         onTriggered: root.editMode = false
     }
 
@@ -195,14 +210,26 @@ Item {
         id: grip
 
         property alias cursorShape: area.cursorShape
+        property bool active: false
 
         signal started
         signal moved(real dx, real dy)
         signal finished
         signal reset
 
-        color: Colors.colOnBackground
-        anchors.margins: 6
+        visible: root.editMode
+        scale: active ? 1.15 : area.containsMouse ? 1.08 : 1
+        color: active ? Colors.colPrimary : area.containsMouse ? Colors.colPrimaryHover : Colors.colPrimaryContainer
+        border.width: 2
+        border.color: Colors.colPrimary
+
+        Behavior on scale {
+            SAnim {}
+        }
+
+        Behavior on color {
+            CAnim {}
+        }
 
         MouseArea {
             id: area
@@ -211,10 +238,12 @@ Item {
 
             anchors.fill: parent
             anchors.margins: -8
+            hoverEnabled: true
             preventStealing: true
 
             onPressed: m => {
                 origin = mapToGlobal(m.x, m.y);
+                grip.active = true;
                 grip.started();
             }
             onPositionChanged: m => {
@@ -223,277 +252,15 @@ Item {
                 const p = mapToGlobal(m.x, m.y);
                 grip.moved(p.x - origin.x, p.y - origin.y);
             }
-            onReleased: grip.finished()
-            onCanceled: grip.finished()
+            onReleased: {
+                grip.active = false;
+                grip.finished();
+            }
+            onCanceled: {
+                grip.active = false;
+                grip.finished();
+            }
             onDoubleClicked: grip.reset()
-        }
-    }
-
-    component Pill: Rectangle {
-        id: pill
-
-        property string text: ""
-        property bool filled: false
-
-        signal clicked
-
-        Layout.fillWidth: true
-        implicitWidth: label.implicitWidth + 28
-        implicitHeight: label.implicitHeight + 16
-        radius: height / 2
-        color: filled ? Colors.colPrimary : Qt.alpha(Colors.colOnSecondaryContainer, 0.12)
-
-        Behavior on color {
-            ColorAnimation {
-                duration: 150
-            }
-        }
-
-        StyledText {
-            id: label
-
-            anchors.centerIn: parent
-            text: pill.text
-            color: pill.filled ? Colors.colSecondaryContainer : Colors.colOnSecondaryContainer
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: pill.clicked()
-        }
-    }
-
-    component SectionLabel: RowLayout {
-        id: head
-
-        property string title: ""
-        property string value: ""
-
-        Layout.fillWidth: true
-        spacing: 8
-
-        StyledText {
-            text: head.title
-            font: Fonts.request("main", 14)
-            color: Colors.colOnSecondaryContainer
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignRight
-            elide: Text.ElideRight
-            text: head.value
-            font: Fonts.request("main", 12)
-            color: Qt.alpha(Colors.colOnSecondaryContainer, 0.7)
-        }
-    }
-
-    component ToggleTile: Rectangle {
-        id: tile
-
-        property string label: ""
-        property string hint: ""
-        property bool checked: false
-
-        signal toggled
-
-        Layout.fillWidth: true
-        implicitHeight: 64
-        radius: 20
-        color: Qt.alpha(Colors.colOnSecondaryContainer, 0.08)
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: tile.toggled()
-        }
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 12
-            spacing: 12
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-
-                StyledText {
-                    text: tile.label
-                    color: Colors.colOnSecondaryContainer
-                }
-
-                StyledText {
-                    visible: text.length > 0
-                    text: tile.hint
-                    font: Fonts.request("main", 12)
-                    color: Qt.alpha(Colors.colOnSecondaryContainer, 0.7)
-                }
-            }
-
-            Item {
-                implicitWidth: toggle.implicitWidth * toggle.scale
-                implicitHeight: toggle.implicitHeight * toggle.scale
-
-                StyledSwitch {
-                    id: toggle
-
-                    scale: 0.75
-                    transformOrigin: Item.TopLeft
-                    checked: tile.checked
-                    onToggled: tile.toggled()
-                }
-            }
-        }
-    }
-
-    component LayoutTile: Rectangle {
-        id: tile
-
-        property string label: ""
-        property bool selected: false
-        property bool horizontalGlyph: false
-        readonly property color ink: selected ? Colors.colSecondaryContainer : Colors.colOnSecondaryContainer
-
-        signal clicked
-
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        implicitHeight: 84
-        radius: selected ? 30 : 18
-        color: selected ? Colors.colPrimary : Qt.alpha(Colors.colOnSecondaryContainer, 0.08)
-
-        Behavior on color {
-            ColorAnimation {
-                duration: 150
-            }
-        }
-
-        Behavior on radius {
-            NumberAnimation {
-                duration: 250
-                easing.type: Easing.OutBack
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: tile.clicked()
-        }
-
-        ColumnLayout {
-            anchors.centerIn: parent
-            spacing: 8
-
-            Item {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: 48
-                implicitHeight: 34
-
-                Grid {
-                    anchors.centerIn: parent
-                    visible: !tile.horizontalGlyph
-                    columns: 2
-                    spacing: 3
-
-                    Repeater {
-                        model: 4
-
-                        Rectangle {
-                            width: 14
-                            height: 14
-                            radius: 4
-                            color: tile.ink
-                        }
-                    }
-                }
-
-                Row {
-                    anchors.centerIn: parent
-                    visible: tile.horizontalGlyph
-                    spacing: 3
-
-                    Repeater {
-                        model: 5
-
-                        Rectangle {
-                            required property int index
-
-                            width: index === 2 ? 3 : 7
-                            height: 14
-                            radius: 2
-                            opacity: index === 2 ? 0.5 : 1
-                            color: tile.ink
-                        }
-                    }
-                }
-            }
-
-            StyledText {
-                Layout.alignment: Qt.AlignHCenter
-                text: tile.label
-                font: Fonts.request("main", 13)
-                color: tile.ink
-            }
-        }
-    }
-
-    component FontTile: Rectangle {
-        id: tile
-
-        property string family: ""
-        property bool selected: false
-        readonly property color ink: selected ? Colors.colSecondaryContainer : Colors.colOnSecondaryContainer
-
-        signal clicked
-
-        implicitWidth: 76
-        implicitHeight: 88
-        radius: selected ? 28 : 18
-        color: selected ? Colors.colPrimary : Qt.alpha(Colors.colOnSecondaryContainer, 0.08)
-
-        Behavior on color {
-            ColorAnimation {
-                duration: 150
-            }
-        }
-
-        Behavior on radius {
-            NumberAnimation {
-                duration: 250
-                easing.type: Easing.OutBack
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: tile.clicked()
-        }
-
-        ColumnLayout {
-            anchors.centerIn: parent
-            width: parent.width - 12
-            spacing: 4
-
-            StyledText {
-                Layout.alignment: Qt.AlignHCenter
-                text: "12"
-                font.family: tile.family
-                font.pixelSize: 30
-                color: tile.ink
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                text: tile.family
-                font: Fonts.request("main", 10)
-                color: tile.ink
-            }
         }
     }
 
@@ -504,19 +271,27 @@ Item {
         y: root.dragging ? root.dragY : root.restY
         width: grid.implicitWidth * root.scaleX + root.pad * 2
         height: grid.implicitHeight * root.scaleY + root.pad * 2
-        color: "transparent"
-        border.color: Colors.colOnBackground
-        border.width: root.editMode ? 4 : 0
-        radius: Rounding.silly
+        color: root.editMode ? Qt.alpha(Colors.colPrimaryContainer, 0.18) : "transparent"
+        border.color: root.editMode ? Colors.colPrimary : "transparent"
+        border.width: 2
+        radius: Rounding.massive
+
+        Behavior on color {
+            CAnim {}
+        }
+
+        Behavior on border.color {
+            CAnim {}
+        }
 
         Behavior on x {
             enabled: !root.dragging
-            Anim {}
+            SAnim {}
         }
 
         Behavior on y {
             enabled: !root.dragging
-            Anim {}
+            SAnim {}
         }
 
         MouseArea {
@@ -548,11 +323,13 @@ Item {
             onCanceled: finishDrag()
             onClicked: m => {
                 if (m.button === Qt.RightButton)
-                    root.editMode = false;
+                    clockSettings.requested = !clockSettings.requested;
             }
             onDoubleClicked: m => {
-                if (m.button === Qt.LeftButton)
-                    root.editMode = true;
+                if (m.button === Qt.LeftButton) {
+                    clockSettings.requested = false;
+                    root.editMode = !root.editMode;
+                }
             }
 
             function finishDrag() {
@@ -597,13 +374,12 @@ Item {
         }
 
         Grip {
-            visible: root.editMode
-            width: 10
-            height: 36
-            radius: width / 2
+            width: 8
+            height: 32
+            radius: Rounding.full
             cursorShape: Qt.SizeHorCursor
             anchors.verticalCenter: parent.verticalCenter
-            anchors.right: parent.right
+            anchors.horizontalCenter: parent.right
 
             onStarted: {
                 root.beginResize();
@@ -618,13 +394,12 @@ Item {
         }
 
         Grip {
-            visible: root.editMode
-            width: 36
-            height: 10
-            radius: height / 2
+            width: 32
+            height: 8
+            radius: Rounding.full
             cursorShape: Qt.SizeVerCursor
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
+            anchors.verticalCenter: parent.bottom
 
             onStarted: {
                 root.beginResize();
@@ -639,13 +414,12 @@ Item {
         }
 
         Grip {
-            visible: root.editMode
-            width: 22
-            height: 22
-            radius: width / 2
+            width: 18
+            height: 18
+            radius: Rounding.full
             cursorShape: Qt.SizeFDiagCursor
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.right
+            anchors.verticalCenter: parent.bottom
 
             onStarted: {
                 root.beginResize();
@@ -659,146 +433,19 @@ Item {
         }
     }
 
-    StyledRect {
-        id: card
-
-        readonly property real margin: Padding.verylarge
-        readonly property bool fitsBelow: frame.y + frame.height + 10 + height <= root.height
-
-        visible: root.editMode && !root.busy
-        color: Colors.colSecondaryContainer
-        radius: Rounding.large
-        width: 300 + margin * 2
-        height: options.implicitHeight + margin * 2
-        x: root.clamp(frame.x + (frame.width - width) / 2, 0, Math.max(0, root.width - width))
-        y: Math.max(0, fitsBelow ? frame.y + frame.height + 10 : frame.y - height - 10)
-
-        ColumnLayout {
-            id: options
-
-            anchors.fill: parent
-            anchors.margins: card.margin
-            spacing: 16
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-
-                    StyledText {
-                        text: "Clock"
-                        font: Fonts.request("main", 20)
-                        color: Colors.colOnSecondaryContainer
-                    }
-
-                    StyledText {
-                        text: "Drag to move, pull the edges to resize"
-                        font: Fonts.request("main", 12)
-                        color: Qt.alpha(Colors.colOnSecondaryContainer, 0.7)
-                    }
-                }
-
-                Pill {
-                    Layout.fillWidth: false
-                    text: "Done"
-                    filled: true
-                    onClicked: root.editMode = false
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                SectionLabel {
-                    title: "Layout"
-                    value: root.horizontal ? "Horizontal" : "Vertical"
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    LayoutTile {
-                        label: "Vertical"
-                        selected: !root.horizontal
-                        horizontalGlyph: false
-                        onClicked: {
-                            root.clock.horizontal = false;
-                            root.touch();
-                        }
-                    }
-
-                    LayoutTile {
-                        label: "Horizontal"
-                        selected: root.horizontal
-                        horizontalGlyph: true
-                        onClicked: {
-                            root.clock.horizontal = true;
-                            root.touch();
-                        }
-                    }
-                }
-            }
-
-            ToggleTile {
-                label: "Docked"
-                hint: "Pinned to the bottom left"
-                checked: root.docked
-                onToggled: {
-                    root.setDocked(!root.docked);
-                    root.touch();
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                SectionLabel {
-                    title: "Font"
-                    value: root.fontFamily
-                }
-
-                ListView {
-                    id: fontList
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 88
-                    orientation: ListView.Horizontal
-                    spacing: 8
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: Fonts.candidates.display
-                    onContentXChanged: root.touch()
-
-                    WheelHandler {
-                        onWheel: e => fontList.contentX = root.clamp(fontList.contentX - e.angleDelta.y, 0, Math.max(0, fontList.contentWidth - fontList.width))
-                    }
-
-                    delegate: FontTile {
-                        required property string modelData
-
-                        family: modelData
-                        selected: modelData === root.fontFamily
-                        onClicked: {
-                            Mem.options.desktop.clock.font = modelData;
-                            root.touch();
-                        }
-                    }
-                }
-            }
-
-            Pill {
-                text: "Reset size and position"
-                onClicked: {
-                    root.resetAll();
-                    root.touch();
-                }
+    LayerClockSettings {
+        id: clockSettings
+        targetScreen: root.targetScreen
+        editMode: root.editMode
+        suppressed: root.busy
+        onDockToggled: docked => root.setDocked(docked)
+        onEditModeToggled: enabled => {
+            root.editMode = enabled;
+            if (enabled) {
+                clockSettings.requested = false;
+                root.touch();
             }
         }
+        onResetRequested: root.resetAll()
     }
 }

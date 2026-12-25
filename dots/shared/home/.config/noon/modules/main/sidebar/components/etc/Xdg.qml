@@ -11,7 +11,7 @@ SidebarItemContainer {
     id: root
 
     readonly property var categories: {
-        const query = root.searchQuery.trim().toLowerCase();
+        const query = root.debouncedQuery.trim().toLowerCase();
         const all = XdgService.snapshot.categories ?? [];
         const out = [];
         for (let i = 0; i < all.length; i++) {
@@ -255,9 +255,9 @@ SidebarItemContainer {
 
     PagePlaceholder {
         shown: root.categories.length === 0 && !XdgService.busy
-        title: root.searchQuery ? "No matches" : "Reading system apps…"
-        description: root.searchQuery ? "Try a different category or application name." : "XDG application data will appear here."
-        icon: root.searchQuery ? "search_off" : "apps"
+        title: root.debouncedQuery ? "No matches" : "Reading system apps…"
+        description: root.debouncedQuery ? "Try a different category or application name." : "XDG application data will appear here."
+        icon: root.debouncedQuery ? "search_off" : "apps"
         shape: MaterialShape.Shape.Ghostish
     }
 

@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-25",
+  "notes": "Sidecar provider database for tts_providers.py. Edit priorities, models, voices, limits, or add new OpenAI-compatible providers without changing Python code.",
+  "providers": [
+    {
+      "id": "edge_tts",
+      "name": "Microsoft Edge TTS (Free Neural)",
+      "enabled": true,
+      "adapter": "edge_tts",
+      "models": ["edge-tts"],
+      "default_voice": "en-US-AriaNeural",
+      "voices": [
+        "en-US-AriaNeural",
+        "en-US-EmmaNeural",
+        "en-US-AvaNeural",
+        "en-US-AndrewNeural",
+        "en-US-BrianNeural",
+        "en-GB-SoniaNeural"
+      ],
+      "default_format": "mp3",
+      "free_tier_type": "unlimited_free_cloud",
+      "credit_card_required": false,
+      "auth": {
+        "type": "none"
+      },
+      "protocols": {
+        "local_cli": {
+          "supported": true,
+          "binary": "edge-tts"
+        }
+      },
+      "limits": {
+        "unlimited": true,
+        "default_cooldown_seconds": 15
+      },
+      "recommended_priority": 1,
+      "notes": "Free natural neural voices via isolated uv tool edge-tts CLI; no API key or quota limits."
+    },
+    {
+      "id": "groq",
+      "name": "Groq (Orpheus)",
+      "enabled": true,
+      "adapter": "openai_compatible",
+      "models": ["canopylabs/orpheus-v1-english", "canopylabs/orpheus-arabic-saudi"],
+      "default_voice": "autumn",
+      "voices": ["autumn", "diana", "hannah", "austin", "daniel", "troy"],
+      "default_format": "wav",
+      "free_tier_type": "recurring_daily_and_hourly",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "GROQ_API_KEY",
+        "header": "Authorization: Bearer <GROQ_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "https://api.groq.com/openai/v1/audio/speech",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "requests_per_minute": 10,
+        "requests_per_day": 100,
+        "tokens_per_minute": 1200,
+        "tokens_per_day": 3600,
+        "max_input_chars": 200,
+        "reset_window": "minute_and_daily",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 300
+      },
+      "recommended_priority": 2,
+      "notes": "Fast free recurring TTS on Groq; supports expressive tags like [cheerful] or [whisper] on English model. Max 200 chars/request (auto-chunked)."
+    },
+    {
+      "id": "google_gemini",
+      "name": "Google Gemini API (TTS)",
+      "enabled": true,
+      "adapter": "google_gemini",
+      "models": ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"],
+      "default_voice": "Kore",
+      "voices": ["Kore", "Puck", "Fenrir", "Aoede", "Achernar", "Achird", "Algenib", "Algieba", "Alnilam", "Autonoe"],
+      "default_format": "wav",
+      "free_tier_type": "recurring_daily",
+      "credit_card_required": false,
+      "auth": {
+        "type": "api_key_header",
+        "env_var": "GEMINI_API_KEY",
+        "header": "x-goog-api-key: <GEMINI_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": true,
+          "notes": "Supported via Gemini Live API (BidiGenerateContent) for real-time audio."
+        }
+      },
+      "limits": {
+        "reset_window": "daily_midnight_pt",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 300
+      },
+      "recommended_priority": 3,
+      "notes": "High-quality multilingual TTS returning inline PCM wrapped into WAV automatically. Free tier data may be used by Google."
+    },
+    {
+      "id": "cloudflare_workers_ai",
+      "name": "Cloudflare Workers AI (Deepgram Aura)",
+      "enabled": true,
+      "adapter": "cloudflare_workers_ai",
+      "models": ["@cf/deepgram/aura-2-en", "@cf/deepgram/aura-1"],
+      "default_voice": "asteria",
+      "voices": ["asteria", "hermes", "thalia", "orion"],
+      "default_format": "mp3",
+      "free_tier_type": "recurring_daily",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "CLOUDFLARE_API_TOKEN",
+        "account_id_env_var": "CLOUDFLARE_ACCOUNT_ID",
+        "header": "Authorization: Bearer <CLOUDFLARE_API_TOKEN>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/{MODEL}",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "neurons_per_day": 10000,
+        "reset_window": "daily_00_00_utc",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 4,
+      "notes": "Shares daily 10k neuron allowance with Workers AI STT/LLM models. Returns raw binary audio."
+    },
+    {
+      "id": "deepgram",
+      "name": "Deepgram (Aura Speak)",
+      "enabled": true,
+      "adapter": "deepgram",
+      "models": ["aura-2-thalia-en", "aura-asteria-en"],
+      "default_voice": "aura-2-thalia-en",
+      "voices": ["aura-2-thalia-en", "aura-asteria-en"],
+      "default_format": "mp3",
+      "free_tier_type": "one_time_signup_credit",
+      "credit_card_required": false,
+      "auth": {
+        "type": "token_header",
+        "env_var": "DEEPGRAM_API_KEY",
+        "header": "Authorization: Token <DEEPGRAM_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.deepgram.com/v1/speak",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": true,
+          "endpoint": "wss://api.deepgram.com/v1/speak"
+        }
+      },
+      "limits": {
+        "signup_credit_usd": 200,
+        "max_input_chars": 2000,
+        "reset_window": "none_one_time",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 600
+      },
+      "recommended_priority": 5,
+      "notes": "Shares Deepgram $200 sign-up credit; ultra-low-latency REST and WebSocket TTS."
+    },
+    {
+      "id": "cartesia",
+      "name": "Cartesia (Sonic)",
+      "enabled": true,
+      "adapter": "cartesia",
+      "models": ["sonic-3.6", "sonic-3"],
+      "default_voice": "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4",
+      "voices": [
+        "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4",
+        "47c38ca4-5f35-497b-b1a3-415245fb35e1",
+        "9626c31c-bec5-4cca-baa8-f8ba9e84c8bc",
+        "62ae83ad-4f6a-430b-af41-a9bede9286ca"
+      ],
+      "default_format": "wav",
+      "api_version": "2026-08-14",
+      "free_tier_type": "recurring_monthly",
+      "credit_card_required": false,
+      "auth": {
+        "type": "api_key_header",
+        "env_var": "CARTESIA_API_KEY",
+        "header": "X-API-Key: <CARTESIA_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.cartesia.ai/tts/bytes",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": true,
+          "endpoint": "wss://api.cartesia.ai/tts/websocket"
+        }
+      },
+      "limits": {
+        "credits_per_month": 20000,
+        "reset_window": "monthly",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 6,
+      "notes": "Low-latency streaming TTS (~100ms). Default voice UUID is Skylar (en-US)."
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "enabled": true,
+      "adapter": "elevenlabs",
+      "models": ["eleven_flash_v2_5", "eleven_multilingual_v2"],
+      "default_voice": "21m00Tcm4TlvDq8ikWAM",
+      "voices": ["21m00Tcm4TlvDq8ikWAM"],
+      "default_format": "mp3",
+      "free_tier_type": "recurring_monthly",
+      "credit_card_required": false,
+      "auth": {
+        "type": "api_key_header",
+        "env_var": "ELEVENLABS_API_KEY",
+        "header": "xi-api-key: <ELEVENLABS_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": false,
+          "endpoint": "https://api.elevenlabs.io/v1/text-to-speech/{VOICE}",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": true
+        }
+      },
+      "limits": {
+        "credits_per_month": 10000,
+        "reset_window": "monthly",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 3600
+      },
+      "recommended_priority": 7,
+      "notes": "10k free credits/month; high expressiveness. Default voice ID is Rachel."
+    },
+    {
+      "id": "siliconflow",
+      "name": "SiliconFlow (CosyVoice2 / Fish Speech)",
+      "enabled": true,
+      "adapter": "openai_compatible",
+      "models": ["FunAudioLLM/CosyVoice2-0.5B", "fishaudio/fish-speech-1.5"],
+      "default_voice": "FunAudioLLM/CosyVoice2-0.5B:alex",
+      "voices": ["FunAudioLLM/CosyVoice2-0.5B:alex", "fishaudio/fish-speech-1.5:anna"],
+      "default_format": "mp3",
+      "free_tier_type": "one_time_signup_credit",
+      "credit_card_required": false,
+      "auth": {
+        "type": "bearer_api_key",
+        "env_var": "SILICONFLOW_API_KEY",
+        "header": "Authorization: Bearer <SILICONFLOW_API_KEY>"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "https://api.siliconflow.com/v1/audio/speech",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "reset_window": "per_minute_and_daily",
+        "rate_limit_status_code": 429,
+        "default_cooldown_seconds": 120
+      },
+      "recommended_priority": 8,
+      "notes": "OpenAI-compatible /v1/audio/speech hosting open-weight TTS models."
+    },
+    {
+      "id": "local_openai_tts",
+      "name": "Local OpenAI-Compatible TTS (Kokoro / Edge-TTS)",
+      "enabled": false,
+      "adapter": "openai_compatible",
+      "models": ["kokoro", "tts-1"],
+      "default_voice": "alloy",
+      "voices": ["alloy", "echo", "fable", "onyx", "nova", "shimmer"],
+      "default_format": "wav",
+      "free_tier_type": "unlimited_local",
+      "credit_card_required": false,
+      "auth": {
+        "type": "none"
+      },
+      "protocols": {
+        "https_rest": {
+          "supported": true,
+          "openai_compatible": true,
+          "endpoint": "http://127.0.0.1:8880/v1/audio/speech",
+          "content_type": "application/json"
+        },
+        "websocket": {
+          "supported": false
+        }
+      },
+      "limits": {
+        "unlimited": true,
+        "default_cooldown_seconds": 15
+      },
+      "recommended_priority": 90,
+      "notes": "Enable this if running a local OpenAI-compatible TTS server (e.g., Kokoro-FastAPI or openai-edge-tts on port 8880)."
+    },
+    {
+      "id": "local_espeak_ng",
+      "name": "Local espeak-ng (Fallback)",
+      "enabled": true,
+      "adapter": "local_espeak_ng",
+      "models": ["espeak-ng"],
+      "default_voice": "en-us",
+      "voices": ["en-us", "en-gb", "en"],
+      "default_format": "wav",
+      "free_tier_type": "unlimited_local",
+      "credit_card_required": false,
+      "auth": {
+        "type": "none"
+      },
+      "protocols": {
+        "local_cli": {
+          "supported": true,
+          "binary": "espeak-ng"
+        }
+      },
+      "limits": {
+        "unlimited": true,
+        "default_cooldown_seconds": 5
+      },
+      "recommended_priority": 99,
+      "notes": "Always-available offline fallback using system espeak-ng; zero daemon overhead."
+    }
+  ]
+}

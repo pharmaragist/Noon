@@ -64,7 +64,7 @@ Item {
     Component.onCompleted: retarget()
 
     FrameAnimation {
-        running: root.visible && (!root.settled || root.mood !== "neutral" || root.emotion.some(x => x !== 0) || root.offset.some(x => Math.abs(x) > 0.01))
+        running: !!root.visible && (!root.settled || root.mood !== "neutral" || (root.emotion?.some(x => x !== 0) ?? false) || (root.offset?.some(x => Math.abs(x) > 0.01) ?? false))
         onTriggered: root.tick(Math.min(frameTime, 0.033))
     }
 

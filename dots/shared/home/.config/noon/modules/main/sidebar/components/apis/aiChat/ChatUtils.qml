@@ -29,7 +29,10 @@ QtObject {
             "effort": handleEffortSuggestions,
             "agent": handleAgentSuggestions,
             "skill": handleSkillsSuggestions,
-            "session": handleSessionsSuggestions
+            "session": handleSessionsSuggestions,
+            "voice": handleVoiceSuggestions,
+            "tts_provider": handleTtsProviderSuggestions,
+            "speed": handleSpeedSuggestions
         })
 
     function inputQuery() {
@@ -258,6 +261,35 @@ QtObject {
                     description: qsTr("Session from %1").arg(friendlySessionTime(s.updated))
                 }));
         suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "session", inputIsFirstWord(), e => e.matchText);
+    }
+
+    function handleVoiceSuggestions() {
+        const pid = VoiceService.liveProvider || VoiceService.ttsProvider || "edge_tts";
+        const entry = VoiceService.ttsProviders.find(p => p && p.id === pid);
+        const voices = Array.isArray(entry?.voices) ? entry.voices : [];
+        const entries = voices.map(v => ({
+                    value: v,
+                    description: v === VoiceService.liveVoice ? qsTr("Active voice (%1)").arg(pid) : qsTr("Set voice to %1").arg(v)
+                }));
+        suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "voice", inputIsFirstWord());
+    }
+
+    function handleTtsProviderSuggestions() {
+        const current = VoiceService.liveProvider || "auto";
+        const entries = VoiceService.availableTtsProviders.map(p => ({
+                    value: p,
+                    description: p === current ? qsTr("Active TTS provider") : qsTr("Switch TTS provider to %1").arg(p)
+                }));
+        suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "tts_provider", inputIsFirstWord());
+    }
+
+    function handleSpeedSuggestions() {
+        const presets = ["0.8", "0.9", "1.0", "1.1", "1.25", "1.5"];
+        const entries = presets.map(s => ({
+                    value: s,
+                    description: qsTr("Set speech speed to %1x").arg(s)
+                }));
+        suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "speed", inputIsFirstWord());
     }
 
     function fuzzyEntries(entries, query, nameFn) {

@@ -32,7 +32,9 @@ DEFAULT_CATALOG_PATH = Path(
 RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
 STATE_FILE = RUNTIME_DIR / "noon-stt-providers-state.json"
 DEFAULT_TIMEOUT_SECONDS = 30.0
-DEFAULT_USER_AGENT = os.environ.get("NOON_STT_USER_AGENT", "noon-stt/1.0").strip() or "noon-stt/1.0"
+DEFAULT_USER_AGENT = (
+    os.environ.get("NOON_STT_USER_AGENT", "noon-stt/1.0").strip() or "noon-stt/1.0"
+)
 
 
 class ProviderError(Exception):
@@ -86,23 +88,24 @@ class TranscriptionResult:
         }
 
 
-# ---------------------------------------------------------------------------
-# Sidecar Catalog & Runtime State Helpers
-# ---------------------------------------------------------------------------
-
 def load_catalog(catalog_path: Path = DEFAULT_CATALOG_PATH) -> list[dict[str, Any]]:
     """Safely load and sort provider entries from the sidecar JSON catalog."""
     try:
         raw = json.loads(catalog_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"[stt_providers] Warning: failed to read catalog {catalog_path}: {exc}", file=sys.stderr)
+        print(
+            f"[stt_providers] Warning: failed to read catalog {catalog_path}: {exc}",
+            file=sys.stderr,
+        )
         return []
 
     providers = raw.get("providers") if isinstance(raw, dict) else None
     if not isinstance(providers, list):
         return []
 
-    valid = [p for p in providers if isinstance(p, dict) and isinstance(p.get("id"), str)]
+    valid = [
+        p for p in providers if isinstance(p, dict) and isinstance(p.get("id"), str)
+    ]
     valid.sort(key=lambda p: p.get("recommended_priority", 1000))
     return valid
 
@@ -122,7 +125,10 @@ def save_state(state: dict[str, Any], state_path: Path = STATE_FILE) -> None:
         tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
         tmp.replace(state_path)
     except OSError as exc:
-        print(f"[stt_providers] Warning: failed to write state {state_path}: {exc}", file=sys.stderr)
+        print(
+            f"[stt_providers] Warning: failed to write state {state_path}: {exc}",
+            file=sys.stderr,
+        )
 
 
 def get_cooldown_remaining(provider_id: str, state: dict[str, Any]) -> float:
@@ -152,10 +158,6 @@ def mark_cooldown(
     }
     save_state(state, state_path)
 
-
-# ---------------------------------------------------------------------------
-# HTTP / Multipart Utilities (stdlib only)
-# ---------------------------------------------------------------------------
 
 def build_multipart_form(
     fields: dict[str, str],
@@ -204,7 +206,10 @@ def http_post(
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     rate_limit_code: int = 429,
 ) -> bytes:
-    user_agent = os.environ.get("NOON_STT_USER_AGENT", DEFAULT_USER_AGENT).strip() or DEFAULT_USER_AGENT
+    user_agent = (
+        os.environ.get("NOON_STT_USER_AGENT", DEFAULT_USER_AGENT).strip()
+        or DEFAULT_USER_AGENT
+    )
     req_headers = {"User-Agent": user_agent, **headers}
     req = urllib.request.Request(url, data=body, headers=req_headers, method="POST")
     try:
@@ -227,10 +232,6 @@ def http_post(
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise ProviderError(f"Network error: {exc}") from exc
 
-
-# ---------------------------------------------------------------------------
-# Provider Adapters
-# ---------------------------------------------------------------------------
 
 def _first_model(
     provider: dict[str, Any], default: str = "", override: str | None = None
@@ -403,7 +404,7 @@ def adapter_deepgram(
         timeout=timeout,
     )
     data = json.loads(raw.decode("utf-8"))
-    channels = ((data.get("results") or {}).get("channels") or [])
+    channels = (data.get("results") or {}).get("channels") or []
     if not channels:
         return "", model
     alts = channels[0].get("alternatives") or []
@@ -497,10 +498,6 @@ ADAPTERS: dict[str, AdapterFn] = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Facade / Failover Router
-# ---------------------------------------------------------------------------
-
 def _is_configured(provider: dict[str, Any]) -> tuple[bool, str | None]:
     auth = provider.get("auth") or {}
     auth_type = auth.get("type", "none")
@@ -516,7 +513,10 @@ def _is_configured(provider: dict[str, Any]) -> tuple[bool, str | None]:
 
 
 def _is_local_provider(provider: dict[str, Any]) -> bool:
-    return provider.get("adapter") == "local_whisper_server" or provider.get("free_tier_type") == "unlimited_local"
+    return (
+        provider.get("adapter") == "local_whisper_server"
+        or provider.get("free_tier_type") == "unlimited_local"
+    )
 
 
 def transcribe_with_failover(
@@ -564,7 +564,9 @@ def transcribe_with_failover(
         adapter = ADAPTERS.get(adapter_name)
         if adapter is None:
             attempts.append(
-                AttemptReport(pid, "skipped", reason=f"unsupported adapter '{adapter_name}'")
+                AttemptReport(
+                    pid, "skipped", reason=f"unsupported adapter '{adapter_name}'"
+                )
             )
             continue
 
@@ -576,7 +578,9 @@ def transcribe_with_failover(
         cooldown = get_cooldown_remaining(pid, state)
         if cooldown > 0:
             attempts.append(
-                AttemptReport(pid, "skipped", reason=f"cooling down ({int(cooldown)}s left)")
+                AttemptReport(
+                    pid, "skipped", reason=f"cooling down ({int(cooldown)}s left)"
+                )
             )
             continue
 
@@ -597,10 +601,16 @@ def transcribe_with_failover(
         try:
             if is_local and before_local is not None:
                 before_local()
-            text, model = adapter(effective_provider, wav_path, lang, timeout, model_override)
+            text, model = adapter(
+                effective_provider, wav_path, lang, timeout, model_override
+            )
             elapsed_ms = int((time.monotonic() - t0) * 1000)
-            attempts.append(AttemptReport(pid, "ok", model=model, latency_ms=elapsed_ms))
-            return TranscriptionResult(text=text, provider_id=pid, model=model, attempts=attempts)
+            attempts.append(
+                AttemptReport(pid, "ok", model=model, latency_ms=elapsed_ms)
+            )
+            return TranscriptionResult(
+                text=text, provider_id=pid, model=model, attempts=attempts
+            )
         except ProviderError as exc:
             elapsed_ms = int((time.monotonic() - t0) * 1000)
             limits = provider.get("limits") or {}
@@ -635,10 +645,6 @@ def transcribe_with_failover(
     return TranscriptionResult(text="", provider_id=None, model=None, attempts=attempts)
 
 
-# ---------------------------------------------------------------------------
-# CLI Entrypoint
-# ---------------------------------------------------------------------------
-
 def cmd_status(catalog_path: Path, state_path: Path, as_json: bool) -> int:
     providers = load_catalog(catalog_path)
     state = load_state(state_path)
@@ -665,12 +671,24 @@ def cmd_status(catalog_path: Path, state_path: Path, as_json: bool) -> int:
         print(json.dumps(rows, indent=2))
     else:
         for r in rows:
-            ready = r["enabled"] and r["adapter_supported"] and r["configured"] and r["cooldown_seconds"] == 0
+            ready = (
+                r["enabled"]
+                and r["adapter_supported"]
+                and r["configured"]
+                and r["cooldown_seconds"] == 0
+            )
             flag = "READY" if ready else "SKIP "
             detail = (
                 f"cooldown={r['cooldown_seconds']}s"
                 if r["cooldown_seconds"] > 0
-                else (r["missing"] or ("disabled" if not r["enabled"] else ("no-adapter" if not r["adapter_supported"] else "ok")))
+                else (
+                    r["missing"]
+                    or (
+                        "disabled"
+                        if not r["enabled"]
+                        else ("no-adapter" if not r["adapter_supported"] else "ok")
+                    )
+                )
             )
             print(f"[{flag}] #{r['priority']:>2} {r['id']:<22} ({detail})")
     return 0
@@ -687,12 +705,16 @@ def main() -> int:
 
     sub.add_parser("reset", help="Clear all provider cooldowns")
 
-    p_trans = sub.add_parser("transcribe", help="Transcribe a WAV file using failover chain")
+    p_trans = sub.add_parser(
+        "transcribe", help="Transcribe a WAV file using failover chain"
+    )
     p_trans.add_argument("wav", type=Path)
     p_trans.add_argument("--lang", default="en")
     p_trans.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     p_trans.add_argument("--json", action="store_true", help="Output full JSON report")
-    p_trans.add_argument("--providers", nargs="*", default=None, help="Restrict to specific provider IDs")
+    p_trans.add_argument(
+        "--providers", nargs="*", default=None, help="Restrict to specific provider IDs"
+    )
 
     args = parser.parse_args()
 
@@ -719,12 +741,20 @@ def main() -> int:
         else:
             for a in result.attempts:
                 if a.status != "ok":
-                    print(f"[stt_providers] {a.provider_id}: {a.status} ({a.reason})", file=sys.stderr)
+                    print(
+                        f"[stt_providers] {a.provider_id}: {a.status} ({a.reason})",
+                        file=sys.stderr,
+                    )
             if result.provider_id:
-                print(f"[stt_providers] used {result.provider_id} ({result.model})", file=sys.stderr)
+                print(
+                    f"[stt_providers] used {result.provider_id} ({result.model})",
+                    file=sys.stderr,
+                )
                 print(result.text)
             else:
-                print("[stt_providers] all providers failed or skipped", file=sys.stderr)
+                print(
+                    "[stt_providers] all providers failed or skipped", file=sys.stderr
+                )
                 return 1
         return 0
     return 1

@@ -14,7 +14,7 @@ Scope {
 
             required property var modelData
             targetScreen: modelData
-            active: model.length > 0 || editMode
+            active: (!Notifications.silent && model.length > 0) || editMode
             persistKey: "notifs"
             side: "left"
             length: listview.contentHeight + Padding.small * 2

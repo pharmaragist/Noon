@@ -9,7 +9,31 @@ import qs.services
 import qs.data
 
 Scope {
+    id: ipcRoot
+
+    Connections {
+        target: WakeWordService
+        function onDetected(keyword) {
+            noonHandler.open_live_ai();
+        }
+        function onExitDetected(keyword) {
+            VoiceService.exitByVoice();
+        }
+    }
+
+    Connections {
+        target: VoiceService
+        function onExitedByVoice() {
+            const sidebar = Globals.main.sidebar;
+            if (!sidebar)
+                return;
+            sidebar.pinned = false;
+            sidebar.hide();
+        }
+    }
+
     NpcHandler {
+        id: noonHandler
         target: "noon"
 
         function play_sound(sound: string) {
@@ -23,6 +47,15 @@ Scope {
         //* toggle_expose — show/hide the expose window overview.
         function toggle_expose() {
             Globals.main.exposeView = !Globals.main.exposeView;
+        }
+
+        function beam_translate(q: string) {
+            if (!q)
+                return;
+            const prefix = BeamData.registry?.translate?.prefix;
+            BeamData.query = prefix + " " + q;
+            Globals.main.beam.show = true;
+            Globals.main.beam.reason = "default";
         }
 
         //* reveal_beam <mode> — open beam in mode, or dismiss if same.
@@ -51,20 +84,71 @@ Scope {
             });
         }
 
-        //* Toggle clipboard history mode in the clipboard panel.
-        function toggle_history() {
-            Globals.main.clipboard.mode === "history" ? Globals.main.clipboard.mode = "" : Globals.main.clipboard.mode = "history";
+        function open_history_tab(index: int) {
+            const sidebar = Globals.main.sidebar;
+            if (!sidebar)
+                return;
+            const content = sidebar.panelContent;
+            const historyItem = content.focusItem?.contentItem;
+            const currentTab = (historyItem && "selectedTabIndex" in historyItem) ? historyItem.selectedTabIndex : (Mem.states.sidebar.tabIndexCache?.History ?? 0);
+            if (sidebar.selectedCategory === "History" && sidebar.show && currentTab === index) {
+                sidebar.hide();
+                return;
+            }
+            const tabs = Mem.states.sidebar.tabIndexCache ?? {};
+            Mem.states.sidebar.tabIndexCache = Object.assign({}, tabs, {
+                History: index
+            });
+            if (sidebar.selectedCategory === "History" && sidebar.show) {
+                if (historyItem && "selectedTabIndex" in historyItem)
+                    historyItem.selectedTabIndex = index;
+            } else {
+                sidebar.hoverMode = false;
+                content.selectedCategory = "History";
+            }
         }
 
-        //* Toggle emoji picker mode in the clipboard panel.
+        //* Toggle emoji picker tab in the History sidebar panel.
         function toggle_emoji() {
-            Globals.main.clipboard.mode === "emoji" ? Globals.main.clipboard.mode = "" : Globals.main.clipboard.mode = "emoji";
+            open_history_tab(1);
         }
 
-        //* Send query to beam translator and open beam.
-        function translate(query: string): string {
-            BeamData.query = "< " + query;
-            toggle_beam();
+        //* Open sidebar on AI tab (pinned) and start live voice session.
+        function open_live_ai() {
+            const sidebar = Globals.main.sidebar;
+            if (sidebar) {
+                sidebar.hoverMode = false;
+                sidebar.pinned = true;
+                if (sidebar.panelContent.selectedCategory !== "AI")
+                    sidebar.panelContent.changeContent("AI");
+            }
+            if (!VoiceService.liveActive) {
+                VoiceService.startLive({
+                    freshSession: false
+                });
+            }
+        }
+
+        //* Toggle pinned AI sidebar in live voice mode.
+        function toggle_live_ai() {
+            if (VoiceService.liveActive) {
+                VoiceService.stopLive();
+                return;
+            }
+            open_live_ai();
+        }
+
+        //* Toggle hands-free wake-word listener ("Hey Noon" / "OK Noon").
+        function toggle_wake() {
+            WakeWordService.toggle();
+        }
+
+        function enable_wake() {
+            WakeWordService.setEnabled(true);
+        }
+
+        function disable_wake() {
+            WakeWordService.setEnabled(false);
         }
 
         //* Flip bar layout between Sleek and Dynamic variants.

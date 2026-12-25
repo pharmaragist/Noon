@@ -149,9 +149,8 @@ Singleton {
             notification.tracked = true;
             root.pruneExpired();
             const newNotif = plainNotif(notification, notification.id + root._idOffset);
-
-            if (!root.silent)
-                NoonUtils.playSound("message-new-instant");
+            // Condition in NoonUtils
+            NoonUtils.playSound("message-new-instant");
 
             newNotif.popup = !root.popupInhibited;
             states.list = [...root.list, newNotif];

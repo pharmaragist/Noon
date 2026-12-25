@@ -20,6 +20,7 @@ Item {
     property real sensitivity: 1.6
     property int bars: 20
     property int cavaFramerate: 30
+    property string source: "alsa_input.pci-0000_00_1f.3.analog-stereo"
 
     readonly property real level: waves.level
     readonly property real lows: waves.lows
@@ -33,7 +34,7 @@ Item {
         barCount: root.bars
         framerate: root.cavaFramerate
         active: root.active
-        source: "alsa_input.pci-0000_00_1f.3.analog-stereo"
+        source: root.source
     }
 
     WaveVisualizer {

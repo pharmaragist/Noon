@@ -7,7 +7,7 @@ import qs.common.widgets
 
 Item {
     id: root
-
+    property color color: Colors.colLayer0
     property string side: "top"
     property real pos: 0
     property real length: 100
@@ -177,7 +177,7 @@ Item {
                 }
 
                 ShapePath {
-                    fillColor: Colors.colLayer0
+                    fillColor: root.color
                     strokeColor: "transparent"
 
                     startX: root.mergeL ? root.edgeL : 0
@@ -262,7 +262,7 @@ Item {
             visible: root.e > 0 && (root.free || root.ft > 0 || root.sharp)
             opacity: root.free || root.sharp ? 1 : root.ft
             radius: root.sharp ? 0 : root.maxR
-            color: Colors.colLayer0
+            color: root.color
             layer.enabled: visible
             layer.effect: MultiEffect {
                 shadowEnabled: true

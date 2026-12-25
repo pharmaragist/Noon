@@ -11,15 +11,15 @@ import qs.services
 Singleton {
     id: root
 
-    property int sidebarWidth
     property var detachedContent: []
-    property var enabledCategories: ({})
+    property var enabledCategories: []
     property var registry: ({})
 
     readonly property QtObject sizes: Sizes.sidebar
     readonly property var contentOptions: Mem.options.sidebar.content
 
-    readonly property var shellReg: {
+    readonly property var shellReg: ({
+        // Main categories
         "Apps": {
             icon: "rocket",
             activeIcon: "rocket_launch",
@@ -27,7 +27,6 @@ Singleton {
             componentPath: "apps/Apps",
             expandable: true,
             searchable: true,
-            expandSize: sizes.half,
             shape: "Ghostish",
             enabled: contentOptions.apps
         },
@@ -52,7 +51,6 @@ Singleton {
             shell: "main",
             padding: 0,
             componentPath: "notifs/Notifs",
-            expandSize: sizes.quarter,
             enabled: contentOptions.notifs
         },
         "Walls": {
@@ -87,7 +85,6 @@ Singleton {
             shell: "main",
             componentPath: "beats/Beats",
             navRailMode: "sharp",
-            expandable: false,
             detachable: true,
             immersiveId: "beats/Beats",
             shape: "Bun",
@@ -100,18 +97,11 @@ Singleton {
             activeIcon: "inventory",
             shell: "main",
             componentPath: "etc/History",
+            expandable: true,
             searchable: true,
             lazy: false,
             shape: "Ghostish",
-            enabled: contentOptions.history
-        },
-        "Emojis": {
-            icon: "sentiment_calm",
-            componentPath: "etc/Emojis",
-            expandable: true,
-            searchable: true,
-            shape: "Ghostish",
-            enabled: contentOptions.emojies
+            stealth: !contentOptions.history
         },
         "Shelf": {
             icon: "shelves",
@@ -145,7 +135,6 @@ Singleton {
         "View": {
             icon: "workspaces",
             componentPath: "view/Overview",
-            baseSize: sizes.overviewExpanded,
             stealth: !contentOptions.overview
         },
         "Session": {
@@ -161,6 +150,8 @@ Singleton {
             componentPath: "plugins/Plugins",
             shape: "PixelTriangle"
         },
+
+        // Stealth / utility categories
         "DMenu": {
             icon: "dashboard",
             componentPath: "etc/DMenu",
@@ -187,9 +178,8 @@ Singleton {
         },
         "Widgets": {
             icon: "ripples",
-            stealth: true,
-            baseSize: sizes.largerQuarter,
-            componentPath: "widgets/Widgets"
+            componentPath: "widgets/Widgets",
+            stealth: true
         },
         "Cast": {
             componentPath: "cast/Cast",
@@ -207,110 +197,104 @@ Singleton {
             componentPath: "etc/Packages",
             stealth: true
         }
-    }
+    })
 
     function _get(id) {
         return registry[id];
     }
+
     function rebuildAll() {
-        registry = rebuildRegistry();
-        enabledCategories = getEnabledCategories();
-    }
-    onShellRegChanged: rebuildAll()
-    Component.onCompleted: rebuildAll()
-
-    function getEnabledCategories() {
-        return Object.keys(registry).filter(key => {
+        registry = Object.assign({}, shellReg, PluginsManager.sidebarPlugins);
+        enabledCategories = Object.keys(registry).filter(key => {
             const item = registry[key];
-            const isEnabled = item.enabled ?? true;
-            const isNotStealth = !item.stealth;
-            const matchesShell = item.shell === undefined || item.shell === Mem.options.desktop.shell.mode;
-
-            return isEnabled && isNotStealth && matchesShell;
+            return (item.enabled ?? true) && !item.stealth && (!item.shell || item.shell === Mem.options.desktop.shell.mode);
         });
     }
 
-    function rebuildRegistry() {
-        return Object.assign({}, shellReg, PluginsManager.sidebarPlugins);
-    }
+    onShellRegChanged: rebuildAll()
+    Component.onCompleted: rebuildAll()
 
     function getPadding(id) {
         return _get(id)?.padding ?? Padding.huge;
     }
+
     function getColors(id) {
         return _get(id)?.colors ?? Colors;
     }
-    function getCategory(id) {
-        return _get(id);
-    }
+
     function getShape(id) {
         return MaterialShape.Shape[_get(id)?.shape || ""];
     }
+
     function getIcon(id, active = false) {
-        if (active && _get(id)?.activeIcon)
-            return _get(id)?.activeIcon;
-        else
-            return _get(id)?.icon;
+        const c = _get(id);
+        return (active && c?.activeIcon) ? c.activeIcon : c?.icon;
     }
 
     function getComponentPath(id, immersed) {
         const c = _get(id);
-        const hasImmersiveContent = isImmersive(id);
         if (!c)
             return "";
-        if (c.isPlugin) {
-            return immersed && hasImmersiveContent ? c.immersiveId + ".qml" : c.entry;
-        } else {
-            return immersed && hasImmersiveContent ? "immersive/" + c.immersiveId + ".qml" : "components/" + c.componentPath + ".qml";
-        }
-    }
-
-    function getPreloadData(id) {
-        return _get(id)?.preloadData ?? "";
+        const useImmersive = immersed && isImmersive(id);
+        if (c.isPlugin)
+            return useImmersive ? c.immersiveId + ".qml" : c.entry;
+        return (useImmersive ? "immersive/" + c.immersiveId : "components/" + c.componentPath) + ".qml";
     }
 
     function isLazy(id) {
         return _get(id)?.lazy ?? true;
     }
+
     function isSearchable(id) {
         return !!_get(id)?.searchable;
     }
+
     function isDetachable(id) {
-        return (!!_get(id)?.detachable || !!_get(id)?.app) ?? false;
+        const c = _get(id);
+        return !!(c?.detachable || c?.app);
     }
+
     function isAsync(id) {
         return !!_get(id)?.async;
     }
+
     function isExpandable(id) {
         return !!_get(id)?.expandable;
     }
+
     function isStealth(id) {
         return !!_get(id)?.stealth;
     }
+
     function isDetached(id) {
-        return SidebarData.detachedContent.includes(id);
+        return root.detachedContent.includes(id);
     }
+
     function isImmersive(id) {
         return !!_get(id)?.immersiveId;
     }
+
     function currentSize(barMode, expanded, id) {
-        const content = registry[id];
-        if (barMode || !content)
+        const c = _get(id);
+        if (barMode || !c)
             return sizes.bar;
-        if (expanded && content.expandable)
-            return content.expandSize ?? sizes.half;
-        else
-            return sizes.quarter ?? content?.baseSize;
+        if (expanded && c.expandable)
+            return c.expandSize ?? sizes.half;
+        return c.baseSize ?? sizes.quarter;
     }
 
     function _navigate(id, step) {
         const v = enabledCategories;
+        if (!v.length)
+            return "";
         const i = v.indexOf(id);
-        return i > 0 ? v[(i + step + v.length) % v.length] : v[0];
+        return i >= 0 ? v[(i + step + v.length) % v.length] : v[0];
     }
+
     function getNextEnabledCategory(id) {
         return _navigate(id, 1);
     }
+
     function getPreviousEnabledCategory(id) {
         return _navigate(id, -1);
     }

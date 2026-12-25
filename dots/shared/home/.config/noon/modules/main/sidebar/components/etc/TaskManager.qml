@@ -13,8 +13,8 @@ RedunduntMultiViewPanel {
             "name": "Processes",
             "component": "pages/ProcessesPage",
             "preloadTable": {
-                "searchQuery": searchQuery,
-                "expanded": expanded
+                "debouncedQuery": null,
+                "expanded": null
             }
         },
         {
@@ -22,8 +22,8 @@ RedunduntMultiViewPanel {
             "name": "Resources",
             "component": "pages/ResourcesPage",
             "preloadTable": {
-                "searchQuery": searchQuery,
-                "expanded": expanded
+                "debouncedQuery": null,
+                "expanded": null
             }
         }
     ]
