@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  My daily driver dotfiles for the past 1.5 years.<br />
+  My daily driver dotfiles for the past 2 years.<br />
   Built with <strong>libqt</strong>. Uses <strong>Climate Crisis</strong> for the Noon title where custom fonts are supported.
 </p>
 
