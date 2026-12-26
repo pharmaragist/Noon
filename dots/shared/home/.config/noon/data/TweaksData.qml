@@ -442,11 +442,6 @@ QtObject {
                     "key": "bar.behavior.showOnAll"
                 },
                 {
-                    "icon": "graphic_eq",
-                    "name": "Enable Audio Visualizer",
-                    "key": "bar.behavior.enableVisualizer"
-                },
-                {
                     "icon": "padding",
                     "name": "Spacing",
                     "type": "spin",
@@ -732,14 +727,6 @@ QtObject {
                     "store": "env",
                     "hint": "Needs pokemon-colorscripts",
                     "key": "USE_POKEMON"
-                },
-                {
-                    "icon": "blur_on",
-                    "name": "Terminal Opacity",
-                    "store": "env",
-                    "type": "text",
-                    "key": "TERMINAL_OPACITY",
-                    "hint": "refresh opacity by fish command"
                 }
             ]
         },

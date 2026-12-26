@@ -19,10 +19,6 @@ if test "$USE_POKEMON" = true
     pokemon-colorscripts --no-title -r
 end
 
-# if test -n "$KITTY_WINDOW_ID"; and test -n "$TERMINAL_OPACITY"
-#     kitten @ set-background-opacity $TERMINAL_OPACITY
-# end
-
 fish_add_path /home/pharmaracist/.spicetify
 
 # opencode

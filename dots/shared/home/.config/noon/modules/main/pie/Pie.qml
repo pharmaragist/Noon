@@ -157,6 +157,10 @@ Variants {
             function onShowChanged() {
                 if (pieState.show) {
                     root.activeMenu = PieWorkflowService.getMenu(pieState.menuId);
+                    PieWorkflowService.detectClipboardFile(() => {
+                        if (pieState.show)
+                            root.activeMenu = PieWorkflowService.getMenu(pieState.menuId);
+                    });
                     root.openSubmenuIndex = -1;
                     root._pendingSubmenuIndex = -1;
                     root.hoveredIndex = -1;
@@ -297,6 +301,7 @@ Variants {
                     icon: modelData?.icon ?? "bolt"
                     url: modelData?.url ?? ""
                     label: modelData?.label ?? ""
+                    badgeText: modelData?.badgeText ?? ""
                 }
             }
 
@@ -313,6 +318,7 @@ Variants {
                     icon: modelData?.icon ?? "bolt"
                     url: modelData?.url ?? ""
                     label: modelData?.label ?? ""
+                    badgeText: modelData?.badgeText ?? ""
                     animateIn: true
                 }
             }

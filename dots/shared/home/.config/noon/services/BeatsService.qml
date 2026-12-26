@@ -17,15 +17,9 @@ Singleton {
     readonly property var player: MediaPlayerService?.players?.find(p => /noon/.test(p?.dbusName?.toLowerCase()))
     readonly property var currentTrackIndexedInfo: library?.find(t => t.title === MediaPlayerService.title)
     readonly property string tracksDir: Paths.methods.trim(opts.directory ?? Paths.standard.music)
-    readonly property var hits: opts?.hits?.feed ?? []
-    readonly property var searchResults: opts?.hits?.searchResults ?? []
     readonly property string lyricText: getData(lyricsFile)?.text ?? ""
     readonly property var library: getData(libraryFile)
     readonly property var baseCmd: [Paths.scripts.beats]
-    readonly property bool isLoading: hitsProc.running
-
-    property string hitsQuery: ""
-    property int _hitsLimit: opts.options.fetchLimit
 
     Component.onCompleted: startDaemon()
 
@@ -40,27 +34,6 @@ Singleton {
         } else {
             NoonUtils.execDetached([...baseCmd, "init"]);
         }
-    }
-
-    function search(query, more = false) {
-        hitsQuery = query;
-        _hitsLimit = more ? _hitsLimit += 64 : (opts.options.fetchLimit);
-        _hitsCmd("search", ["--query", query, "--limit", _hitsLimit]);
-    }
-
-    function feed(reset = true) {
-        if (reset)
-            opts.hits.feed = [];
-        hitsQuery = "";
-        const kind = Mem.states.services.beats.discoverMode ? "discover" : "recommend";
-        _hitsCmd(kind, ["--limit", opts.options.fetchLimit]);
-    }
-
-    function _hitsCmd(kind, extra) {
-        hitsProc._kind = kind;
-        hitsProc.running = false;
-        hitsProc.command = [...baseCmd, kind, ...extra];
-        hitsProc.running = true;
     }
 
     onOptsChanged: if (!!opts)
@@ -109,16 +82,6 @@ Singleton {
         mainProc.running = true;
     }
 
-    function previewURL(url) {
-        if (!url)
-            return;
-        _daemonCmd(["preview", "--url", url]);
-    }
-
-    function stopPreview() {
-        _daemonCmd(["preview-stop"]);
-    }
-
     function addNewFolder() {
         DBusService.pickFiles({
             title: "Select Folder",
@@ -129,25 +92,6 @@ Singleton {
     Process {
         id: mainProc
         command: [...baseCmd, ""]
-    }
-
-    Process {
-        id: hitsProc
-        property string _kind: ""
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const items = JSON.parse(text.trim());
-                    const h = opts.hits;
-                    if (hitsProc._kind === "search") {
-                        h.searchResults = items;
-                    } else {
-                        const seen = new Set(h.feed.map(t => t.videoId || t.url));
-                        h.feed = [...h.feed, ...items.filter(t => !seen.has(t.videoId || t.url))];
-                    }
-                } catch (e) {}
-            }
-        }
     }
 
     FileView {

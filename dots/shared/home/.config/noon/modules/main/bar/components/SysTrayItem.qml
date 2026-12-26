@@ -34,9 +34,9 @@ MouseArea {
         source: root.modelData.icon
     }
 
-    TooltipPopup {
-        text: [modelData.tooltipTitle || modelData.title || modelData.id, modelData.tooltipDescription].filter(Boolean).join("\n")
-        extraVisibilityCondition: !menu.active
-        hoverTarget: root
-    }
+    // TooltipPopup {
+    //     text: [modelData.tooltipTitle || modelData.title || modelData.id, modelData.tooltipDescription].filter(Boolean).join("\n")
+    //     extraVisibilityCondition: !menu.active
+    //     hoverTarget: root
+    // }
 }

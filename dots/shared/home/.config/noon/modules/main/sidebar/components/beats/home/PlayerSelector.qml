@@ -10,9 +10,12 @@ StyledRect {
     visible: repeater?.count > 1
     radius: Rounding.full
     Layout.alignment: Qt.AlignHCenter
-    implicitWidth: Math.max(iconSize * 2, playerSelector.width + Padding.massive)
+    Layout.fillWidth: false
+    Layout.preferredWidth: implicitWidth
+    Layout.maximumWidth: implicitWidth
+    Layout.preferredHeight: implicitHeight
+    implicitWidth: Math.max(iconSize * 2, playerSelector.implicitWidth + Padding.large)
     implicitHeight: Math.min(48, iconSize * 1.5)
-    Layout.bottomMargin: -10
     color: root.colors.colLayer2
 
     property var colors: MediaPlayerService?.colors
@@ -36,7 +39,7 @@ StyledRect {
         x: playerSelector.x + playerAnim.idx1 * itemWidth
     }
 
-    RLayout {
+    Row {
         id: playerSelector
         anchors.centerIn: parent
         z: 2
@@ -51,6 +54,8 @@ StyledRect {
                 required property var modelData
                 required property int index
                 readonly property bool isSelected: index === (MediaPlayerService?.selectedPlayerIndex ?? 0)
+                implicitWidth: iconSize
+                implicitHeight: iconSize
                 height: iconSize
                 width: iconSize
 

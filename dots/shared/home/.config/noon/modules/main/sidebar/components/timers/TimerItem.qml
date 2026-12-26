@@ -19,15 +19,16 @@ StyledRect {
     color: Colors.colLayer1
     clip: true
 
+    required property var timerModel
+
     // Local clock used only to refresh the UI.
     property int tick: 0
 
-    readonly property bool isRunning: modelData?.startedIn > 0
+    readonly property bool isRunning: (timerModel?.startedIn ?? 0) > 0
 
     readonly property int remainingTime: {
         tick;
-
-        return TimerService.remainingTime(modelData);
+        return TimerService.remainingTime(timerModel);
     }
 
     ColumnLayout {
@@ -67,7 +68,7 @@ StyledRect {
 
                     Layout.fillWidth: true
 
-                    text: modelData?.name ?? ""
+                    text: root.timerModel?.name ?? ""
                     font.pixelSize: Fonts.sizes.normal
                     color: Colors.colOnLayer1
 
@@ -82,23 +83,23 @@ StyledRect {
                     model: [
                         {
                             materialIcon: root.isRunning ? "pause" : "play_arrow",
-                            enabled: !!modelData && root.remainingTime > 0,
+                            enabled: !!root.timerModel && root.remainingTime > 0,
                             action: () => {
                                 if (root.isRunning)
-                                    TimerService.pauseTimer(modelData.id);
+                                    TimerService.pauseTimer(root.timerModel.id);
                                 else
-                                    TimerService.startTimer(modelData.id);
+                                    TimerService.startTimer(root.timerModel.id);
                             }
                         },
                         {
                             materialIcon: "restart_alt",
-                            enabled: !!modelData,
-                            action: () => TimerService.resetTimer(modelData.id)
+                            enabled: !!root.timerModel,
+                            action: () => TimerService.resetTimer(root.timerModel.id)
                         },
                         {
                             materialIcon: "delete",
-                            enabled: !!modelData,
-                            action: () => TimerService.removeTimer(modelData.id)
+                            enabled: !!root.timerModel,
+                            action: () => TimerService.removeTimer(root.timerModel.id)
                         }
                     ]
 
@@ -132,10 +133,10 @@ StyledRect {
             valueBarGap: 3
 
             value: {
-                if (!root.modelData || root.modelData.duration <= 0)
+                if (!root.timerModel || root.timerModel.duration <= 0)
                     return 0;
 
-                return 1 - (root.remainingTime / root.modelData.duration);
+                return 1 - (root.remainingTime / root.timerModel.duration);
             }
 
             sperm: true
@@ -146,6 +147,7 @@ StyledRect {
         interval: 1000
         repeat: true
         running: root.isRunning
+        triggeredOnStart: true
 
         onTriggered: root.tick++
     }

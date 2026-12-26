@@ -32,9 +32,10 @@ BlobPanel {
     length: horiz ? contentW : contentH
     depth: horiz ? contentH : contentW
     pos: {
-        if (!anchorItem || !panel)
+        const win = anchorItem?.QsWindow?.window;
+        if (!anchorItem || !panel || !win)
             return 0;
-        const c = anchorItem.QsWindow?.mapFromItem(anchorItem, anchorItem.width / 2, anchorItem.height / 2);
+        const c = win.mapFromItem(anchorItem, anchorItem.width / 2, anchorItem.height / 2);
         if (!c)
             return 0;
         const span = horiz ? panel.width : panel.height;

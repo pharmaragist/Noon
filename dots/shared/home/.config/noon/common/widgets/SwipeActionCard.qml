@@ -39,6 +39,8 @@ StyledRect {
 
     readonly property bool canSwipeRight: enableGestures && enableRightGesture
     readonly property bool canSwipeLeft: enableGestures && enableLeftGesture
+    readonly property bool hovered: cardArea.containsMouse
+    readonly property bool pressed: cardArea.pressed
     readonly property bool isOpen: Math.abs(contentLayer.x) > 1
     readonly property real leftRevealProgress: Math.min(1, Math.max(0, contentLayer.x / revealWidth))
     readonly property real rightRevealProgress: Math.min(1, Math.max(0, -contentLayer.x / revealWidth))
@@ -185,6 +187,7 @@ StyledRect {
         }
 
         MouseArea {
+            id: cardArea
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             hoverEnabled: true

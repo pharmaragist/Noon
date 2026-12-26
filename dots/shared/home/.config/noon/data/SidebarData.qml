@@ -97,9 +97,7 @@ Singleton {
             activeIcon: "inventory",
             shell: "main",
             componentPath: "etc/History",
-            expandable: true,
             searchable: true,
-            lazy: false,
             shape: "Ghostish",
             stealth: !contentOptions.history
         },
@@ -108,13 +106,6 @@ Singleton {
             activeIcon: "book_ribbon",
             componentPath: "shelf/Shelf",
             enabled: contentOptions.shelf
-        },
-        "Sounds": {
-            icon: "graphic_eq",
-            componentPath: "sounds/Sounds",
-            detachable: true,
-            shape: "Gem",
-            enabled: contentOptions.sounds
         },
         "Timers": {
             icon: "timer",

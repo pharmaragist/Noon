@@ -13,6 +13,7 @@ Item {
     required property string icon
     property string url: ""
     property string label: ""
+    property string badgeText: ""
 
     property real wedgeGap: 5
     property real cornerR: 10
@@ -129,7 +130,7 @@ Item {
         height: 24
 
         Symbol {
-            visible: !parent.hasWebUrl || !(favLoader.item?.urlToLoad)
+            visible: root.badgeText.length === 0 && (!parent.hasWebUrl || !(favLoader.item?.urlToLoad))
             anchors.centerIn: parent
             text: root.icon
             iconSize: 21
@@ -137,9 +138,18 @@ Item {
             color: root.active ? Colors.colOnPrimaryContainer : Colors.colOnLayer0
         }
 
+        StyledText {
+            visible: root.badgeText.length > 0
+            anchors.centerIn: parent
+            text: root.badgeText
+            font.pixelSize: 11
+            font.weight: Font.Bold
+            color: root.active ? Colors.colOnPrimaryContainer : Colors.colOnLayer0
+        }
+
         Loader {
             id: favLoader
-            active: parent.hasWebUrl
+            active: root.badgeText.length === 0 && parent.hasWebUrl
             anchors.centerIn: parent
             sourceComponent: Favicon {
                 url: root.url

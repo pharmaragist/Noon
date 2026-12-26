@@ -22,7 +22,7 @@ Variants {
 
         property string revealReason: "default"
         property url _lastContent: ""
-
+        alignment: Qt.AlignHCenter
         active: reveal
         targetScreen: modelData
         dismissOnOutside: beam.show && !beam.pinned && canDismiss

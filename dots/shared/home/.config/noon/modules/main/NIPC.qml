@@ -235,8 +235,8 @@ Scope {
         //* Flip bar layout between Sleek and Dynamic variants.
         function toggle_zen() {
             const prefix = BarData.isVertical ? "V" : "";
-            const set = n => BarData.currentInfo.layout = prefix + n.trim();
-            BarData.currentInfo.layout.includes("Sleek") ? set("Dynamic") : set("Sleek");
+            const isSleek = (BarData.currentState?.layout ?? "").includes("Sleek");
+            BarData.currentState.layout = prefix + (isSleek ? "Dynamic" : "Sleek");
         }
 
         //* Cycle to the next bar layout preset.

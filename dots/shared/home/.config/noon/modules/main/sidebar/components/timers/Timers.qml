@@ -26,18 +26,19 @@ SidebarItemContainer {
 
             clip: true
             spacing: 3
-            _model: TimerService.timers
+            model: TimerService.timerModel
 
             delegate: TimerItem {
-                required property var modelData
+                required property var model
                 required property int index
 
+                timerModel: model
                 topRadius: index === 0 ? Rounding.verylarge : Rounding.verytiny
                 bottomRadius: index === list.count - 1 ? Rounding.verylarge : Rounding.verytiny
             }
 
             PagePlaceholder {
-                shown: TimerService.timers.length === 0
+                shown: TimerService.timerModel.count === 0
                 icon: "hourglass"
                 title: "No active timers"
                 description: "Swipe Below to add new timer"
@@ -68,18 +69,20 @@ SidebarItemContainer {
         property bool alarmMode: false
 
         function addEntry() {
+            let addedId = -1;
             if (addDialog.alarmMode) {
-                const timeStr = `${timePicker.hour}:${String(timePicker.minute).padStart(2, '0')}`;
-
-                TimerService.wake(timeStr, nameField.text || "Wake Alarm");
+                const timeStr = `${timePicker.hour}:${String(timePicker.minute).padStart(2, '0')} ${timePicker.period}`;
+                addedId = TimerService.wake(timeStr, nameField.text || "Wake Alarm");
             } else {
                 const duration = TimerService.parseTimeString(`${timePicker.hour}h ${timePicker.minute}m`);
-
-                TimerService.addTimer(nameField.text || "Timer", duration, false);
+                if (duration > 0)
+                    addedId = TimerService.addTimer(nameField.text || "Timer", duration, false);
             }
 
-            nameField.text = "";
-            addDialog.show = false;
+            if (addedId !== -1) {
+                nameField.text = "";
+                addDialog.show = false;
+            }
         }
 
         contentItem: Item {
@@ -182,7 +185,10 @@ SidebarItemContainer {
 
                         subtext: TimerService.formatTime(preset.duration)
 
-                        releaseAction: () => TimerService.addTimer(preset.name, preset.duration, true)
+                        releaseAction: () => {
+                            TimerService.addTimer(preset.name, preset.duration, true);
+                            addDialog.show = false;
+                        }
                     }
                 }
 

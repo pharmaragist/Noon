@@ -523,7 +523,6 @@ JsonAdapter {
 
         property JO behavior: JO {
             property bool showOnAll: true
-            property bool enableVisualizer: false
         }
 
         property JO resources: JO {

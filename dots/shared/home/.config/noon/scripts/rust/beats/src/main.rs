@@ -4,7 +4,6 @@ mod clean;
 mod config;
 mod covers;
 mod daemon;
-mod hits;
 mod library;
 mod lyrics;
 mod models;
@@ -18,10 +17,9 @@ use std::io::Write;
 
 const USAGE: &str = "Usage: beats [-d|--directory DIR] <command> [options]\n\n\
 Lifecycle:\n  serve                          run daemon in foreground\n  init                           start daemon detached\n  kill                           stop daemon\n\n\
-Playback (starts daemon if needed):\n  play-file --file PATH\n  play-files --file PATH [PATH ...]\n  play-url --url URL\n  play-by-name --name NAME\n  play-pause\n  next\n  prev\n  stop\n  seek [--seconds SECONDS]\n  volume [--volume N]\n  build-playlist --list TITLES\n  refresh-config\n  lyrics-refetch\n  preview --url URL\n  preview-stop\n\n\
+Playback (starts daemon if needed):\n  play-file --file PATH\n  play-files --file PATH [PATH ...]\n  play-by-name --name NAME\n  play-pause\n  next\n  prev\n  stop\n  seek [--seconds SECONDS]\n  volume [--volume N]\n  build-playlist --list TITLES\n  refresh-config\n  lyrics-refetch\n\n\
 Reads:\n  library\n  list-artists\n  list-albums\n  list-genres\n\n\
 Maintenance:\n  fetch\n  fetch-all-lyrics [--limit N] [--workers N]\n\n\
-Hits:\n  search --query Q [--limit N]\n  recommend [--limit N]\n  discover [--limit N]\n\n\
 Global:\n  -d, --directory DIR  override music directory (persisted)\n  -h, --help           show this help";
 
 #[derive(Parser)]
@@ -52,11 +50,6 @@ enum Cmd {
         #[arg(long = "file", num_args = 1.., required = true)]
         files: Vec<String>,
     },
-    #[command(name = "play-url")]
-    PlayUrl {
-        #[arg(long)]
-        url: String,
-    },
     #[command(name = "play-by-name")]
     PlayByName {
         #[arg(long)]
@@ -84,12 +77,6 @@ enum Cmd {
     RefreshConfig,
     #[command(name = "lyrics-refetch")]
     LyricsRefetch,
-    Preview {
-        #[arg(long)]
-        url: String,
-    },
-    #[command(name = "preview-stop")]
-    PreviewStop,
     Library,
     #[command(name = "list-artists")]
     ListArtists,
@@ -104,20 +91,6 @@ enum Cmd {
         limit: Option<usize>,
         #[arg(long, default_value_t = 5)]
         workers: usize,
-    },
-    Search {
-        #[arg(long)]
-        query: String,
-        #[arg(long, default_value_t = 18)]
-        limit: usize,
-    },
-    Recommend {
-        #[arg(long, default_value_t = 18)]
-        limit: usize,
-    },
-    Discover {
-        #[arg(long, default_value_t = 18)]
-        limit: usize,
     },
 }
 
@@ -160,7 +133,6 @@ fn run() -> Result<()> {
         Cmd::Kill => daemon::kill(),
         Cmd::PlayFile { file } => send_cmd("playFile", Some(serde_json::json!(file))),
         Cmd::PlayFiles { files } => send_cmd("playFiles", Some(serde_json::json!(files))),
-        Cmd::PlayUrl { url } => send_cmd("playUrl", Some(serde_json::json!(url))),
         Cmd::PlayByName { name } => send_cmd("playByName", Some(serde_json::json!(name))),
         Cmd::PlayPause => send_cmd("playPause", None),
         Cmd::Next => send_cmd("next", None),
@@ -171,8 +143,6 @@ fn run() -> Result<()> {
         Cmd::BuildPlaylist { list } => send_cmd("buildPlaylist", Some(serde_json::json!(list))),
         Cmd::RefreshConfig => send_cmd("refreshConfig", None),
         Cmd::LyricsRefetch => send_cmd("lyricsRefetch", None),
-        Cmd::Preview { url } => send_cmd("preview", Some(serde_json::json!(url))),
-        Cmd::PreviewStop => send_cmd("previewStop", None),
         Cmd::Library => {
             let dir = config::music_dir_or_fail();
             let tracks = library::get_library(&dir).unwrap_or_default();
@@ -192,22 +162,6 @@ fn run() -> Result<()> {
         Cmd::FetchAllLyrics { limit, workers } => {
             let dir = config::music_dir_or_fail();
             lyrics::fetch_all(&dir, limit, workers.max(1));
-            Ok(())
-        }
-        Cmd::Search { query, limit } => {
-            let results = hits::search(&query, limit as i64);
-            print_json(&results);
-            Ok(())
-        }
-        Cmd::Recommend { limit } => {
-            let dir = config::music_dir_or_fail();
-            let results = hits::recommend(&dir, limit as i64);
-            print_json(&results);
-            Ok(())
-        }
-        Cmd::Discover { limit } => {
-            let results = hits::discover(limit as i64);
-            print_json(&results);
             Ok(())
         }
     }

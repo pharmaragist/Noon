@@ -23,7 +23,7 @@ Singleton {
     readonly property list<string> appearanceModes: ["float", "sharp", "concave", "convex"]
     readonly property list<string> positions: ["left", "right", "bottom", "top"]
     readonly property list<string> layoutProps: ["fillHeight", "fillWidth", "preferredWidth", "preferredHeight", "topMargin", "bottomMargin", "leftMargin", "rightMargin", "margins", "implicitWidth", "implicitHeight", "width", "height", "minimumWidth", "minimumHeight", "maximumWidth", "maximumHeight"]
-    readonly property int currentBarExclusiveSize: currentInfo.appearance.size
+    readonly property int currentBarExclusiveSize: (currentState?.layout ?? "").includes("Sleek") ? 25 : currentInfo.appearance.size
     readonly property list<string> separatorStyles: ["off", "dot", "slant", "thin", "thick", "dots", "thins", "thicks"]
 
     readonly property var contentTable: {

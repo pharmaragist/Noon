@@ -84,7 +84,8 @@ Singleton {
     function iconPath(icon, fallback = "image-missing-symbolic") {
         const noon_icon = `noon-${Mem.looks.mode}.png`;
         const qs = ({
-                "org.quickshell": noon_icon
+                "org.quickshell": noon_icon,
+                "org.noon.shell": noon_icon
             });
         const subs = Object.assign({}, qs, Mem.options.desktop.icons.substitutions);
         const lookup = subs[icon] ?? DesktopEntries.heuristics(icon)?.icon ?? icon;
@@ -96,7 +97,7 @@ Singleton {
     }
 
     function stopPlayer() {
-        if (player.playbackState === MediaPlayer.PlayingState)
+        if (player.playbackState !== MediaPlayer.StoppedState)
             player.stop();
     }
 

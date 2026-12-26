@@ -68,7 +68,7 @@ StyledPanel {
                 top: base,
                 bottom: base
             };
-            m[BarData.position] = (BarData.currentInfo?.appearance?.size ?? 0) + base / 2;
+            m[BarData.position] = BarData.currentBarExclusiveSize + base / 2;
             return m;
         }
 

@@ -142,7 +142,6 @@ binds {
     Super+Alt+W { spawn "npc" "call" "noon" "reveal_beam" "weather"; }
     Super+Alt+Slash { spawn "npc" "call" "noon" "reveal_beam" "hints"; }
     Super+Ctrl+S { spawn "npc" "call" "noon" "reveal_beam" "appearance"; }
-    Super+Ctrl+G { spawn "npc" "call" "noon" "reveal_beam" "tools"; }
 
     // Pie menu
     Super+X repeat=false { spawn "npc" "call" "noon" "toggle_pie" "default"; }

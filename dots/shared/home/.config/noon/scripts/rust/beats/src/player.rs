@@ -72,7 +72,6 @@ pub struct Player {
 
 fn new_handle(null_audio: bool) -> Result<Arc<Mpv>> {
     let mp = Mpv::with_initializer(|init| {
-        init.set_property("ytdl", "yes")?;
         init.set_property("vo", "null")?;
         init.set_property("input-default-bindings", "no")?;
         init.set_property("input-vo-keyboard", "no")?;
@@ -84,10 +83,6 @@ fn new_handle(null_audio: bool) -> Result<Arc<Mpv>> {
     })
     .map_err(|e| anyhow!("mpv init: {e}"))?;
     Ok(Arc::new(mp))
-}
-
-fn is_remote(s: &str) -> bool {
-    s.starts_with("http://") || s.starts_with("https://") || s.starts_with("ytdl://")
 }
 
 fn rel_path(dir: &str, abs: &str) -> String {
@@ -410,14 +405,14 @@ impl Player {
     }
 
     fn rel(&self, abs: &str) -> String {
-        if abs.is_empty() || is_remote(abs) {
+        if abs.is_empty() {
             return abs.to_owned();
         }
         rel_path(&self.music_dir.read().unwrap(), abs)
     }
 
     fn resolve(&self, s: &str) -> String {
-        if s.is_empty() || is_remote(s) || Path::new(s).is_absolute() {
+        if s.is_empty() || Path::new(s).is_absolute() {
             return s.to_owned();
         }
         let guard = self.music_dir.read().unwrap();
@@ -443,10 +438,6 @@ impl Player {
     pub fn play_files(&self, files: &[String]) {
         let resolved: Vec<String> = files.iter().map(|f| self.resolve(f)).collect();
         self.replace_and_play(&resolved);
-    }
-
-    pub fn play_url(&self, url: &str) {
-        self.replace_and_play(&[url.to_owned()]);
     }
 
     pub fn play_by_name(&self, name: &str) {

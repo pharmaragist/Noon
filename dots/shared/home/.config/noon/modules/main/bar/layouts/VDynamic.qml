@@ -1,7 +1,7 @@
 import QtQuick
 import "./../components"
 
-DynamicBarBg {
+Item {
     property var barRoot: null
 
     VContent {

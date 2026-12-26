@@ -111,7 +111,6 @@
 "SUPER+ALT+m" = "spawn,npc call noon reveal_beam music"
 "SUPER+ALT+slash" = "spawn,npc call noon reveal_beam hints"
 "SUPER+CTRL+s" = "spawn,npc call noon reveal_beam appearance"
-"SUPER+CTRL+g" = "spawn,npc call noon reveal_beam tools"
 
 # Pie menu
 "SUPER+x" = "spawn,npc call noon toggle_pie default"
@@ -125,7 +124,6 @@
 "SUPER+a" = "spawn,npc call sidebar reveal AI"
 "SUPER+v" = "spawn,npc call sidebar reveal History"
 "SUPER+period" = "spawn,npc call sidebar reveal Emojis"
-"SUPER+grave" = "spawn,npc call sidebar reveal Sounds"
 "SUPER+ALT+Tab" = "spawn,npc call sidebar reveal Widgets"
 "SUPER+z" = "spawn,npc call sidebar reveal Shelf"
 "SUPER+i" = "spawn,npc call sidebar reveal Tweaks"

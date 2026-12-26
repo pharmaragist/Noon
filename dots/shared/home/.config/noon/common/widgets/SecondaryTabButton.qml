@@ -43,9 +43,9 @@ TabButton {
 
             rippleFadeAnim.complete();
             rippleAnim.restart();
+            button.click();
         }
         onReleased: event => {
-            button.click();
             rippleFadeAnim.restart();
         }
     }

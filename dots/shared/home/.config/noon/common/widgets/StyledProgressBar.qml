@@ -29,24 +29,13 @@ ProgressBar {
     property bool showProgressIndicator: true
     property bool vertical: false
     property bool showDot: false
-    property bool animateOnStart: true
+    property bool animateOnStart: false
     Behavior on spermAmplitude {
         Anim {}
     }
 
     Behavior on value {
         Anim {}
-    }
-
-    Anim on value {
-        from: 0
-        to: value
-        duration: root.animateOnStart ? Animations.durations.massive : 0
-    }
-
-    Anim on spermAmplitude {
-        from: 0
-        to: spermAmplitude
     }
 
     background: Rectangle {
@@ -108,7 +97,7 @@ ProgressBar {
                     ctx.beginPath();
                     for (var x = ctx.lineWidth / 2; x <= fillWidth; x += 1) {
                         var waveY = centerY + amplitude * Math.sin(2 * Math.PI * x / wavelength + phase);
-                        if (x === 0)
+                        if (x === ctx.lineWidth / 2)
                             ctx.moveTo(x, waveY);
                         else
                             ctx.lineTo(x, waveY);
@@ -143,8 +132,8 @@ ProgressBar {
 
             Timer {
                 interval: 1000 / root.spermFps
-                running: root.animateSperm
-                repeat: root.sperm
+                running: root.sperm && root.animateSperm && root.visible
+                repeat: true
                 onTriggered: wavyFill.requestPaint()
             }
         }

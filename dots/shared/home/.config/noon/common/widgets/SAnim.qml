@@ -2,7 +2,7 @@ import QtQuick
 import qs.common
 
 SpringAnimation {
-    spring: 4
-    damping: 0.4
+    spring: 5
+    damping: 0.35
     epsilon: 0.25
 }

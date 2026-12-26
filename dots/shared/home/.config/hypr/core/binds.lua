@@ -174,7 +174,6 @@ local beam_actions = {
     weather = "ALT+W",
     hints = "ALT+Slash",
     appearance = "CTRL+S",
-    tools = "CTRL+G",
 }
 
 local sidebar_actions = {
@@ -186,7 +185,6 @@ local sidebar_actions = {
     AI = "A",
     History = "V",
     Emojis = "Period",
-    Sounds = "grave",
     Widgets = "Alt+Tab",
     Shelf = "Z",
     Tweaks = "I",

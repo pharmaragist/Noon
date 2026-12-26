@@ -6,20 +6,12 @@ JsonAdapter {
     property list<string> folders: []
 
     property JO options: JO {
-        property int fetchLimit: 72
-
         property bool persistentMode: true
         property bool adaptiveTheme: true
         property bool showLyrics: true
 
         property string visualizerMode: "Filled"
-        property string homePageStyle: "PixelPlayer"
+        property string homePageStyle: "Seamless"
         property list<string> excludedPlayers: ["playerctld", "kdeconnectd"]
-    }
-
-    property JO hits: JO {
-        property var searchResults: []
-        property var feed: []
-        property string recommendationsMode: "tracks"
     }
 }

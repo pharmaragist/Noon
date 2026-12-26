@@ -15,9 +15,11 @@ Item {
     readonly property var trackColors: MediaPlayerService?.colors
 
     Layout.fillWidth: true
-    height: children[0]?.implicitHeight
+    implicitHeight: controlsCol.implicitHeight
+    height: implicitHeight
 
     ColumnLayout {
+        id: controlsCol
         spacing: Padding.veryhuge
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
@@ -25,9 +27,8 @@ Item {
 
         RowLayout {
             Layout.alignment: Qt.AlignBottom | Qt.AlignLeft
-            Layout.preferredHeight: 100
             Layout.fillWidth: true
-            spacing: Padding.massive
+            spacing: root.hasLyrics ? Padding.large : 0
 
             Revealer {
                 reveal: root?.hasLyrics

@@ -190,19 +190,6 @@ Singleton {
                         icon: "search",
                         searchQuery: Mem.options.networking.searchEngine
                     },
-                    "yt_music": {
-                        prefix: "/m",
-                        description: "Search In Youtube Music Directly",
-                        icon: "music_note",
-                        exec: query => {
-                            BeatsService.search(query);
-                            const tabs = Mem.states.sidebar.tabIndexCache ?? {};
-                            Mem.states.sidebar.tabIndexCache = Object.assign({}, tabs, {
-                                Beats: 2
-                            });
-                            revealSidebar("Beats");
-                        }
-                    },
                     "youtube": {
                         prefix: "/y",
                         description: "Search In Youtube",
@@ -325,11 +312,6 @@ Singleton {
                 radius: Rounding.massive,
                 timeout: false,
                 component: "AppearanceContentView"
-            },
-            "tools": {
-                dim: true,
-                timeout: false,
-                component: "QuickToolsContentView"
             },
             "dino": {
                 component: "DinoContentView",

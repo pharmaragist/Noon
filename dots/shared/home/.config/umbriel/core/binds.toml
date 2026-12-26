@@ -133,7 +133,6 @@
 "Super+Alt+W" = { action = "spawn npc call noon reveal_beam weather", repeat = false }
 "Super+Alt+Slash" = { action = "spawn npc call noon reveal_beam hints", repeat = false }
 "Super+Ctrl+S" = { action = "spawn npc call noon reveal_beam appearance", repeat = false }
-"Super+Ctrl+G" = { action = "spawn npc call noon reveal_beam tools", repeat = false }
 "Super+Shift+S" = { action = "spawn npc call noon reveal_beam shot", repeat = false }
 
 # Noon pie menu
@@ -150,7 +149,6 @@
 "Super+A" = { action = "spawn npc call sidebar reveal AI", repeat = false }
 "Super+V" = { action = "spawn npc call sidebar reveal History", repeat = false }
 "Super+Period" = { action = "spawn npc call sidebar reveal Emojis", repeat = false }
-"Super+Grave" = { action = "spawn npc call sidebar reveal Sounds", repeat = false }
 "Super+Alt+Tab" = { action = "spawn npc call sidebar reveal Widgets", repeat = false }
 "Super+Z" = { action = "spawn npc call sidebar reveal Shelf", repeat = false }
 "Super+I" = { action = "spawn npc call sidebar reveal Tweaks", repeat = false }

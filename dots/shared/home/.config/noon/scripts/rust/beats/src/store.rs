@@ -28,10 +28,6 @@ pub fn lock_path() -> PathBuf {
     beats_dir().join("daemon.lock")
 }
 
-pub fn hits_art_dir() -> PathBuf {
-    beats_dir().join("hits")
-}
-
 pub fn mpris_art_dir() -> PathBuf {
     beats_dir().join("mpris")
 }

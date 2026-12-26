@@ -145,8 +145,7 @@ Singleton {
         target: Mem.wm
         data: ({
                 "bar_location": () => BarData.position,
-                "bar_width": () => BarData.currentBarExclusiveSize,
-                "terminal_opacity": () => Mem.env.TERMINAL_OPACITY
+                "bar_width": () => BarData.currentBarExclusiveSize
             })
     }
 

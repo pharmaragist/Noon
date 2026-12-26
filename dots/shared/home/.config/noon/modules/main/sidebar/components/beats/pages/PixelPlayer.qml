@@ -16,43 +16,49 @@ BeatsPageContainer {
 
         anchors.fill: parent
 
-        Item {
+        ColumnLayout {
             id: content
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.margins: root.detached ? Padding.massive : Padding.large
+            spacing: Padding.large
 
-            LiveLyrics {
-                id: activeLyrics
-            }
+            Item {
+                id: topStage
+                Layout.fillWidth: true
+                Layout.fillHeight: true
 
-            StyledLoader {
-                id: bigCover
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: -135
-                width: parent.width - Padding.massive - (root.playing ? Padding.normal : Padding.massive)
-                height: width
-                fade: true
-                active: !root.displayingLyrics
-                visible: !root.displayingLyrics
-                sourceComponent: MusicCoverArt {
-                    anchors.fill: parent
-                    clip: true
-                    radius: Rounding.large
-                    enableBorders: false
+                LiveLyrics {
+                    id: activeLyrics
                 }
-                Behavior on width {
-                    Anim {}
+
+                StyledLoader {
+                    id: bigCover
+                    readonly property real maxSize: Math.max(0, Math.min(parent.width, parent.height) - Padding.large * 2)
+                    anchors.centerIn: parent
+                    width: maxSize
+                    height: maxSize
+                    scale: root.playing ? 1.0 : 0.92
+                    fade: true
+                    active: !root.displayingLyrics
+                    visible: !root.displayingLyrics
+                    sourceComponent: MusicCoverArt {
+                        anchors.fill: parent
+                        clip: true
+                        radius: Rounding.large
+                        enableBorders: false
+                    }
+                    Behavior on scale {
+                        Anim {}
+                    }
                 }
             }
 
             ColumnLayout {
-                spacing: Padding.massive
-                anchors.top: bigCover?.bottom ?? parent.top
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                anchors.left: parent.left
-                anchors.margins: Padding.huge
+                Layout.fillWidth: true
+                Layout.margins: Padding.huge
+                Layout.topMargin: 0
+                spacing: Padding.small
                 PlayerSelector {}
                 MediaPlayerControls {
                     hasLyrics: root.displayingLyrics

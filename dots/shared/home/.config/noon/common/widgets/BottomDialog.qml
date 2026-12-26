@@ -10,7 +10,7 @@ Item {
     property int expandedHeight: 400
     property bool expand: false
     property bool show: false
-    property bool hint: true
+    property bool hint: false
     property bool floating: true
     property bool revealOnWheel: true
     property bool enableStagedReveal: true

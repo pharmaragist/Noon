@@ -79,7 +79,7 @@ BeatsPageContainer {
                     source: MediaPlayerService?.artUrl ?? ""
                     sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
                     tint: true
-                    tintLevel: 0.21
+                    tintLevel: 0.08
                     layer.enabled: true
                     layer.effect: OpacityMask {
                         maskSource: fadeMask
@@ -134,11 +134,9 @@ BeatsPageContainer {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: Padding.massive
-            spacing: Padding.large
+            spacing: Padding.small
 
-            PlayerSelector {
-                Layout.fillWidth: true
-            }
+            PlayerSelector {}
 
             MediaPlayerControls {
                 Layout.fillWidth: true

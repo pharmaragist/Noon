@@ -10,7 +10,6 @@ mainMod = "${Mem.wm.main_mod ?? 'SUPER'}"
 -- Apps
 terminal = "${Mem.wm.terminal}"
 terminal_alt = "${Mem.wm.terminal_alt}"
-terminal_opacity = ${Mem.wm.terminal_opacity}
 browser = "${Mem.wm.browser}"
 browser_alt = "${Mem.wm.browser_alt}"
 editor = "${Mem.wm.editor}"

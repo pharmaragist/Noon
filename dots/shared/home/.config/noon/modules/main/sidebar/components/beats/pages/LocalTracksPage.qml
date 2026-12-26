@@ -1,34 +1,26 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
-import QtQml.Models
 import qs.common
 import qs.common.widgets
-import qs.common.functions
 import qs.services
-import "../local"
 import "../"
 
-StyledRect {
+Item {
     id: root
 
-    signal dismiss
-    signal searchFocusRequested
-    signal contentFocusRequested
-    signal expandRequested
-
     property bool expanded
-    property string debouncedQuery
+    property string debouncedQuery: ""
+    property bool foldersOpen: false
+    readonly property var colors: MediaPlayerService?.colors ?? Colors
 
     Timer {
         id: debounceTimer
         interval: 200
-        repeat: false
-        onTriggered: root.debouncedQuery = controls.inputArea.text
+        onTriggered: root.debouncedQuery = toolbar.text
     }
 
     Connections {
-        target: controls.inputArea
+        target: toolbar.inputArea
         function onTextChanged() {
             debounceTimer.restart();
         }
@@ -38,7 +30,7 @@ StyledRect {
         id: filteredModel
         values: {
             const query = root.debouncedQuery.trim().toLowerCase();
-            const shuffleEnabled = Boolean(Mem.states && Mem.states.services && Mem.states.services.beats && Mem.states.services.beats.shuffleTracks);
+            const shuffleEnabled = Boolean(Mem.states?.services?.beats?.shuffleTracks);
             const all = BeatsService.library || [];
             const startsMatches = [];
             const includesMatches = [];
@@ -76,72 +68,245 @@ StyledRect {
         }
     }
 
-    StyledRectangularShadow {
-        target: controls
-    }
-
-    LocalControls {
-        id: controls
-    }
-
-    TrackContextMenu {
-        id: sharedMenu
-    }
-
     function playFrom(track) {
-        const values = filteredModel.values || [];
-        const files = values.map(t => t && t.file).filter(f => !!f);
-        const at = Math.max(0, files.indexOf(track && track.file));
+        const files = (filteredModel.values || []).map(t => t?.file).filter(Boolean);
+        const at = Math.max(0, files.indexOf(track?.file));
         BeatsService.playFiles(files.slice(at).concat(files.slice(0, at)));
     }
 
-    radius: Rounding.verylarge
-    color: "transparent"
-    colors: MediaPlayerService ? MediaPlayerService.colors : undefined
-
-    GridView {
-        id: grid
-        clip: true
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Padding.large
-        reuseItems: false
-        cacheBuffer: 400
-        model: filteredModel
-        readonly property int columns: controls.listMode ? 1 : (root.expanded ? 4 : 2)
-        cellWidth: width / columns
-        cellHeight: controls.listMode ? 110 : cellWidth
-        property string libPath: (Mem.beats && Mem.beats.directory ? Mem.beats.directory : "") + "/"
+        anchors.margins: Padding.verylarge
+        spacing: Padding.verylarge
 
+        TracksToolbar {
+            id: toolbar
+            Layout.fillWidth: true
+            colors: root.colors
+            placeholderText: "Search library"
+            drawerOpen: root.foldersOpen
+            drawerHeight: 40
+            actions: [
+                {
+                    icon: "shuffle",
+                    toggled: Boolean(Mem.states?.services?.beats?.shuffleTracks),
+                    action: () => Mem.states.services.beats.shuffleTracks = !Mem.states.services.beats.shuffleTracks
+                },
+                {
+                    icon: "refresh",
+                    toggled: false,
+                    action: () => BeatsService.fetchLibrary()
+                },
+                {
+                    icon: "folder",
+                    toggled: root.foldersOpen,
+                    action: () => root.foldersOpen = !root.foldersOpen
+                }
+            ]
 
-        delegate: TrackItem {
-            listMode: controls.listMode
-            implicitHeight: grid.cellHeight - margins
-            implicitWidth: grid.cellWidth - margins
-            title: modelData ? (modelData.title || "") : ""
-            artist: modelData ? (modelData.artist || "") : ""
-            coverArt: (modelData && modelData.cover) ? (grid.libPath + modelData.cover) : ""
+            RowLayout {
+                anchors.fill: parent
+                spacing: Padding.normal
 
-            eventArea.onClicked: event => {
-                if (!modelData)
-                    return;
-                if (event.button === Qt.LeftButton) {
-                    root.playFrom(modelData);
-                } else if (event.button === Qt.RightButton) {
-                    sharedMenu.trackPath = modelData.file ? (grid.libPath + modelData.file) : "";
-                    sharedMenu.trackName = modelData.title || "";
-                    sharedMenu.popup();
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    ListView {
+                        id: foldersList
+                        anchors.fill: parent
+                        orientation: Qt.Horizontal
+                        spacing: Padding.small
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: Mem.beats.folders
+
+                        delegate: Rectangle {
+                            id: folderChip
+                            required property string modelData
+                            readonly property bool active: modelData === Mem.beats.directory
+
+                            anchors.verticalCenter: parent?.verticalCenter
+                            implicitWidth: chipRow.implicitWidth + Padding.massive
+                            implicitHeight: 36
+                            radius: active ? Rounding.full : Rounding.large
+                            color: active
+                                ? root.colors.colPrimaryContainer
+                                : chipArea.containsMouse ? root.colors.colLayer2Hover : root.colors.colLayer2
+                            scale: chipArea.pressed ? 0.95 : 1
+
+                            Behavior on radius {
+                                SAnim {}
+                            }
+
+                            Behavior on color {
+                                CAnim {}
+                            }
+
+                            Behavior on scale {
+                                SAnim {}
+                            }
+
+                            RowLayout {
+                                id: chipRow
+                                anchors.centerIn: parent
+                                spacing: Padding.small
+
+                                Symbol {
+                                    text: folderChip.active ? "folder_open" : "folder"
+                                    font.pixelSize: 16
+                                    color: folderChip.active ? root.colors.colOnPrimaryContainer : root.colors.colOnLayer2
+                                }
+
+                                StyledText {
+                                    text: Paths.methods.folderNameForPath(folderChip.modelData)
+                                    truncate: true
+                                    Layout.maximumWidth: 160
+                                    font.pixelSize: Fonts.sizes.small
+                                    color: folderChip.active ? root.colors.colOnPrimaryContainer : root.colors.colOnLayer2
+                                }
+                            }
+
+                            MouseArea {
+                                id: chipArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: event => {
+                                    if (event.button === Qt.RightButton)
+                                        Mem.beats.folders = Mem.beats.folders.filter(path => path !== folderChip.modelData);
+                                    else
+                                        BeatsService.switchToFolder(folderChip.modelData);
+                                }
+                            }
+                        }
+                    }
+
+                    ScrollEdgeFade {
+                        target: foldersList
+                        vertical: false
+                        fadeSize: 24
+                        color: root.colors.colLayer0
+                        anchors.margins: 0
+                    }
+                }
+
+                Rectangle {
+                    implicitWidth: 36
+                    implicitHeight: 36
+                    radius: Rounding.large
+                    color: addArea.containsMouse ? root.colors.colPrimaryHover : root.colors.colPrimaryContainer
+                    scale: addArea.pressed ? 0.92 : 1
+
+                    Behavior on color {
+                        CAnim {}
+                    }
+
+                    Behavior on scale {
+                        SAnim {}
+                    }
+
+                    Symbol {
+                        anchors.centerIn: parent
+                        text: "add"
+                        font.pixelSize: 20
+                        color: addArea.containsMouse ? root.colors.colOnPrimary : root.colors.colOnPrimaryContainer
+                    }
+
+                    MouseArea {
+                        id: addArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: BeatsService.addNewFolder()
+                    }
                 }
             }
         }
-    }
 
-    MouseArea {
-        id: dismissArea
-        z: controls.z - 1
-        preventStealing: true
-        hoverEnabled: true
-        enabled: controls._expanded
-        anchors.fill: parent
-        onClicked: controls.mode = ""
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            GridView {
+                id: grid
+                property string activeDrawerKey: ""
+                readonly property int columns: root.expanded ? 4 : 2
+                readonly property string libPath: (Mem.beats?.directory ?? "") + "/"
+
+                clip: true
+                anchors.fill: parent
+                reuseItems: true
+                cacheBuffer: 160
+                model: filteredModel
+                cellWidth: width / columns
+                cellHeight: cellWidth
+
+                delegate: Item {
+                    required property int index
+                    required property var modelData
+                    readonly property string trackPath: modelData?.file ? (grid.libPath + modelData.file) : ""
+
+                    width: grid.cellWidth
+                    height: grid.cellHeight
+
+                    TrackItem {
+                        anchors.fill: parent
+                        anchors.margins: Padding.small
+                        colors: root.colors
+                        itemKey: trackPath
+                        activeDrawerKey: grid.activeDrawerKey
+                        title: modelData?.title ?? ""
+                        artist: modelData?.artist ?? ""
+                        coverArt: modelData?.cover ? (grid.libPath + modelData.cover) : ""
+                        clickAction: () => {
+                            if (modelData)
+                                root.playFrom(modelData);
+                        }
+                        leftAction: () => {
+                            if (trackPath)
+                                Qt.openUrlExternally("file://" + trackPath.substring(0, trackPath.lastIndexOf('/')));
+                        }
+                        rightAction: () => {
+                            if (trackPath)
+                                NoonUtils.trash(trackPath);
+                        }
+                        onRequestDrawerOpen: grid.activeDrawerKey = itemKey
+                        onRequestDrawerClose: if (grid.activeDrawerKey === itemKey)
+                            grid.activeDrawerKey = ""
+                    }
+                }
+            }
+
+            ScrollEdgeFade {
+                target: grid
+                vertical: true
+                color: root.colors.colLayer0
+                anchors.margins: 0
+            }
+
+            ColumnLayout {
+                visible: filteredModel.values.length === 0
+                anchors.centerIn: parent
+                spacing: Padding.small
+
+                Symbol {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: root.debouncedQuery.length > 0 ? "search_off" : "library_music"
+                    font.pixelSize: 36
+                    color: root.colors.colOnLayer0
+                    opacity: 0.45
+                }
+
+                StyledText {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: root.debouncedQuery.length > 0 ? "No matching tracks" : "No local tracks"
+                    font: Fonts.request("title", Fonts.sizes.normal)
+                    color: root.colors.colOnLayer0
+                    opacity: 0.7
+                }
+            }
+        }
     }
 }

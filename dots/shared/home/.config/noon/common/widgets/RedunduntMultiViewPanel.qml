@@ -15,7 +15,10 @@ SidebarItemContainer {
     readonly property int totalTabs: _list.length
     readonly property var tab: _list[selectedTabIndex]
     readonly property string source: tab ? path + tab.component + ".qml" : ""
-    readonly property var item: stack.currentItem
+    readonly property var item: {
+        const loader = pageRepeater.itemAt(selectedTabIndex);
+        return loader ? loader.item : null;
+    }
 
     function focusContent() {
         _pendingFocus = !item;
@@ -26,7 +29,6 @@ SidebarItemContainer {
         selectedTabIndex = Math.max(0, Math.min(index, totalTabs - 1));
     }
 
-    onSourceChanged: source ? stack.replace(null, Qt.resolvedUrl(source)) : stack.clear()
     onItemChanged: if (_pendingFocus && item)
         focusContent()
     onSelectedTabIndexChanged: if (selectedTabIndex >= 0)
@@ -65,27 +67,48 @@ SidebarItemContainer {
             }
         }
 
-        StyledStackView {
+        StackLayout {
             id: stack
 
             Layout.topMargin: Padding.huge
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            currentIndex: Math.max(0, Math.min(root.selectedTabIndex, root.totalTabs - 1))
 
-            onCurrentItemChanged: {
-                const page = currentItem, tab = root.tab;
-                if (!page || !tab)
-                    return;
-                if (tab.preloadTable) {
-                    for (const prop in tab.preloadTable)
-                        if (prop in page && prop in root)
-                            page[prop] = Qt.binding(() => root[prop]);
-                } else if (tab.preload && tab.preload in page && tab.preloadData !== undefined) {
-                    page[tab.preload] = Qt.binding(() => tab.preloadData);
+            Repeater {
+                id: pageRepeater
+                model: root._list
+
+                delegate: Loader {
+                    id: pageLoader
+                    required property int index
+                    required property var modelData
+                    readonly property bool isCurrent: index === root.selectedTabIndex
+                    property bool _everLoaded: isCurrent
+
+                    onIsCurrentChanged: if (isCurrent)
+                        _everLoaded = true
+
+                    active: _everLoaded
+                    source: active && modelData ? Qt.resolvedUrl(root.path + modelData.component + ".qml") : ""
+
+                    onLoaded: {
+                        const page = item;
+                        const tab = modelData;
+                        if (!page || !tab)
+                            return;
+                        if (tab.preloadTable) {
+                            for (const prop in tab.preloadTable)
+                                if (prop in page && prop in root)
+                                    page[prop] = Qt.binding(() => root[prop]);
+                        } else if (tab.preload && tab.preload in page && tab.preloadData !== undefined) {
+                            page[tab.preload] = Qt.binding(() => pageLoader.modelData?.preloadData);
+                        }
+                        if ("container" in page)
+                            page.container = Qt.binding(() => root);
+                    }
                 }
-                if ("container" in page)
-                    page.container = Qt.binding(() => root);
             }
 
             Keys.onPressed: event => {
@@ -108,6 +131,7 @@ SidebarItemContainer {
             }
         }
     }
+
     Component {
         id: secondaryComponent
         SecondaryTabBar {
@@ -127,9 +151,9 @@ SidebarItemContainer {
             }
         }
     }
+
     Component {
         id: primaryComponent
-
         PrimaryTabBar {
             id: primaryTabBar
             colors: root.colors
@@ -147,9 +171,9 @@ SidebarItemContainer {
             }
         }
     }
+
     Component {
         id: tertiaryComponent
-
         Toolbar {
             colors: root.colors
 

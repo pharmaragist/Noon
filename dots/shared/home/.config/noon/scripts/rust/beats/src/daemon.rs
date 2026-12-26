@@ -6,7 +6,7 @@ use std::fs::{self, OpenOptions};
 use std::os::unix::io::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
@@ -26,16 +26,10 @@ struct LyricsState {
     gen: u64,
 }
 
-struct PreviewState {
-    child: Option<(u32, Child)>,
-    paused_main: bool,
-}
-
 struct Daemon {
     player: Arc<Player>,
     music_dir: RwLock<String>,
     lyrics: Mutex<LyricsState>,
-    preview: Mutex<PreviewState>,
 }
 
 pub fn live_pid() -> Option<i32> {
@@ -116,10 +110,6 @@ pub fn serve() -> Result<()> {
             title: String::new(),
             gen: 0,
         }),
-        preview: Mutex::new(PreviewState {
-            child: None,
-            paused_main: false,
-        }),
     });
 
     let cmd_thread = {
@@ -141,7 +131,6 @@ pub fn serve() -> Result<()> {
     let _ = cmd_thread.join();
     let _ = lyr_thread.join();
 
-    d.stop_preview(false);
     if let Some(m) = mpris {
         m.close();
     }
@@ -216,7 +205,6 @@ pub fn kill() -> Result<()> {
         }
         let _ = fs::remove_file(store::pid_path());
     }
-    let _ = Command::new("pkill").args(["-f", "beats-preview"]).status();
     thread::sleep(Duration::from_secs(1));
     eprintln!("All stopped.");
     Ok(())
@@ -249,10 +237,6 @@ fn cmd_loop(d: Arc<Daemon>) {
         {
             d.player.refresh_config();
             *d.music_dir.write().unwrap() = dir;
-        }
-        if cmd.command == "preview" {
-            d.handle_preview(&cmd);
-            continue;
         }
         let name = cmd.command.clone();
         let result = catch_unwind(AssertUnwindSafe(|| d.exec(&cmd)));
@@ -334,39 +318,16 @@ impl Daemon {
         let a = cmd.a.as_ref();
         let p = &self.player;
         match cmd.command.as_str() {
-            "playByName" => {
-                self.stop_preview(true);
-                p.play_by_name(&s(a));
-            }
-            "playFile" => {
-                self.stop_preview(true);
-                p.play_file(&s(a));
-            }
-            "playFiles" => {
-                self.stop_preview(true);
-                p.play_files(&strings(a));
-            }
-            "playUrl" => {
-                self.stop_preview(true);
-                p.play_url(&s(a));
-            }
-            "buildPlaylist" => {
-                self.stop_preview(true);
-                p.build_playlist(&s(a));
-            }
+            "playByName" => p.play_by_name(&s(a)),
+            "playFile" => p.play_file(&s(a)),
+            "playFiles" => p.play_files(&strings(a)),
+            "buildPlaylist" => p.build_playlist(&s(a)),
             "playPause" => p.play_pause(),
             "pause" => p.pause(true),
             "resume" => p.pause(false),
-            "next" => {
-                self.stop_preview(true);
-                p.next();
-            }
-            "prev" => {
-                self.stop_preview(true);
-                p.prev();
-            }
+            "next" => p.next(),
+            "prev" => p.prev(),
             "stop" => p.stop(),
-            "previewStop" => self.stop_preview(true),
             "seekBy" => {
                 p.seek(f64_arg(a), true);
             }
@@ -392,92 +353,6 @@ impl Daemon {
         state.title.clear();
         state.gen += 1;
     }
-
-    fn handle_preview(self: &Arc<Self>, cmd: &models::Command) {
-        let url = s(cmd.a.as_ref());
-        if !url.is_empty() {
-            self.start_preview(&url);
-        }
-    }
-
-    fn start_preview(self: &Arc<Self>, url: &str) {
-        if Command::new("sh")
-            .args(["-c", "command -v mpv"])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map(|st| !st.success())
-            .unwrap_or(true)
-        {
-            eprintln!("beats: preview: mpv not found");
-            return;
-        }
-        let mut preview = self.preview.lock().unwrap();
-        self.stop_preview_locked(&mut preview, false);
-        self.player.pause(true);
-        preview.paused_main = true;
-        let Ok(child) = Command::new("mpv")
-            .args(["--no-video", "--title=beats-preview", url])
-            .spawn()
-        else {
-            preview.paused_main = false;
-            self.player.pause(false);
-            return;
-        };
-        let id = child.id();
-        preview.child = Some((id, child));
-        drop(preview);
-
-        let d = Arc::clone(self);
-        thread::spawn(move || loop {
-            {
-                let mut preview = d.preview.lock().unwrap();
-                let Some((cid, child)) = preview.child.as_mut() else {
-                    return;
-                };
-                if *cid != id {
-                    return;
-                }
-                match child.try_wait() {
-                    Ok(Some(_)) => {
-                        preview.child = None;
-                        if preview.paused_main {
-                            preview.paused_main = false;
-                            d.player.pause(false);
-                        }
-                        return;
-                    }
-                    Ok(None) => {}
-                    Err(_) => {
-                        preview.child = None;
-                        if preview.paused_main {
-                            preview.paused_main = false;
-                            d.player.pause(false);
-                        }
-                        return;
-                    }
-                }
-            }
-            thread::sleep(Duration::from_millis(50));
-        });
-    }
-
-    fn stop_preview_locked(&self, preview: &mut PreviewState, resume: bool) {
-        if let Some((_, child)) = preview.child.as_mut() {
-            let _ = child.kill();
-            let _ = child.wait();
-            preview.child = None;
-        }
-        if resume && preview.paused_main {
-            preview.paused_main = false;
-            self.player.pause(false);
-        }
-    }
-
-    fn stop_preview(&self, resume: bool) {
-        let mut preview = self.preview.lock().unwrap();
-        self.stop_preview_locked(&mut preview, resume);
-    }
 }
 
 fn lyrics_loop(d: Arc<Daemon>) {
@@ -488,10 +363,6 @@ fn lyrics_loop(d: Arc<Daemon>) {
         thread::sleep(Duration::from_millis(500));
         d.lyrics_tick();
     }
-}
-
-fn is_remote(file: &str) -> bool {
-    file.starts_with("http://") || file.starts_with("https://") || file.starts_with("ytdl://")
 }
 
 impl Daemon {
@@ -524,9 +395,6 @@ impl Daemon {
         let music_dir = self.music_dir.read().unwrap().clone();
         if let Err(e) = store::write_json(&store::lyrics_path(&music_dir), &blank) {
             eprintln!("beats: lyrics: {e}");
-        }
-        if is_remote(&file) {
-            return;
         }
         let d = Arc::clone(self);
         let dir = music_dir;

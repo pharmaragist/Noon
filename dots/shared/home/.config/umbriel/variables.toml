@@ -1,8 +1,8 @@
 # Generated from Mem.wm
 
 [layout]
-mode = 'scrolling'
-gap = 2
+mode = 'dwindle'
+gap = 12
 
 [input.cursor]
 theme = 'MacOS-Tahoe-Cursor'
@@ -15,11 +15,11 @@ shortcuts = false
 
 [appearance]
 border_width = 0
-corner_radius = 6
+corner_radius = 22
 
 [appearance.blur]
 enabled = false
-passes = 2
+passes = 3
 radius = 2
 noise = 0.02
 optimized = true
@@ -35,7 +35,7 @@ scale = 1
 scale = 1
 
 [keybinds]
-"Super+T" = "spawn foot"
+"Super+T" = "spawn kitty"
 "Super+Return" = "spawn kitty"
 "Super+C" = "spawn zed /home/pharmaracist/.config/noon"
 "Super+E" = "spawn stoa"
@@ -49,4 +49,4 @@ blur = false
 tearing = false
 
 [include.optional]
-files = ["core/animations/snappy.toml"]
+files = ["core/animations/standard.toml"]

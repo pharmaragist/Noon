@@ -44,7 +44,8 @@ LazyLoader {
             left: {
 
                 if (barPosition === "top" || barPosition === "bottom") {
-                    const mapped = root.QsWindow?.mapFromItem(root.hoverTarget, (root.hoverTarget.width - popupBackground.implicitWidth) / 2, 0);
+                    const win = root.QsWindow?.window;
+                    const mapped = (win && root.hoverTarget?.QsWindow?.window) ? win.mapFromItem(root.hoverTarget, (root.hoverTarget.width - popupBackground.implicitWidth) / 2, 0) : null;
                     if (!mapped)
                         return BarData.currentBarExclusiveSize;
 
@@ -71,7 +72,8 @@ LazyLoader {
             top: {
 
                 if (barPosition === "left" || barPosition === "right") {
-                    const mapped = root.QsWindow?.mapFromItem(root.hoverTarget, 0, (root.hoverTarget.height - popupBackground.implicitHeight) / 2);
+                    const win = root.QsWindow?.window;
+                    const mapped = (win && root.hoverTarget?.QsWindow?.window) ? win.mapFromItem(root.hoverTarget, 0, (root.hoverTarget.height - popupBackground.implicitHeight) / 2) : null;
                     if (!mapped)
                         return BarData.currentBarExclusiveSize;
 

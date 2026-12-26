@@ -29,6 +29,6 @@ Scope {
     }
     WidgetLoader {
         active: Compositor.isNiri
-        source: Qt.resolvedUrl("NiriOverviewBg.qml")
+        source: Qt.resolvedUrl("bg/NiriOverviewBg.qml")
     }
 }

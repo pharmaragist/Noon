@@ -9,7 +9,6 @@ mainMod = "SUPER"
 -- Apps
 terminal = "kitty"
 terminal_alt = "kitty"
-terminal_opacity = 1
 browser = "firefox"
 browser_alt = "firefox"
 editor = "zed"

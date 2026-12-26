@@ -1,149 +1,137 @@
 import QtQuick
-import QtQuick.Layouts
-import qs.services
 import qs.common
 import qs.common.widgets
+import qs.services
 
-StyledRect {
+SwipeActionCard {
     id: root
 
-    required property var modelData
-    required property int index
-    readonly property alias eventArea: eventArea
-    property string title
-    property string artist
-    property string coverArt
-    property bool isPlaylist
-    property var action
-    property bool listMode: false
-    property int margins: listMode ? Padding.small : Padding.large
-    readonly property real fontScale: listMode ? 1 : 0.9
+    property string title: ""
+    property string artist: ""
+    property string coverArt: ""
 
-    clip: true
-    color: "transparent"
-    colors: MediaPlayerService?.colors
-    radius: listMode ? Rounding.large : Rounding.huge
+    enableAnimations: false
+    radius: root.hovered && !root.isOpen ? Rounding.silly : Rounding.verylarge
+    scale: root.pressed && !root.isOpen ? 0.96 : 1
+    colors: MediaPlayerService?.colors ?? Colors
+    color: colors.colLayer2
+    leftActionIcon: "folder_open"
+    leftActionFilled: true
+    rightActionIcon: "delete"
+    leftActionColor: colors.colPrimary
+    leftActionIconColor: colors.colOnPrimary
+    rightActionColor: colors.colError
+    rightActionIconColor: colors.colOnError
+    toggleLeftFillOnClick: false
+    toggleRightFillOnClick: false
 
-    // topRadius: listMode ? (index === 0 ? Rounding.large : Rounding.verytiny) : Rounding.huge
-    // bottomRadius: listMode ? (index === parent?.count - 1 ? Rounding.large : Rounding.verytiny) : Rounding.huge
-
-    signal preview(url: string, x: int, y: int)
-
-    MouseArea {
-        id: eventArea
-        z: 99
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        propagateComposedEvents: true
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        anchors.fill: parent
-        onClicked: event => {
-            root.animate();
-            if (action)
-                action(event);
-        }
+    Behavior on radius {
+        SAnim {}
     }
 
-    StyledRect {
-        id: footer
-        z: 999
-        clip: true
+    Behavior on scale {
+        SAnim {}
+    }
 
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.left: root.listMode ? coverArt.right : parent.left
-        anchors.leftMargin: root.listMode ? Padding.small : 0
-        leftRadius: root.listMode ? Rounding.verytiny : 0
-        enableAnimations: false
+    contentItem: Item {
+        Symbol {
+            visible: coverImg.status !== Image.Ready
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -Padding.normal
+            text: "music_note"
+            font.pixelSize: 40
+            color: root.colors.colSecondary
+            opacity: 0.55
+        }
 
-        color: root.colors.colLayer2
-        width: parent.width - 50
-        height: !root.listMode ? 50 : parent.height
-        RowLayout {
+        Image {
+            id: coverImg
+            anchors.fill: parent
+            source: root.coverArt ? Qt.resolvedUrl(root.coverArt) : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
+            sourceSize: Qt.size(256, 256)
+            visible: status === Image.Ready
+        }
+
+        Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.rightMargin: Padding.veryhuge
-            anchors.leftMargin: Padding.veryhuge
-            spacing: Padding.huge
-            implicitHeight: 50
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 0
-
-                StyledText {
-                    font: Fonts.request("title", 18 * root.fontScale)
-                    text: root.title
-                    Layout.preferredHeight: 21
-                    Layout.fillWidth: true
-                    truncate: true
-                    color: root.colors.colOnLayer0
+            anchors.bottom: parent.bottom
+            height: parent.height * 0.42
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: "transparent"
                 }
-
-                StyledText {
-                    font: Fonts.request("main", 14 * root.fontScale)
-                    text: root.artist
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 21
-                    truncate: true
-                    opacity: 0.75
-                    color: root.colors.colOnLayer0
+                GradientStop {
+                    position: 0.5
+                    color: Qt.alpha(root.colors.colShadow, 0.45)
+                }
+                GradientStop {
+                    position: 1.0
+                    color: Qt.alpha(root.colors.colShadow, 0.85)
                 }
             }
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: Padding.normal
+            width: 34
+            height: 34
+            radius: Rounding.full
+            color: root.colors.colPrimary
+            opacity: root.hovered && !root.isOpen ? 1 : 0
+            scale: root.hovered && !root.isOpen ? 1 : 0.7
+
+            Behavior on opacity {
+                SAnim {}
+            }
+
+            Behavior on scale {
+                SAnim {}
+            }
+
             Symbol {
-                visible: root.isPlaylist
-                font.pixelSize: 20
-                text: "list"
-                color: root.colors.colOnLayer0
+                anchors.centerIn: parent
+                fill: 1
+                text: "play_arrow"
+                font.pixelSize: 19
+                color: root.colors.colOnPrimary
             }
         }
-    }
 
-    StyledRect {
-        id: coverArt
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        implicitWidth: height
-        leftRadius: listMode ? Rounding.large : 0
-        rightRadius: listMode ? Rounding.verytiny : 0
-        color: root.colors.colLayer2
-        clip: true
-        enableAnimations: false
-
-        Symbol {
-            text: "music_note"
-            visible: !modelData.thumbnail
-            anchors.centerIn: parent
-            font.pixelSize: root.listMode ? 28 : 54
-            color: root.colors.colSecondary
+        StyledText {
+            id: artistText
+            visible: !!root.artist
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Padding.verylarge
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: Padding.verylarge
+            anchors.rightMargin: Padding.verylarge
+            text: root.artist
+            truncate: true
+            font: Fonts.request("main", Fonts.sizes.verysmall)
+            color: Qt.alpha("#ffffff", 0.78)
         }
 
-        StyledImage {
-            z: 99999
-            anchors.fill: parent
-            source: Qt.resolvedUrl(root?.coverArt) || ""
-        }
-    }
-    function animate() {
-        feedAnim.running = true;
-    }
-    SequentialAnimation {
-        id: feedAnim
-        running: false
-        Anim {
-            target: root
-            property: "scale"
-            to: 0.94
-            duration: 150
-        }
-        Anim {
-            target: root
-            property: "scale"
-            to: 1
-            duration: 200
+        StyledText {
+            anchors.bottom: artistText.visible ? artistText.top : parent.bottom
+            anchors.bottomMargin: artistText.visible ? Padding.tiny : Padding.verylarge
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: Padding.verylarge
+            anchors.rightMargin: Padding.verylarge
+            text: root.title
+            truncate: true
+            font: Fonts.request("main", Fonts.sizes.small, {
+                weight: Font.Medium
+            })
+            color: "#ffffff"
         }
     }
 }

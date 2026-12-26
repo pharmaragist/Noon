@@ -21,6 +21,7 @@ QtObject {
     property var focusItem: null
     property bool toggleOnStrip: false
     property bool fill: true
+    property int alignment: 0
     property string style: "bulge"
     property real dimAround: 0
     property real gap: 8
@@ -87,6 +88,17 @@ QtObject {
         return !!slot && slot.owner === root;
     }
 
+    function alignedPos(span, len, horizontal, fallback) {
+        const a = root.alignment;
+        if (a & (horizontal ? Qt.AlignLeft : Qt.AlignTop))
+            return 0;
+        if (a & (horizontal ? Qt.AlignRight : Qt.AlignBottom))
+            return Math.round(span - len);
+        if (a & (horizontal ? Qt.AlignHCenter : Qt.AlignVCenter))
+            return Math.round((span - len) / 2);
+        return fallback;
+    }
+
     function bindBlobToRoot(b) {
         b.length = Qt.binding(() => Math.round(root.length));
         b.depth = Qt.binding(() => Math.round(root.depth));
@@ -101,8 +113,50 @@ QtObject {
             if (!root.panel)
                 return 0;
             const span = root.horiz ? root.panel.width : root.panel.height;
-            return Math.round(isNaN(root.pos) ? (span - b.length) / 2 : root.pos);
+            return root.alignedPos(span, b.length, root.horiz, Math.round(isNaN(root.pos) ? (span - b.length) / 2 : root.pos));
         });
+    }
+
+    onAlignmentChanged: if (blob && content && content.parent === blob.area) _applyContentLayout()
+    onFillChanged: if (blob && content && content.parent === blob.area) _applyContentLayout()
+
+    function _clearContentAnchors() {
+        if (!content)
+            return;
+        content.anchors.fill = undefined;
+        content.anchors.centerIn = undefined;
+        content.anchors.left = undefined;
+        content.anchors.right = undefined;
+        content.anchors.top = undefined;
+        content.anchors.bottom = undefined;
+        content.anchors.horizontalCenter = undefined;
+        content.anchors.verticalCenter = undefined;
+    }
+
+    function _applyContentLayout() {
+        if (!content || !blob)
+            return;
+        _clearContentAnchors();
+        if (fill) {
+            content.anchors.fill = blob.area;
+            return;
+        }
+        const h = alignment & Qt.AlignHorizontal_Mask;
+        const v = alignment & Qt.AlignVertical_Mask;
+
+        if (h === Qt.AlignLeft)
+            content.anchors.left = blob.area.left;
+        else if (h === Qt.AlignRight)
+            content.anchors.right = blob.area.right;
+        else
+            content.anchors.horizontalCenter = blob.area.horizontalCenter;
+
+        if (v === Qt.AlignTop)
+            content.anchors.top = blob.area.top;
+        else if (v === Qt.AlignBottom)
+            content.anchors.bottom = blob.area.bottom;
+        else
+            content.anchors.verticalCenter = blob.area.verticalCenter;
     }
 
     function open() {
@@ -128,10 +182,7 @@ QtObject {
             hovered = slot.hover.hovered;
             bindBlobToRoot(blob);
             content.parent = blob.area;
-            if (fill)
-                content.anchors.fill = blob.area;
-            else
-                content.anchors.centerIn = blob.area;
+            _applyContentLayout();
             blob.open = true;
             return;
         }
@@ -143,10 +194,7 @@ QtObject {
             });
             bindBlobToRoot(blob);
             content.parent = blob.area;
-            if (fill)
-                content.anchors.fill = blob.area;
-            else
-                content.anchors.centerIn = blob.area;
+            _applyContentLayout();
             blobHover = hoverComp.createObject(blob.hit, {
                 targetOwner: root
             });
@@ -168,8 +216,7 @@ QtObject {
     function releaseContent() {
         if (!content)
             return;
-        content.anchors.fill = null;
-        content.anchors.centerIn = null;
+        _clearContentAnchors();
         content.parent = null;
     }
 

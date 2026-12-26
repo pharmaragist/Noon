@@ -58,7 +58,7 @@ default_floating_size = { height = 0.98 }
 default_position = { x = 100, y = 0, anchor = "right" }
 
 [[window_rule]]
-match.app_id = "^org\\.quickshell.*"
+match.app_id = "^noon.*"
 default_floating = true
 default_floating_size = { width = 0.5, height = 0.55 }
 

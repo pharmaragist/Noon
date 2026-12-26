@@ -51,31 +51,3 @@ pub struct Command {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub b: Option<serde_json::Value>,
 }
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct Item {
-    pub title: String,
-    pub artist: String,
-    #[serde(rename = "videoId")]
-    pub video_id: String,
-    pub url: String,
-    pub thumbnail: String,
-    #[serde(rename = "isPlaylist")]
-    pub is_playlist: bool,
-    #[serde(default, deserialize_with = "non_null_vec")]
-    pub tracks: Vec<Item>,
-    pub via: String,
-    pub views: Option<serde_json::Value>,
-    pub duration: Option<serde_json::Value>,
-    pub year: Option<serde_json::Value>,
-    #[serde(rename = "isExplicit")]
-    pub is_explicit: Option<serde_json::Value>,
-    pub album: Option<serde_json::Value>,
-}
-
-fn non_null_vec<'de, D>(d: D) -> Result<Vec<Item>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    Ok(Option::<Vec<Item>>::deserialize(d)?.unwrap_or_default())
-}

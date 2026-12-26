@@ -49,7 +49,7 @@ Singleton {
         ]
     }
     readonly property QtObject sizes: QtObject {
-        property real scale: 1
+        property real scale: Mem.options.appearance.font?.scale ?? 1
         property int verysmall: 12 * scale
         property int small: 14 * scale
         property int normal: 16 * scale
@@ -60,38 +60,44 @@ Singleton {
         property int subTitle: 32 * scale
         property int title: 46 * scale
     }
+    readonly property var _opszRanges: ({
+            "materialIcons": [20, 48],
+            "numbers": [8, 144],
+            "default": [6, 144]
+        })
+
     readonly property var presets: ({
             "main": {
                 "family": root.family.main,
                 "variableAxes": {
-                    "rond": 100,
+                    "ROND": 100,
                     "wght": 450,
-                    "wdth": 85,
-                    "opsz": 100,
-                    "grad": 100
+                    "wdth": 92,
+                    "opsz": 16,
+                    "GRAD": 15
                 }
             },
             "banner": {
-                "family": "Climate Crisis",
-                "variableAxes": {}
+                "family": root.family.display
             },
             "title": {
                 "family": root.family.main,
                 "variableAxes": {
-                    "rond": 50,
-                    "wght": 500,
-                    "wdth": 90,
-                    "opsz": 144,
-                    "grad": 150
+                    "ROND": 50,
+                    "wght": 550,
+                    "wdth": 95,
+                    "opsz": 24,
+                    "GRAD": 25
                 }
             },
             "reading": {
                 "family": root.family.main,
                 "variableAxes": {
-                    "wght": 450,
-                    "wdth": 77,
-                    "opsz": 70,
-                    "grad": 74
+                    "ROND": 25,
+                    "wght": 400,
+                    "wdth": 98,
+                    "opsz": 16,
+                    "GRAD": 0
                 }
             },
             "mono": {
@@ -106,19 +112,19 @@ Singleton {
             "longNumbers": {
                 "family": "Google Sans Flex",
                 "variableAxes": {
-                    "xtra": 100,
-                    "opsz": 144,
-                    "wdth": 10,
-                    "wght": 400
+                    "ROND": 50,
+                    "wght": 400,
+                    "wdth": 30,
+                    "opsz": 72
                 }
             },
             "numbers": {
                 "family": "Roboto Flex",
                 "variableAxes": {
                     "wght": 600,
-                    "ytfi": 788,
-                    "opsz": 144,
-                    "wdth": 50
+                    "YTFI": 788,
+                    "opsz": 48,
+                    "wdth": 60
                 }
             },
             "lyrics": {
@@ -128,19 +134,41 @@ Singleton {
                 }
             },
             "materialIcons": {
-                "family": root.family.iconMaterial
+                "family": root.family.iconMaterial,
+                "variableAxes": {
+                    "FILL": 0,
+                    "GRAD": 0,
+                    "wght": 400,
+                    "opsz": 24
+                }
             }
         })
 
     function request(name, size, props = {}) {
         if (!name || !size)
             return;
-        const _size = typeof size === "string" ? sizes[size] : size;
-        const spec = ignoreVariableSpecs ? ({}) : presets[name];
-        const final = Object.assign({}, spec, {
-            "pixelSize": parseInt(_size)
-        }, props);
-        return Qt.font(final);
+        const rawSize = typeof size === "string" ? sizes[size] : size;
+        const pixelSize = parseInt(props.pixelSize ?? rawSize);
+        const spec = presets[name] ?? presets.main;
+        const finalSpec = Object.assign({}, spec, props, {
+            "pixelSize": pixelSize
+        });
+
+        if (ignoreVariableSpecs) {
+            delete finalSpec.variableAxes;
+        } else if (spec.variableAxes || props.variableAxes) {
+            const axes = Object.assign({}, spec.variableAxes, props.variableAxes);
+            if ("opsz" in axes && !(props.variableAxes && "opsz" in props.variableAxes)) {
+                const range = _opszRanges[name] ?? _opszRanges.default;
+                axes.opsz = Math.max(range[0], Math.min(range[1], pixelSize));
+            }
+            if ("wght" in axes && props.weight !== undefined && !(props.variableAxes && "wght" in props.variableAxes)) {
+                axes.wght = props.weight;
+            }
+            finalSpec.variableAxes = axes;
+        }
+
+        return Qt.font(finalSpec);
     }
 
     function changeSystemFont(family) {

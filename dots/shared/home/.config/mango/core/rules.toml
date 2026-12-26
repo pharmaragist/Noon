@@ -22,7 +22,7 @@ height = 0.98
 offset_x = -100
 
 [[rule.window_rule]]
-app_id = "^org.quickshell.*"
+app_id = "^(org.quickshell|noon*)$"
 is_floating = 1
 width = 0.5
 height = 0.55

@@ -15,7 +15,6 @@ JsonAdapter {
     property string animation_style: "standard"
     property string animation_mode: "slidevert"
 
-    property real terminal_opacity: 1
     property real animation_scale: 0.85
     property real hypr_col_alpha: 50
     property real bar_width: 50

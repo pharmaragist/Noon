@@ -53,6 +53,7 @@ end
 
 local floating_apps = {
     { class = "org.quickshell.*",                         size = "50% 55%", center = true },
+    { class = "*noon*",                                   size = "50% 55%", center = true },
     { class = "org.kde.kclock.*",                         size = "50% 55%" },
     { class = "hyprland-share-picker.*",                  size = "25% 40%", center = true },
     { class = "pavucontrol-qt",                           size = "60% 65%", center = true },

@@ -11,7 +11,6 @@ mainMod = "SUPER"
 -- Apps
 terminal = "foot"
 terminal_alt = "kitty"
-terminal_opacity = 1
 browser = "firefox"
 browser_alt = "hellium"
 editor = "zed"

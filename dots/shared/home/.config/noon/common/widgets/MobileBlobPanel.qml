@@ -54,7 +54,8 @@ BlobPanel {
         if (fullScreen)
             return 0;
         const span = dockHoriz ? blob.parent.width : blob.parent.height;
-        return isNaN(along) ? Math.round((span - blob.length) / 2) : clamp(along, dockHoriz, blob.length, 0);
+        const fallback = isNaN(along) ? Math.round((span - blob.length) / 2) : clamp(along, dockHoriz, blob.length, 0);
+        return clamp(alignedPos(span, blob.length, dockHoriz, fallback), dockHoriz, blob.length, 0);
     }
     function dockPoint() {
         const p = blob.parent, a = restAlong(), d = blob.m + (style === "float" ? gap : 0);

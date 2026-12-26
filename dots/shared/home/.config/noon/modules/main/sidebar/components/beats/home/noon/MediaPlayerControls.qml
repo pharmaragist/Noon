@@ -19,9 +19,8 @@ ColumnLayout {
     Layout.fillWidth: true
 
     RowLayout {
-        Layout.preferredHeight: 100
         Layout.fillWidth: true
-        spacing: Padding.massive
+        spacing: root.showCover ? Padding.large : 0
 
         Revealer {
             reveal: root?.showCover
@@ -111,8 +110,7 @@ ColumnLayout {
 
 
     RowLayout {
-        spacing: Padding.small
-        Layout.fillWidth: true
+        spacing: Padding.normal
         Layout.alignment: Qt.AlignHCenter
         MediaButton {
             materialIcon: "shuffle"
@@ -145,7 +143,7 @@ ColumnLayout {
                 rotation: dummy + progress * 360
 
                 RotationAnimation on dummy {
-                    running: true
+                    running: root.isPlaying && root.visible
                     duration: 25000
                     loops: Animation.Infinite
                     from: 0

@@ -62,7 +62,7 @@ impl Root {
     }
     #[zbus(property)]
     fn supported_uri_schemes(&self) -> Vec<&'static str> {
-        vec!["file", "http", "https"]
+        vec!["file"]
     }
     #[zbus(property)]
     fn supported_mime_types(&self) -> Vec<&'static str> {
@@ -102,10 +102,6 @@ fn obj_variant(s: &str) -> OwnedVariant {
             .expect("valid fallback path")
     });
     variant(path)
-}
-
-fn is_remote(file: &str) -> bool {
-    file.starts_with("http://") || file.starts_with("https://") || file.starts_with("ytdl://")
 }
 
 fn cover_url(dir: &str, rel: &str) -> String {
@@ -153,7 +149,7 @@ fn metadata(shared: &Shared) -> HashMap<String, OwnedVariant> {
         "mpris:trackid".into(),
         obj_variant(&format!("{TRACK_PREFIX}{hex}")),
     );
-    if !file.is_empty() && !is_remote(&file) {
+    if !file.is_empty() {
         if let Some(art) =
             Option::from(cover_url(&shared.player.music_dir(), &file)).filter(|s| !s.is_empty())
         {
@@ -248,8 +244,6 @@ impl MprisPlayer {
                 .and_then(|u| u.to_file_path().ok())
                 .unwrap_or_else(|| Path::new(path).to_path_buf());
             self.shared.player.play_file(&decoded.to_string_lossy());
-        } else {
-            self.shared.player.play_url(uri);
         }
     }
 

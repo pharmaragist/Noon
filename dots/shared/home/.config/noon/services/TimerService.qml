@@ -8,306 +8,231 @@ import qs.common
 Singleton {
     id: root
 
-    property var timers: Mem.timers.timers
-    property int nextTimerId: Mem.timers.nextTimerId
+    readonly property ListModel timerModel: ListModel {}
+    readonly property var timers: Mem.timers.timers ?? []
+    readonly property list<var> presets: Mem.timers.presets
+
+    property int _runningCount: 0
+    readonly property bool hasRunningTimers: _runningCount > 0
 
     signal timerFinished(int timerId, string name)
 
-    readonly property list<var> presets: Mem.timers.presets
+    Component.onCompleted: if (Mem.ready) _load()
 
-    Component.onCompleted: {
-        cleanStale();
+    Connections {
+        target: Mem
+        function onReadyChanged() {
+            if (Mem.ready)
+                root._load();
+        }
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.hasRunningTimers
+        onTriggered: root.checkExpired()
     }
 
     function reload() {
+        if (Mem.ready)
+            _load();
     }
 
-    function remainingTime(timer) {
-        if (!timer)
+    function _load() {
+        timerModel.clear();
+        for (const t of (Mem.timers.timers ?? [])) {
+            if (!t)
+                continue;
+            const dur = Math.max(0, Math.floor(Number(t.duration) || 0));
+            const rem = t.remaining !== undefined ? Math.max(0, Math.floor(Number(t.remaining) || 0)) : dur;
+            timerModel.append({
+                id: Number(t.id),
+                name: String(t.name ?? "Timer"),
+                duration: dur,
+                remaining: rem,
+                startedIn: Number(t.startedIn) || 0.0,
+                icon: String(t.icon ?? "timer")
+            });
+        }
+        _sync(false);
+        checkExpired();
+    }
+
+    function _sync(persist = true) {
+        let running = 0;
+        const out = [];
+        for (let i = 0; i < timerModel.count; i++) {
+            const t = timerModel.get(i);
+            if (t.startedIn > 0)
+                running++;
+            if (persist)
+                out.push({ id: t.id, name: t.name, duration: t.duration, remaining: t.remaining, startedIn: t.startedIn, icon: t.icon });
+        }
+        _runningCount = running;
+        if (persist)
+            Mem.timers.timers = out;
+    }
+
+    function _indexOf(timerId) {
+        for (let i = 0; i < timerModel.count; i++)
+            if (timerModel.get(i).id === timerId)
+                return i;
+        return -1;
+    }
+
+    function isRunning(t) {
+        return !!t && t.startedIn > 0;
+    }
+
+    function remainingTime(t) {
+        if (!t)
             return 0;
-
-        if (!timer.startedIn)
-            return timer.duration;
-
-        return Math.max(0, timer.duration - Math.floor((Date.now() - timer.startedIn) / 1000));
-    }
-
-    function isRunning(timer) {
-        return !!timer?.startedIn;
+        const base = Math.max(0, Math.floor(t.remaining !== undefined ? t.remaining : t.duration));
+        return t.startedIn > 0 ? Math.max(0, base - Math.floor((Date.now() - t.startedIn) / 1000)) : base;
     }
 
     function addAndStartTimer(name, duration) {
-        const id = addTimer(name, duration, false);
-
-        Qt.callLater(() => startTimer(id));
-
-        return id;
+        return addTimer(name, duration, false, true);
     }
 
-    function addTimer(name, duration, isPreset, autoStart = false, wakeTime = null) {
-        const newTimer = {
-            id: nextTimerId,
-            name: name,
-            duration: duration,
-            startedIn: autoStart ? Date.now() : 0,
-            icon: root.presets.find(p => p.duration === duration)?.icon ?? (wakeTime ? "alarm-clock-elapsed" : "timer")
-        };
+    function addTimer(name, duration, isPreset = false, autoStart = true, isAlarm = false) {
+        const secs = Math.floor(Number(duration) || 0);
+        if (secs <= 0)
+            return -1;
 
-        Mem.timers.nextTimerId = nextTimerId + 1;
-        Mem.timers.timers = timers.concat([newTimer]);
+        const id = Mem.timers.nextTimerId;
+        Mem.timers.nextTimerId = id + 1;
+
+        timerModel.append({
+            id: id,
+            name: (name && String(name).trim()) || (isAlarm ? "Wake Alarm" : "Timer"),
+            duration: secs,
+            remaining: secs,
+            startedIn: autoStart ? Date.now() : 0.0,
+            icon: root.presets.find(p => p.duration === secs)?.icon ?? (isAlarm ? "alarm-clock-elapsed" : "timer")
+        });
+        _sync();
 
         if (autoStart)
             NoonUtils.playSound("message");
-
-        return newTimer.id;
+        return id;
     }
 
     function removeTimer(timerId) {
-        Mem.timers.timers = timers.filter(t => t.id !== timerId);
+        const i = _indexOf(timerId);
+        if (i === -1)
+            return;
+        timerModel.remove(i);
+        _sync();
     }
 
     function startTimer(timerId) {
-        const timer = timers.find(t => t.id === timerId);
-
-        if (!timer || remainingTime(timer) <= 0)
+        const i = _indexOf(timerId);
+        if (i === -1)
             return;
-
-        Mem.timers.timers = timers.map(t => {
-            if (t.id !== timerId)
-                return t;
-
-            return {
-                id: t.id,
-                name: t.name,
-                duration: t.duration,
-                startedIn: Date.now(),
-                icon: t.icon
-            };
-        });
-
+        const t = timerModel.get(i);
+        if (isRunning(t) || remainingTime(t) <= 0)
+            return;
+        timerModel.setProperty(i, "remaining", remainingTime(t));
+        timerModel.setProperty(i, "startedIn", Date.now());
+        _sync();
         NoonUtils.playSound("message");
     }
 
     function pauseTimer(timerId) {
-        const timer = timers.find(t => t.id === timerId);
-
-        if (!timer)
+        const i = _indexOf(timerId);
+        if (i === -1)
             return;
-
-        const remaining = remainingTime(timer);
-
-        Mem.timers.timers = timers.map(t => {
-            if (t.id !== timerId)
-                return t;
-
-            return {
-                id: t.id,
-                name: t.name,
-                duration: remaining,
-                startedIn: 0,
-                icon: t.icon
-            };
-        });
+        const t = timerModel.get(i);
+        if (!isRunning(t))
+            return;
+        timerModel.setProperty(i, "remaining", remainingTime(t));
+        timerModel.setProperty(i, "startedIn", 0.0);
+        _sync();
     }
 
     function resetTimer(timerId) {
-        const timer = timers.find(t => t.id === timerId);
-
-        if (!timer)
+        const i = _indexOf(timerId);
+        if (i === -1)
             return;
-
-        // `duration` is the current duration. Resetting a timer means
-        // restoring it to the duration it currently represents.
-        Mem.timers.timers = timers.map(t => {
-            if (t.id !== timerId)
-                return t;
-
-            return {
-                id: t.id,
-                name: t.name,
-                duration: t.duration,
-                startedIn: 0,
-                icon: t.icon
-            };
-        });
+        timerModel.setProperty(i, "remaining", timerModel.get(i).duration);
+        timerModel.setProperty(i, "startedIn", 0.0);
+        _sync();
     }
 
-    function updateTimer(timerId, newDuration) {
-        const timer = timers.find(t => t.id === timerId);
-
-        if (!timer)
+    function checkExpired() {
+        const expired = [];
+        for (let i = timerModel.count - 1; i >= 0; i--) {
+            const t = timerModel.get(i);
+            if (isRunning(t) && remainingTime(t) <= 0) {
+                expired.push({ id: t.id, name: t.name });
+                timerModel.remove(i);
+            }
+        }
+        if (expired.length === 0)
             return;
 
-        const wasRunning = !!timer.startedIn;
-
-        Mem.timers.timers = timers.map(t => {
-            if (t.id !== timerId)
-                return t;
-
-            return {
-                id: t.id,
-                name: t.name,
-                duration: newDuration,
-                startedIn: 0,
-                icon: t.icon
-            };
-        });
-
-        if (wasRunning)
-            Qt.callLater(() => startTimer(timerId));
+        _sync();
+        for (const t of expired) {
+            NoonUtils.wake(`${t.name} is Done !`);
+            timerFinished(t.id, t.name);
+        }
     }
 
     function formatTime(seconds) {
         seconds = Math.max(0, Math.floor(seconds));
-
         const h = Math.floor(seconds / 3600);
         const m = Math.floor((seconds % 3600) / 60);
         const s = seconds % 60;
-
         return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
     }
 
     function parseTimeString(input) {
         if (!input)
             return 0;
-
-        input = String(input).trim().toLowerCase();
-
-        const regex = /(\d+)([hms])/g;
-
+        const s = String(input).trim().toLowerCase();
+        const re = /(\d+)\s*([hms])/g;
         let total = 0;
-        let match;
-
-        while ((match = regex.exec(input)) !== null) {
-            const val = parseInt(match[1]);
-            const unit = match[2];
-
-            if (unit === "h")
-                total += val * 3600;
-            else if (unit === "m")
-                total += val * 60;
-            else if (unit === "s")
-                total += val;
-        }
-
-        if (total === 0 && /^\d+$/.test(input))
-            total = parseInt(input) * 60;
-
-        return total;
-    }
-
-    function wake(timeStr, name) {
-        const target = parseWakeTime(timeStr);
-
-        if (!target || isNaN(target.getTime())) {
-            console.warn("TimerService.wake: invalid time string:", timeStr);
-            return -1;
-        }
-
-        const now = Date.now();
-
-        const duration = Math.max(60, Math.floor((target.getTime() - now) / 1000));
-
-        return addTimer(name || "Wake Alarm", duration, false, true, target.toISOString());
-    }
-
-    function formatWakeTime(isoTime) {
-        const date = new Date(isoTime);
-
-        const h = date.getHours() % 12 || 12;
-        const m = String(date.getMinutes()).padStart(2, '0');
-
-        return `${h}:${m} ${date.getHours() >= 12 ? "PM" : "AM"}`;
+        let m;
+        while ((m = re.exec(s)) !== null)
+            total += parseInt(m[1], 10) * (m[2] === "h" ? 3600 : m[2] === "m" ? 60 : 1);
+        return total === 0 && /^\d+$/.test(s) ? parseInt(s, 10) * 60 : total;
     }
 
     function parseWakeTime(timeStr) {
         if (!timeStr)
             return null;
+        const m = String(timeStr).trim().toLowerCase().match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/);
+        if (!m)
+            return null;
+
+        let hour = parseInt(m[1], 10);
+        const minute = parseInt(m[2], 10);
+        const period = m[3];
+
+        if (minute > 59)
+            return null;
+        if (period) {
+            if (hour < 1 || hour > 12)
+                return null;
+            hour = period === "pm" ? (hour === 12 ? 12 : hour + 12) : (hour === 12 ? 0 : hour);
+        } else if (hour > 23) {
+            return null;
+        }
 
         const now = new Date();
-        let target = new Date();
-
-        const cleaned = String(timeStr).trim().toLowerCase();
-
-        if (cleaned.includes(":")) {
-            const isPM = cleaned.includes("pm");
-            const isAM = cleaned.includes("am");
-
-            const timeOnly = cleaned.replace(/[ap]m/gi, "").trim();
-
-            const parts = timeOnly.split(":");
-
-            const hours = parseInt(parts[0]);
-            const minutes = parts.length > 1 ? parseInt(parts[1]) : 0;
-
-            if (isNaN(hours))
-                return null;
-
-            let hour = hours;
-
-            if (isPM && hour !== 12)
-                hour += 12;
-
-            if (isAM && hour === 12)
-                hour = 0;
-
-            target.setHours(hour, isNaN(minutes) ? 0 : minutes, 0, 0);
-
-            if (target <= now)
-                target.setDate(target.getDate() + 1);
-
-            return target;
-        }
-
-        return null;
+        const target = new Date(now.getTime());
+        target.setHours(hour, minute, 0, 0);
+        if (target <= now)
+            target.setDate(target.getDate() + 1);
+        return target;
     }
 
-    function formatTimers() {
-        if (timers.length === 0)
-            return "No timers currently";
-
-        let output = "Current timers:\n\n";
-
-        timers.forEach(timer => {
-            const status = isRunning(timer) ? "Running" : "Stopped";
-
-            const remaining = formatTime(remainingTime(timer));
-
-            const total = formatTime(timer.duration);
-
-            output += `ID: ${timer.id}\n`;
-            output += `Name: ${timer.name}\n`;
-            output += `Status: ${status}\n`;
-            output += `Time: ${remaining} / ${total}\n`;
-            output += `Icon: ${timer.icon}\n\n`;
-        });
-
-        return output;
-    }
-
-    function cleanStale() {
-        const now = Date.now();
-        const remaining = [];
-
-        for (const timer of timers) {
-            if (!timer.startedIn) {
-                remaining.push(timer);
-                continue;
-            }
-
-            const elapsed = Math.floor((now - timer.startedIn) / 1000);
-
-            if (elapsed >= timer.duration) {
-                NoonUtils.playSound("complete");
-                NoonUtils.wake(`${timer.name} is Done !`);
-                timerFinished(timer.id, timer.name);
-                continue;
-            }
-
-            remaining.push(timer);
-        }
-
-        if (remaining.length !== timers.length)
-            Mem.timers.timers = remaining;
+    function wake(timeStr, name) {
+        const target = parseWakeTime(timeStr);
+        if (!target)
+            return -1;
+        return addTimer(name || "Wake Alarm", Math.max(1, Math.ceil((target.getTime() - Date.now()) / 1000)), false, true, true);
     }
 }

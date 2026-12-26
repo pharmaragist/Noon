@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Pipewire
+import "../mixer"
 
 SidebarItemContainer {
     id: root
@@ -83,6 +84,7 @@ SidebarItemContainer {
 
     BottomDialog {
         id: bottomDialog
+        hint: false
         show: root.showDeviceSelector
         baseHeight: 240
         enableStagedReveal: false

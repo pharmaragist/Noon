@@ -1,4 +1,6 @@
 // Quickshell
+//@ pragma AppId noon
+//@ pragma ShellId org.noon.shell
 //@ pragma DropExpensiveFonts
 //@ pragma NativeTextRendering
 //@ pragma Env QS_DROP_EXPENSIVE_FONTS=1
@@ -18,6 +20,7 @@
 //@ pragma Env QSG_RENDER_LOOP=threaded
 //@ pragma Env QSG_TRANSIENT_IMAGES=1
 //@ pragma Env QSG_NO_DEPTH_BUFFER=1
+//@ pragma Env QSG_RHI_BACKEND=vulkan
 //@ pragma Env MALLOC_ARENA_MAX=2
 
 // Media & GPU
@@ -29,6 +32,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import qs.common
+import qs.services
 import qs.common.utils
 
 import "modules/zen"

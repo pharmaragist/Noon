@@ -13,8 +13,17 @@ Singleton {
     id: root
 
     property bool running: false
+    property var detectedFile: null
+    property var _detectCb: null
     property var _queue: []
     property int _stepIndex: 0
+    readonly property string _convertScript: Paths.shellDir + "/scripts/python/pie_convert.py"
+
+    function detectClipboardFile(cb) {
+        _detectCb = cb ?? null;
+        _detectProc.running = false;
+        _detectProc.running = true;
+    }
 
     function getMenu(menuId) {
         const menus = Mem.pie?.menus ?? [];
@@ -49,6 +58,58 @@ Singleton {
             return null;
 
         const items = [];
+
+        // Dynamic File Actions (Add to Shelf + Share to Phone + Universal Converter) when a file is selected
+        if (detectedFile?.path) {
+            const fileChildren = [];
+            fileChildren.push({
+                id: "file-add-shelf",
+                label: "Add to Shelf",
+                icon: "shelves",
+                type: "workflow",
+                actions: [
+                    { type: "close_menu" },
+                    { type: "add_to_shelf", path: detectedFile.path }
+                ]
+            });
+            if (KdeConnectService.selectedDeviceId && KdeConnectService.selectedDeviceId !== -1) {
+                fileChildren.push({
+                    id: "file-share-phone",
+                    label: "Send to " + (KdeConnectService.selectedDeviceName || "Phone"),
+                    icon: "send_to_mobile",
+                    type: "workflow",
+                    actions: [
+                        { type: "close_menu" },
+                        { type: "share_phone", path: detectedFile.path }
+                    ]
+                });
+            }
+            const targets = detectedFile.targets ?? [];
+            for (let i = 0; i < targets.length; ++i) {
+                const fmt = String(targets[i]);
+                fileChildren.push({
+                    id: "conv-" + fmt,
+                    label: "Convert to ." + fmt,
+                    badgeText: fmt.toUpperCase(),
+                    icon: "transform",
+                    type: "workflow",
+                    actions: [
+                        { type: "close_menu" },
+                        { type: "convert_file", path: detectedFile.path, target: fmt }
+                    ]
+                });
+            }
+            if (fileChildren.length > 0) {
+                items.push({
+                    id: "file-convert",
+                    label: detectedFile.name || ("File ." + detectedFile.ext),
+                    icon: "draft",
+                    type: "submenu",
+                    children: fileChildren
+                });
+            }
+        }
+
         const src = base.items ?? [];
         for (let i = 0; i < src.length; ++i) {
             const it = src[i];
@@ -257,6 +318,35 @@ Singleton {
             Compositor.action(String(step.action ?? ""));
             _schedule(step.delayMs ?? 0);
             return;
+        case "convert_file":
+            _convertFile(String(step.path ?? ""), String(step.target ?? ""));
+            _schedule(step.delayMs ?? 0);
+            return;
+        case "add_to_shelf":
+            if (step.path) {
+                const raw = String(step.path);
+                const url = raw.startsWith("file://") ? raw : "file://" + raw;
+                const existing = Array.from(Mem.states.sidebar.shelf.filePaths ?? []);
+                if (!existing.includes(url)) {
+                    Mem.states.sidebar.shelf.filePaths = [...existing, url];
+                    NoonUtils.playSound("message");
+                    NoonUtils.toast({
+                        id: 943,
+                        title: "Shelf",
+                        content: "Added " + raw.split("/").pop(),
+                        icon: "shelves"
+                    });
+                }
+            }
+            _schedule(step.delayMs ?? 0);
+            return;
+        case "share_phone":
+            if (step.path && KdeConnectService.selectedDeviceId && KdeConnectService.selectedDeviceId !== -1)
+                KdeConnectService.sendFiles(KdeConnectService.selectedDeviceId, [String(step.path)]);
+            else
+                KdeConnectService.spitErr("No KDE Connect device connected");
+            _schedule(step.delayMs ?? 0);
+            return;
         case "open_uri":
             if (step.uri)
                 NoonUtils.open(String(step.uri));
@@ -304,6 +394,19 @@ Singleton {
         }
     }
 
+    function _convertFile(path, target) {
+        if (!path || !target) return;
+        NoonUtils.toast({
+            id: 942,
+            title: "File Converter",
+            content: "Converting to ." + target + "...",
+            icon: "transform"
+        });
+        _convertProc.running = false;
+        _convertProc.command = ["python3", _convertScript, path, target];
+        _convertProc.running = true;
+    }
+
     function _ydotool(cmd) {
         _proc.running = false;
         _proc.command = cmd;
@@ -314,6 +417,55 @@ Singleton {
         id: _timer
         repeat: false
         onTriggered: root._next()
+    }
+
+    Process {
+        id: _detectProc
+        running: false
+        command: ["python3", root._convertScript, "--detect"]
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    const parsed = JSON.parse(data.trim());
+                    root.detectedFile = parsed?.path ? parsed : null;
+                } catch (e) {
+                    root.detectedFile = null;
+                }
+                const cb = root._detectCb;
+                root._detectCb = null;
+                if (cb) cb();
+            }
+        }
+    }
+
+    Process {
+        id: _convertProc
+        running: false
+        property string _outPath: ""
+        stdout: SplitParser {
+            onRead: data => _convertProc._outPath = data.trim()
+        }
+        onExited: code => {
+            if (code === 0 && _outPath) {
+                const name = _outPath.split("/").pop();
+                NoonUtils.toast({
+                    id: 942,
+                    title: "Converted",
+                    content: "Saved " + name,
+                    status: "success",
+                    icon: "check_circle"
+                });
+            } else {
+                NoonUtils.toast({
+                    id: 942,
+                    title: "Conversion Failed",
+                    content: "Could not convert file",
+                    status: "error",
+                    icon: "error"
+                });
+            }
+            _outPath = "";
+        }
     }
 
     Process {

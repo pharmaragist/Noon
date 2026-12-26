@@ -133,12 +133,6 @@ NpcHandler {
         });
     }
 
-    //* preview_url <url> — stream/preview a media URL via Beats.
-    function preview_url(url: string): void {
-        console.log(url);
-        BeatsService.previewURL(url);
-    }
-
     //* toggle_dormant_sphere — show/hide the dormant sphere overlay.
     function toggle_dormant_sphere() {
         Globals.showDormantShere = !Globals.showDormantShere;
