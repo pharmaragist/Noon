@@ -2,10 +2,10 @@
 
 [layout]
 mode = 'dwindle'
-gap = 2
+gap = 10
 
 [input.cursor]
-theme = 'MacOS-Tahoe-Cursor'
+theme = 'macOS-White'
 size = 29
 
 [overview]

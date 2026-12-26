@@ -127,7 +127,7 @@ SidebarItemContainer {
         {
             name: "scale",
             description: qsTr("Change response's font scale by decimal."),
-            execute: args => Mem.options.fontScale = Number(args.join(" ").trim()) || 1.0
+            execute: args => Mem.options.services.harness.fontScale = Number(args.join(" ").trim()) || 1.0
         },
         {
             name: "backend",

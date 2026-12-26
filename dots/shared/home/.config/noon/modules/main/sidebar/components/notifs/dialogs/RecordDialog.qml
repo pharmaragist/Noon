@@ -52,13 +52,13 @@ BottomDialog {
             OptionsSection {
                 title: "Region"
                 content: ["Screen", "Region"]
-                action: i => Mem.states.services.record.fullscreen === (content[i] === "Screen")
+                action: i => Mem.states.services.record.fullscreen = (content[i] === "Screen")
             }
 
             OptionsSection {
                 title: "Audio"
                 content: ["Sound", "Muted"]
-                action: i => Mem.states.services.record.sound === (content[i] === "Sound")
+                action: i => Mem.states.services.record.audio = (content[i] === "Sound")
             }
 
             Spacer {}

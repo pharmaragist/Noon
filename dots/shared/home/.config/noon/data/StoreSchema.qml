@@ -28,7 +28,6 @@ JsonAdapter {
         }
     }
 
-    property JO buddy:JO {
     property JO pie: JO {
     property list<var> menus: [
         {
@@ -506,6 +505,8 @@ JsonAdapter {
         }
     ]
     }
+
+    property JO buddy: JO {
     property var personalities: ({
             roasty: {
                 label: "Roasty",

@@ -575,8 +575,8 @@ QtObject {
                     "icon": "swap_horiz",
                     "name": "AI Backend",
                     "hint": "Switch the active agent backend seamlessly",
-                    "store": "ai",
-                    "key": "backend",
+                    "store": "states",
+                    "key": "services.harness.backend",
                     "type": "list",
                     "values": Harness.availableBackends
                 },
@@ -584,23 +584,20 @@ QtObject {
                     "icon": "format_list_numbered",
                     "name": "Recall Limit",
                     "hint": "History messages per page (1-50)",
-                    "store": "ai",
-                    "key": "recallLimit",
+                    "key": "services.harness.recallLimit",
                     "type": "spin"
                 },
                 {
                     "icon": "history",
                     "name": "Preload Messages",
                     "hint": "Recall the current session on shell start",
-                    "store": "ai",
-                    "key": "preloadMessages"
+                    "key": "services.harness.preloadMessages"
                 },
                 {
                     "icon": "folder",
                     "name": "Session Data Dir",
                     "hint": "Isolate agent state/config here. Empty = default. Reload shell after set",
-                    "store": "ai",
-                    "key": "sessionDir",
+                    "key": "services.harness.sessionDir",
                     "type": "text"
                 },
                 {
