@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.svg" height="120" alt="Noon Logo" />
+  <img src="logo.svg" width="360" alt="Noon Logo" />
 </p>
 
 <h1 align="center">Noon</h1>
@@ -7,12 +7,12 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Arch_Linux-1793D1?style=for-the-badge&logo=arch-linux&logoColor=white" alt="Arch Linux" />
   <img src="https://img.shields.io/badge/Fedora-51A2DA?style=for-the-badge&logo=fedora&logoColor=white" alt="Fedora" />
-  <img src="https://img.shields.io/badge/libqt-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="libqt" />
+  <a href="https://github.com/pharmaragist/Noon-libqt"><img src="https://img.shields.io/badge/libqt-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="libqt" /></a>
 </p>
 
 <p align="center">
   My daily driver dotfiles for the past 2 years.<br />
-  Built with <strong>libqt</strong>.
+  Built with <a href="https://github.com/pharmaragist/Noon-libqt"><strong>libqt</strong></a>.
 </p>
 
 ---
