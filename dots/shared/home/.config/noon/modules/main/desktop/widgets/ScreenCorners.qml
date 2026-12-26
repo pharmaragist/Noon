@@ -11,7 +11,7 @@ Variants {
         required property var modelData
         screen: modelData
         name: "screen_corners"
-        _layer: Mem.options.desktop?.screenCorners === "Top" ? "Top" : "Overlay"
+        _layer: Mem.options.desktop?.appearance?.screenCorners === "Top" ? "Top" : "Overlay"
         exclusiveZone: -1
         fill: true
         mask: Region {

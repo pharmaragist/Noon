@@ -26,7 +26,7 @@ Singleton {
     }
 
     function getMenu(menuId) {
-        const menus = Mem.pie?.menus ?? [];
+        const menus = Mem.store.pie?.menus ?? [];
         let target = menuId || "default";
 
         // Context-aware menu resolution ("auto" matches focused app's matchApp substring)
@@ -269,7 +269,7 @@ Singleton {
             return;
         }
         const step = _queue[_stepIndex++];
-        const b = Mem.pie?.behavior;
+        const b = Mem.options.pie?.behavior;
 
         switch (step.type) {
         case "close_menu":

@@ -7,7 +7,7 @@ import qs.common
 
 Singleton {
     id: root
-    readonly property string deviceName: Mem.options.services.backlightDevice
+    readonly property string deviceName: Mem.options.services.backlight.device
 
     property var stats: ({
             id: "",

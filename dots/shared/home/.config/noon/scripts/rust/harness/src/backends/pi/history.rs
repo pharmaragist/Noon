@@ -14,8 +14,7 @@ pub fn sessions_dir() -> PathBuf {
             return PathBuf::from(d);
         }
     }
-    let home = std::env::var("HOME").unwrap_or_default();
-    Path::new(&home).join(".pi").join("agent").join("sessions")
+    crate::common::state_home().join("pi").join("sessions")
 }
 
 fn file_mtime_ms(path: &Path) -> i64 {
@@ -170,8 +169,6 @@ pub fn find_session_file(session_id: &str) -> Option<PathBuf> {
 }
 
 pub fn load_chat(session_id: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
-    let limit = limit.clamp(1, 50) as usize;
-    let offset = offset.max(0) as usize;
     let path = find_session_file(session_id)
         .ok_or_else(|| anyhow!("pi session not found: {session_id}"))?;
 
@@ -288,8 +285,5 @@ pub fn load_chat(session_id: &str, limit: i64, offset: i64) -> Result<Vec<Messag
         }
     }
 
-    let total = msgs.len();
-    let end = total.saturating_sub(offset);
-    let start = end.saturating_sub(limit);
-    Ok(msgs.into_iter().skip(start).take(end - start).collect())
+    Ok(crate::common::paginate(msgs, limit, offset))
 }

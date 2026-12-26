@@ -32,7 +32,7 @@ Singleton {
     readonly property var players: Mpris?.players?.values.filter(p => {
         const hasDbus = !!p?.dbusName;
         const title = p?.trackTitle?.toLowerCase() ?? "";
-        const notExcluded = !Mem.beats.options.excludedPlayers.includes(p.dbusName ?? p);
+        const notExcluded = !Mem.options.beats.excludedPlayers.includes(p.dbusName ?? p);
         const hasValidTitle = title.length > 0 && !(/undefined|unknown/.test(title));
 
         return hasDbus && notExcluded && hasValidTitle;
@@ -130,7 +130,7 @@ Singleton {
 
     MaterialColorsGenerator {
         id: palette
-        active: root.artUrl.length > 0 && Mem.beats.options.adaptiveTheme
+        active: root.artUrl.length > 0 && Mem.options.beats.adaptiveTheme
         source: root.artUrl
         scheme: "scheme-fidelity"
     }

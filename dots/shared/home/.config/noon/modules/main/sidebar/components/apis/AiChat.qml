@@ -127,11 +127,11 @@ SidebarItemContainer {
         {
             name: "scale",
             description: qsTr("Change response's font scale by decimal."),
-            execute: args => Mem.states.sidebar.apis.fontScale = args.join(" ").trim()
+            execute: args => Mem.options.fontScale = Number(args.join(" ").trim()) || 1.0
         },
         {
             name: "backend",
-            description: qsTr("Switch AI backend (opencode/pi/antigravity/codex/hermes/ollama)"),
+            description: qsTr("Switch AI backend (%1)").arg(Harness.availableBackends.join("/")),
             execute: args => {
                 const name = args.join(" ").trim();
                 if (!name) {
@@ -157,14 +157,9 @@ SidebarItemContainer {
             execute: args => Harness.setAgent(args[0])
         },
         {
-            name: "skill",
-            description: qsTr("Arm Skill (agent loads it via skill tool)"),
-            execute: args => Harness.setSkill(args[0])
-        },
-        {
-            name: "status",
-            description: qsTr("Show effective backend/model/effort/agent/session/tokens"),
-            execute: () => Harness.showStatus()
+            name: "reload",
+            description: qsTr("Force reload sessions, models, skills, and clear stale state"),
+            execute: () => Harness.reload()
         },
         {
             name: "stats",
@@ -183,19 +178,33 @@ SidebarItemContainer {
         },
         {
             name: "test",
-            description: qsTr("Send LaTeX test messages"),
+            description: qsTr("Test Markdown and LaTeX rendering"),
             execute: () => {
                 Harness.clearMessages();
-                const tests = ["Inline: $$E = mc^2$$", "Quadratic: $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$", "Integral: $$\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)$$", "Matrix: $$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$", "Summation: $$\\sum_{k=1}^{n} \\frac{1}{k} \\approx \\ln(n) + \\gamma$$", "Greek: $$\\alpha \\beta \\gamma \\delta \\epsilon \\theta \\pi \\sigma \\omega \\phi \\psi \\mu$$", "Limit: $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$", "Trig: $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$", "Nested fraction: $$\\frac{1 + \\frac{1}{x}}{1 - \\frac{1}{x}}$$", "Piecewise: $$f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$", "Decorations: $$\\hat{a} \\; \\bar{b} \\; \\vec{c} \\; \\dot{d} \\; \\ddot{e}$$", "Binomial: $$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$$", "Text in math: $$\\text{area} = \\pi r^2 \\quad \\text{for } r \\ge 0$$", "Set builder: $$\\{ x \\in \\mathbb{R} \\mid |x| < 1 \\}$$"];
-                tests.forEach(t => Harness.addMessage(t, "ai"));
-            }
-        },
-        {
-            name: "test_md",
-            description: qsTr("Tests Both latex and md"),
-            execute: () => {
-                Harness.clearMessages();
-                const tests = ["# Heading 1\n## Heading 2\n### Heading 3\n#### Heading 4", "Formatting: **bold**, *italic*, ***bold italic***, __underline bold__, ~~strike~~, `inline_code`, and a [link](https://example.com).", "Unordered:\n- First item with **bold**\n- Second item with `code_var`\n- Third item with $$E = mc^2$$\n\nOrdered:\n1. Step one\n2. Step two\n3. Step three", "> Simple blockquote line\n> Second line with **bold** and $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$\n\n---\n\nText after horizontal rule.", "| Name | Formula | Status |\n| --- | --- | --- |\n| Energy | $$E = mc^2$$ | **ok** |\n| Trig | $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$ | `verified` |\n| Limit | $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$ | *done* |", "Code fence test:\n```qml\nTextEdit {\n    textFormat: TextEdit.RichText\n    color: Colors.colOnLayer1\n}\n```", "HTML escape test: `a < b && c > d` and plain x < y > z & w", "Integral: $$\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)$$", "Matrix: $$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$", "Summation: $$\\sum_{k=1}^{n} \\frac{1}{k} \\approx \\ln(n) + \\gamma$$", "Greek: $$\\alpha \\beta \\gamma \\delta \\epsilon \\theta \\pi \\sigma \\omega \\phi \\psi \\mu$$", "Nested fraction: $$\\frac{1 + \\frac{1}{x}}{1 - \\frac{1}{x}}$$", "Piecewise: $$f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$", "Decorations: $$\\hat{a} \\; \\bar{b} \\; \\vec{c} \\; \\dot{d} \\; \\ddot{e}$$", "Binomial: $$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$$", "Text in math: $$\\text{area} = \\pi r^2 \\quad \\text{for } r \\ge 0$$", "Set builder: $$\\{ x \\in \\mathbb{R} \\mid |x| < 1 \\}$$", "Multi formula in one line: $$a^2 + b^2 = c^2$$ and $$e^{i\\pi} + 1 = 0$$ with **bold** between."];
+                const tests = [
+                    "# Heading 1\n## Heading 2\n### Heading 3\n#### Heading 4",
+                    "Formatting: **bold**, *italic*, ***bold italic***, __underline bold__, ~~strike~~, `inline_code`, and a [link](https://example.com).",
+                    "Unordered:\n- First item with **bold**\n- Second item with `code_var`\n- Third item with $$E = mc^2$$\n\nOrdered:\n1. Step one\n2. Step two\n3. Step three",
+                    "> Simple blockquote line\n> Second line with **bold** and $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$\n\n---\n\nText after horizontal rule.",
+                    "| Name | Formula | Status |\n| --- | --- | --- |\n| Energy | $$E = mc^2$$ | **ok** |\n| Trig | $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$ | `verified` |\n| Limit | $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$ | *done* |",
+                    "Code fence test:\n```qml\nTextEdit {\n    textFormat: TextEdit.RichText\n    color: Colors.colOnLayer1\n}\n```",
+                    "HTML escape test: `a < b && c > d` and plain x < y > z & w",
+                    "Inline: $$E = mc^2$$",
+                    "Quadratic: $$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$",
+                    "Integral: $$\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)$$",
+                    "Matrix: $$\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$$",
+                    "Summation: $$\\sum_{k=1}^{n} \\frac{1}{k} \\approx \\ln(n) + \\gamma$$",
+                    "Greek: $$\\alpha \\beta \\gamma \\delta \\epsilon \\theta \\pi \\sigma \\omega \\phi \\psi \\mu$$",
+                    "Limit: $$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$$",
+                    "Trig: $$\\sin^2 \\theta + \\cos^2 \\theta = 1$$",
+                    "Nested fraction: $$\\frac{1 + \\frac{1}{x}}{1 - \\frac{1}{x}}$$",
+                    "Piecewise: $$f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}$$",
+                    "Decorations: $$\\hat{a} \\; \\bar{b} \\; \\vec{c} \\; \\dot{d} \\; \\ddot{e}$$",
+                    "Binomial: $$\\binom{n}{k} = \\frac{n!}{k!(n-k)!}$$",
+                    "Text in math: $$\\text{area} = \\pi r^2 \\quad \\text{for } r \\ge 0$$",
+                    "Set builder: $$\\{ x \\in \\mathbb{R} \\mid |x| < 1 \\}$$",
+                    "Multi formula in one line: $$a^2 + b^2 = c^2$$ and $$e^{i\\pi} + 1 = 0$$ with **bold** between."
+                ];
                 tests.forEach(t => Harness.addMessage(t, "ai"));
             }
         }
@@ -559,11 +568,31 @@ SidebarItemContainer {
                             readonly property bool isSelected: suggestions.selectedIndex === suggestions.pageOffset + index
                             colBackground: isSelected ? Colors.colSecondary : Colors.colSecondaryContainer
                             bounce: false
-                            contentItem: StyledText {
-                                font: Fonts.request("mono", "normal")
-                                color: isSelected ? Colors.colOnSecondary : Colors.colOnSecondaryContainer
-                                horizontalAlignment: Text.AlignHCenter
-                                text: modelData.displayName ?? modelData.name
+                            contentItem: RowLayout {
+                                spacing: Padding.small
+                                BlurredImage {
+                                    visible: Boolean(modelData.icon)
+                                    source: modelData.icon ?? ""
+                                    sourceSize: Qt.size(16, 16)
+                                    Layout.preferredWidth: 16
+                                    Layout.preferredHeight: 16
+                                    fillMode: Image.PreserveAspectFit
+                                    blur: false
+                                    tintColor: isSelected ? Colors.colOnSecondary : Colors.colOnSecondaryContainer
+                                    tintLevel: 1
+                                }
+                                Symbol {
+                                    visible: !modelData.icon && Boolean(modelData.materialIcon)
+                                    icon: modelData.materialIcon ?? ""
+                                    iconSize: 15
+                                    color: isSelected ? Colors.colOnSecondary : Colors.colOnSecondaryContainer
+                                }
+                                StyledText {
+                                    font: Fonts.request("mono", "normal")
+                                    color: isSelected ? Colors.colOnSecondary : Colors.colOnSecondaryContainer
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: modelData.displayName ?? modelData.name
+                                }
                             }
                             onHoveredChanged: if (commandButton.hovered)
                                 suggestions.selectedIndex = suggestions.pageOffset + index
@@ -641,13 +670,25 @@ SidebarItemContainer {
                     Layout.fillWidth: true
                     spacing: 0
 
+                    BlurredImage {
+                        source: Harness.modelIcon(Harness.currentModelId)
+                        sourceSize: Qt.size(20, 20)
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        Layout.leftMargin: Padding.small
+                        fillMode: Image.PreserveAspectFit
+                        blur: false
+                        tintColor: Colors.colOnLayer2
+                        tintLevel: 1
+                    }
+
                     StyledTextArea {
                         id: messageInputField
                         wrapMode: TextArea.Wrap
                         Layout.fillWidth: true
                         padding: Padding.normal
                         color: Colors.m3.m3onSurfaceVariant
-                        placeholderText: Harness.getModel().name ? ("Its " + (Harness.getModel().name.split('/')[1] || Harness.getModel().name) + " (" + Harness.backend + ")") : ("Ask " + Harness.backend + "...")
+                        placeholderText: Harness.currentModelName ? ("Its " + Harness.currentModelName + " (" + Harness.backend + ")") : ("Ask " + Harness.backend + "...")
                         background: null
                         font: Fonts.request("main", "large")
                         onTextChanged: {

@@ -1,44 +1,44 @@
 layout {
-	background-color "#191724"
+	background-color "#0e1415"
 
     focus-ring {
-        active-color "#524f67"
-        inactive-color "#524f67"
-        urgent-color   "#ebbcba"
+        active-color "#303637"
+        inactive-color "#303637"
+        urgent-color   "#82d3e0"
     }
 
     border {
-        active-color   "#524f67"
-        inactive-color "#524f67"
-        urgent-color   "#ebbcba"
+        active-color   "#303637"
+        inactive-color "#303637"
+        urgent-color   "#82d3e0"
     }
 
     shadow {
-        color "#19172470"
+        color "#00000070"
     }
 
     tab-indicator {
-        active-color   "#ebbcba"
-        inactive-color "#524f67"
-        urgent-color   "#eb6f92"
+        active-color   "#82d3e0"
+        inactive-color "#303637"
+        urgent-color   "#ffb4ab"
     }
 
     insert-hint {
-        color "#ebbcba80"
+        color "#82d3e080"
     }
 }
 
 overview {
-	backdrop-color "#191724"
+	backdrop-color "#0e1415"
 
 	workspace-shadow {
-        color "#191724"
+        color "#0e1415"
     }
 }
 
 recent-windows {
     highlight {
-        active-color "#ebbcba"
-        urgent-color "#eb6f92"
+        active-color "#82d3e0"
+        urgent-color "#ffb4ab"
     }
 }

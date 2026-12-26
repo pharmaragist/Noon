@@ -18,7 +18,7 @@ Scope {
     }
 
     WidgetLoader {
-        enabled: Mem.options.desktop?.screenCorners !== "Disabled"
+        enabled: Mem.options.desktop?.appearance?.screenCorners !== "Disabled"
         source: Qt.resolvedUrl("widgets/ScreenCorners.qml")
     }
 

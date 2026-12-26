@@ -22,18 +22,35 @@ QtObject {
     property var commands: []
     property string commandPrefix: "/"
     property var suggestionList: []
+    property string suggestionMode: ""
+    property bool _suppressSuggestions: false
 
     readonly property var argHandlers: ({
             "backend": handleBackendSuggestions,
             "model": handleModelSuggestions,
             "effort": handleEffortSuggestions,
             "agent": handleAgentSuggestions,
-            "skill": handleSkillsSuggestions,
             "session": handleSessionsSuggestions,
             "voice": handleVoiceSuggestions,
             "tts_provider": handleTtsProviderSuggestions,
             "speed": handleSpeedSuggestions
         })
+
+    function activeMentionToken() {
+        const text = inputField?.text ?? "";
+        const cursor = inputField?.cursorPosition ?? text.length;
+        const before = text.slice(0, cursor);
+        const match = /(?:^|[\s(\[{,;:"'])@([A-Za-z0-9_.-]*)$/.exec(before);
+        if (!match)
+            return null;
+        const query = match[1];
+        const atStart = cursor - query.length - 1;
+        return {
+            start: atStart,
+            end: cursor,
+            query: query
+        };
+    }
 
     function inputQuery() {
         return (inputField?.text ?? "").split(" ")[1] ?? "";
@@ -53,19 +70,31 @@ QtObject {
     }
 
     function updateSuggestions() {
+        if (_suppressSuggestions)
+            return;
         if (suggestionsView) {
             suggestionsView.selectedIndex = 0;
             suggestionsView.pageOffset = 0;
         }
-        const trimmed = (inputField?.text ?? "").trim();
-        const words = trimmed.split(" ");
-        const commandWord = words[0].substring(1);
-        const hasArg = words.length > 1;
+        const raw = inputField?.text ?? "";
+        const trimmed = raw.trim();
 
         if (!trimmed.startsWith(commandPrefix)) {
+            const mention = activeMentionToken();
+            if (mention) {
+                suggestionMode = "skill";
+                handleSkillsSuggestions(mention.query);
+                return;
+            }
+            suggestionMode = "";
             suggestionList = [];
             return;
         }
+
+        suggestionMode = "command";
+        const words = trimmed.split(" ");
+        const commandWord = words[0].substring(1);
+        const hasArg = words.length > 1;
 
         if (hasArg) {
             const handler = argHandlers[commandWord];
@@ -79,6 +108,27 @@ QtObject {
     function acceptSuggestion(word) {
         if (!inputField)
             return null;
+        if (suggestionMode === "skill") {
+            const mention = activeMentionToken();
+            const text = inputField.text;
+            _suppressSuggestions = true;
+            if (mention) {
+                const hasSpaceAfter = text.charAt(mention.end) === " ";
+                const insert = hasSpaceAfter ? word : (word + " ");
+                const next = text.slice(0, mention.start) + insert + text.slice(mention.end);
+                const nextPos = mention.start + word.length + 1;
+                inputField.text = next;
+                inputField.cursorPosition = Math.min(nextPos, next.length);
+            } else {
+                inputField.text = text + word + " ";
+                inputField.cursorPosition = inputField.text.length;
+            }
+            _suppressSuggestions = false;
+            suggestionMode = "";
+            suggestionList = [];
+            inputField.forceActiveFocus();
+            return inputField.text;
+        }
         const words = inputField.text.trim().split(/\s+/);
         words[words.length - 1] = word;
         inputField.text = words.join(" ") + " ";
@@ -129,6 +179,13 @@ QtObject {
                 event.accepted = true;
             }
             break;
+        case Qt.Key_Escape:
+            if (view?.visible) {
+                suggestionMode = "";
+                suggestionList = [];
+                event.accepted = true;
+            }
+            break;
         case Qt.Key_Return:
         case Qt.Key_Enter:
             // Empty input + pending approval: Enter approves,
@@ -143,6 +200,8 @@ QtObject {
             }
             if (event.modifiers & Qt.ShiftModifier) {
                 inputField?.insert(inputField.cursorPosition, "\n");
+            } else if (view?.visible && view.selectedIndex !== -1 && suggestionMode === "skill") {
+                acceptSelectedWord();
             } else {
                 let text = inputField?.text ?? "";
                 if (view?.visible && view.selectedIndex !== -1)
@@ -214,20 +273,31 @@ QtObject {
     function handleBackendSuggestions() {
         const entries = Harness.availableBackends.map(b => ({
                     value: b,
+                    icon: Harness.backendIcon(b),
                     description: b === Harness.backend ? qsTr("Active backend") : qsTr("Switch backend to %1").arg(b)
                 }));
         suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "backend", inputIsFirstWord());
     }
 
     function handleModelSuggestions() {
-        const entries = Harness.modelList.map(m => ({
-                    value: m,
-                    description: qsTr("Set model to %1").arg(m)
-                }));
-        suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "model", inputIsFirstWord());
+        const entries = Harness.modelList.map(m => {
+            const label = Harness.modelDisplayName(m);
+            return {
+                value: m,
+                display: label || m,
+                matchText: label && label !== m ? (label + " " + m) : m,
+                icon: Harness.modelIcon(m),
+                description: qsTr("Set model to %1").arg(m)
+            };
+        });
+        suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "model", inputIsFirstWord(), e => e.matchText);
     }
 
     function handleEffortSuggestions() {
+        if (Harness.capabilities.effort === false) {
+            suggestionList = [];
+            return;
+        }
         const list = Harness.effortOptions.length > 0 ? Harness.effortOptions : Harness.effortList;
         const entries = list.map(m => ({
                     value: m,
@@ -236,15 +306,27 @@ QtObject {
         suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "effort", inputIsFirstWord());
     }
 
-    function handleSkillsSuggestions() {
-        const entries = Harness.skills.map(f => ({
-                    value: f,
-                    description: qsTr("Load %1 skill").arg(f)
-                }));
-        suggestionList = argSuggestions(entries, inputQuery(), commandPrefix, "skill", inputIsFirstWord());
+    function handleSkillsSuggestions(query) {
+        const q = query ?? "";
+        const entries = Harness.skills.map(s => {
+            const name = typeof s === "string" ? s : String(s?.name ?? "");
+            const desc = typeof s === "string" ? "" : String(s?.description ?? "");
+            return {
+                name: "@" + name,
+                displayName: "@" + name,
+                matchText: name,
+                materialIcon: "auto_awesome",
+                description: desc || qsTr("Inject %1 skill").arg(name)
+            };
+        }).filter(e => e.matchText.length > 0);
+        suggestionList = fuzzyEntries(entries, q, e => e.matchText);
     }
 
     function handleAgentSuggestions() {
+        if (Harness.capabilities.mode === false) {
+            suggestionList = [];
+            return;
+        }
         const list = Harness.modeOptions.length > 0 ? Harness.modeOptions : Harness.modeFallback;
         const entries = list.map(m => ({
                     value: m,
@@ -318,7 +400,8 @@ QtObject {
         return fuzzyEntries(entries, query, nameFn ?? (e => e.value)).map(entry => ({
                     name: (isFirst ? prefix + cmdName + " " : "") + entry.value,
                     displayName: entry.display ?? entry.value,
-                    description: entry.description ?? ""
+                    description: entry.description ?? "",
+                    icon: entry.icon ?? ""
                 }));
     }
 

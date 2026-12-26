@@ -31,7 +31,7 @@ BottomDialog {
                 spacing: Padding.small
 
                 Symbol {
-                    text: Mem.looks.mode === "dark" ? "dark_mode" : "light_mode"
+                    text: Mem.options.looks.mode === "dark" ? "dark_mode" : "light_mode"
                     font.pixelSize: Fonts.sizes.verylarge
                     color: Colors.colOnSurfaceVariant
                 }
@@ -43,7 +43,7 @@ BottomDialog {
                 }
 
                 StyledSwitch {
-                    checked: Mem.looks.mode === "dark"
+                    checked: Mem.options.looks.mode === "dark"
                     onToggled: WallpaperService.setShellMode(checked ? "dark" : "light")
                 }
             }
@@ -66,8 +66,8 @@ BottomDialog {
                 }
 
                 StyledSwitch {
-                    checked: Mem.looks.autoShellMode
-                    onToggled: Mem.looks.autoShellMode = checked
+                    checked: Mem.options.looks.autoShellMode
+                    onToggled: Mem.options.looks.autoShellMode = checked
                 }
             }
 
@@ -89,8 +89,8 @@ BottomDialog {
                 }
 
                 StyledSwitch {
-                    checked: Mem.looks.autoSchemeSelection
-                    onToggled: Mem.looks.autoSchemeSelection = checked
+                    checked: Mem.options.looks.autoSchemeSelection
+                    onToggled: Mem.options.looks.autoSchemeSelection = checked
                 }
             }
 

@@ -7,7 +7,7 @@ import "pages"
 RedunduntMultiViewPanel {
     id: root
 
-    readonly property string currentPagePath: "pages/" + (Mem.beats.options.homePageStyle ?? "Seamless")
+    readonly property string currentPagePath: "pages/" + (Mem.options.beats.homePageStyle ?? "Seamless")
 
     path: Qt.resolvedUrl("./")
     colors: MediaPlayerService?.colors

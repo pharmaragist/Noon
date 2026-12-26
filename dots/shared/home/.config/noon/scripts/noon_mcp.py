@@ -1,20 +1,30 @@
 #!/usr/bin/env python3
 """Noon HTTP MCP server exposing all NpcHandler IPC routes at http://127.0.0.1:<port>/mcp."""
 
+import hmac
 import json
 import os
 import re
+import signal
 import subprocess
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HOST = os.environ.get("NOON_MCP_HOST", "127.0.0.1")
 PORT = int(os.environ.get("NOON_MCP_PORT", "47321"))
 SHELL_ROOT = os.environ.get("NOON_SHELL_ROOT", str(Path.home() / ".config" / "noon"))
+AUTH_TOKEN = os.environ.get("NOON_MCP_TOKEN", "").strip()
+CACHE_TTL = float(os.environ.get("NOON_MCP_CACHE_TTL", "5"))
 
 TARGET_RE = re.compile(r"^target (\S+)\s*$")
 FN_RE = re.compile(r"^\s*function (\w+)\(([^)]*)\)")
 DESC_RE = re.compile(r"^\s*//\*\s*(.+?)\s*$")
+
+_cache_lock = threading.Lock()
+_cache_tools = None
+_cache_ts = 0.0
 
 
 def load_descriptions():
@@ -40,7 +50,13 @@ def load_descriptions():
     return descs
 
 
-def discover_tools():
+def discover_tools(force=False):
+    global _cache_tools, _cache_ts
+    now = time.monotonic()
+    with _cache_lock:
+        if not force and _cache_tools is not None and (now - _cache_ts) < CACHE_TTL:
+            return _cache_tools
+
     descs = load_descriptions()
     try:
         res = subprocess.run(
@@ -82,6 +98,9 @@ def discover_tools():
                         },
                     }
                 )
+    with _cache_lock:
+        _cache_tools = tools
+        _cache_ts = time.monotonic()
     return tools
 
 
@@ -113,6 +132,14 @@ class McpHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _authorized(self):
+        if not AUTH_TOKEN:
+            return True
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            return False
+        return hmac.compare_digest(auth[7:].strip(), AUTH_TOKEN)
+
     def do_GET(self):
         if self.path == "/health":
             self._send_json(200, {"ok": True, "url": f"http://{HOST}:{PORT}/mcp"})
@@ -122,6 +149,9 @@ class McpHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/mcp":
             self._send_json(404, {"error": "not found"})
+            return
+        if not self._authorized():
+            self._send_json(401, {"error": "unauthorized"})
             return
         length = int(self.headers.get("Content-Length", "0"))
         try:
@@ -160,6 +190,8 @@ class McpHandler(BaseHTTPRequestHandler):
             name = params.get("name", "")
             args = params.get("arguments") or {}
             tool = next((t for t in discover_tools() if t["name"] == name), None)
+            if not tool:
+                tool = next((t for t in discover_tools(force=True) if t["name"] == name), None)
             if not tool:
                 self._send_json(
                     200,
@@ -200,12 +232,14 @@ def main():
     lock_file.flush()
 
     server = ThreadingHTTPServer((HOST, PORT), McpHandler)
+    signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown, daemon=True).start())
     print(f"Noon MCP listening on http://{HOST}:{PORT}/mcp (root={SHELL_ROOT})", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        server.server_close()
         lock_file.close()
 
 

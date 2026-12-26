@@ -54,7 +54,7 @@ Item {
 
     readonly property bool idle: Compositor.idleMonitor.isIdle
     readonly property bool quiet: Boolean(Globals.topLevel?.fullscreen) || Boolean(RecordingService.isRecording)
-    readonly property var persona: Mem.buddy.personalities?.[Mem.buddy.options.personality] ?? Mem.buddy.personalities?.roasty ?? ({})
+    readonly property var persona: Mem.store.buddy.personalities?.[Mem.options.buddy.personality] ?? Mem.store.buddy.personalities?.roasty ?? ({})
     readonly property real valence: snap((persona.bias?.v ?? 0) + _impV + Math.sin(_phase * 0.65) * 0.1)
     readonly property real arousal: snap((persona.bias?.a ?? 0) + _impA + Math.cos(_phase * 0.48) * 0.09 - (idle ? 0.35 : 0))
     readonly property real gazeX: hovered ? (hoverX - 0.5) * 1.6 : idle ? 0 : _lookX
@@ -82,7 +82,7 @@ Item {
     function say(key, urgent) {
         if (quiet)
             return;
-        const pool = persona.phrases?.[key] ?? Mem.buddy.personalities?.roasty?.phrases?.[key];
+        const pool = persona.phrases?.[key] ?? Mem.store.buddy.personalities?.roasty?.phrases?.[key];
         if (!pool?.length)
             return;
         const now = Date.now();
@@ -144,15 +144,15 @@ Item {
     }
 
     function setPersonality(id) {
-        if (!Mem.buddy.personalities?.[id])
+        if (!Mem.store.buddy.personalities?.[id])
             return;
-        Mem.buddy.options.personality = id;
+        Mem.options.buddy.personality = id;
         _lastLine = ({});
         say("wake", true);
     }
 
     function setStyle(id) {
-        Mem.buddy.options.style = id;
+        Mem.options.buddy.style = id;
     }
 
     function pet() {
@@ -340,7 +340,7 @@ Item {
     }
 
     Timer {
-        interval: Mem.buddy.options.idleActMs
+        interval: Mem.options.buddy.idleActMs
         repeat: true
         running: !root.idle
         onTriggered: {

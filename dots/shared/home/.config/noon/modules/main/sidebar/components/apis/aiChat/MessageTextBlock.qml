@@ -18,7 +18,7 @@ ColumnLayout {
     property bool done: true
     property bool thinking: false
     property bool forceDisableChunkSplitting: false
-    property font font: Fonts.request("reading", Fonts.sizes.verylarge * Mem.states.sidebar.apis.fontScale)
+    property font font: Harness.chatFont
     property string shownText: ""
     property bool fadeChunkSplitting: !forceDisableChunkSplitting && !editing && !/\n\|/.test(shownText)
 

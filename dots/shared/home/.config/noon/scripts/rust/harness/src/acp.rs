@@ -15,14 +15,15 @@
 //! `futures::io` lines, which reproduces the Go bridge's wire contract exactly.
 
 use anyhow::{anyhow, Context, Result};
-use crate::common::{cwd_of, data_home, take_chars, truncate_string};
-use crate::events::{HarnessCommand, Message, ReqId, Session, ToolCall};
+use crate::backends::BackendCapabilities;
+use crate::common::{cwd_of, paginate, resolve_skills, soul_preamble, spawn_stdin_lines, take_chars, truncate_string, SessionLocks};
+use crate::events::{emit_val as emit, error_event, HarnessCommand, Message, ReqId, Session, Skill, ToolCall};
 use futures::channel::{mpsc, oneshot};
 use futures::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use futures::stream::StreamExt;
 use serde_json::{json, Map, Value};
 use smol::process::{Command, Stdio};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -30,15 +31,6 @@ use std::time::Duration;
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 const NEW_TIMEOUT: Duration = Duration::from_secs(180);
 const PROMPT_TIMEOUT: Duration = Duration::from_secs(600);
-
-/// Mirror of qemit(): marshal and write one NDJSON line; errors are ignored.
-fn emit(v: Value) {
-    let _ = crate::events::emit(&v);
-}
-
-fn error_event(message: impl Into<String>) -> Value {
-    json!({"type": "error", "message": message.into()})
-}
 
 /// Build a `child.session` event from either an `opencode/session/child_update`
 /// notification or a tool part's `_meta["opencode/child-session"]`. `fallback_sid`
@@ -60,27 +52,56 @@ fn child_session_event(params: &Value, fallback_sid: &str, kind: &str) -> Value 
     })
 }
 
-/// Go: opencodeDataDir() — $HOME/.local/share/opencode
-fn opencode_data_dir() -> String {
-    format!("{}/.local/share/opencode", std::env::var("HOME").unwrap_or_default())
+pub struct AcpSpec {
+    pub bin: &'static str,
+    pub args: &'static [&'static str],
+    pub envs: Vec<(&'static str, String)>,
+    pub mcp_servers: fn() -> Vec<Value>,
+    pub skills: fn() -> Vec<Skill>,
+    pub chat: fn(&str, i64, i64) -> Result<Vec<Message>>,
+    pub quota: Option<fn() -> Option<Value>>,
+    pub caps: BackendCapabilities,
+    pub opencode_meta: bool,
 }
 
 // ---------------------------------------------------------------------------
-// configOptions / modes helpers (OpenCode non-standard fields)
+// configOptions / modes helpers (ACP category-first matching)
 // ---------------------------------------------------------------------------
 
-/// Go: configValues — returns (Option<values>, current). `None` models Go's
-/// `nil []string`, which serializes to JSON `null` (distinct from `[]`).
-fn config_values(opts: &Value, id: &str) -> (Option<Vec<String>>, String) {
+struct ParsedConfigOption {
+    wire_id: Option<String>,
+    values: Option<Vec<String>>,
+    names: HashMap<String, String>,
+    current: String,
+}
+
+fn config_matches(opt: &Value, logical: &str) -> bool {
+    let id = opt.get("id").and_then(Value::as_str).unwrap_or("");
+    let cat = opt.get("category").and_then(Value::as_str).unwrap_or("");
+    match logical {
+        "effort" => cat == "thought_level" || id == "effort" || id == "thought_level",
+        "model" => cat == "model" || id == "model",
+        "mode" => cat == "mode" || id == "mode",
+        other => cat == other || id == other,
+    }
+}
+
+/// Extract `(wire_id, Option<values>, display_names, current)` for a logical
+/// ACP config option (`model`, `effort`/`thought_level`, `mode`).
+fn parse_config_option(opts: &Value, logical: &str) -> ParsedConfigOption {
+    let mut wire_id: Option<String> = None;
     let mut values: Option<Vec<String>> = None;
+    let mut names: HashMap<String, String> = HashMap::new();
     let mut current = String::new();
 
     if let Some(arr) = opts.as_array() {
         for o in arr {
-            if o.get("id").and_then(Value::as_str) != Some(id) {
+            if !config_matches(o, logical) {
                 continue;
             }
-            // Go: list := o.Options; if len(list)==0 { list = o.Values }
+            if let Some(id) = o.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                wire_id = Some(id.to_string());
+            }
             let list = o
                 .get("options")
                 .and_then(Value::as_array)
@@ -99,6 +120,9 @@ fn config_values(opts: &Value, id: &str) -> (Option<Vec<String>>, String) {
                         });
                     if let Some(v) = val {
                         values.get_or_insert_with(Vec::new).push(v.to_string());
+                        if let Some(label) = m.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                            names.insert(v.to_string(), label.to_string());
+                        }
                     }
                 }
             }
@@ -111,15 +135,21 @@ fn config_values(opts: &Value, id: &str) -> (Option<Vec<String>>, String) {
                 .to_string();
         }
     }
-    (values, current)
+    ParsedConfigOption {
+        wire_id,
+        values,
+        names,
+        current,
+    }
 }
 
-fn parse_config(res: &Value, id: &str) -> (Option<Vec<String>>, String) {
-    config_values(res.get("configOptions").unwrap_or(&Value::Null), id)
+fn parse_config(res: &Value, logical: &str) -> ParsedConfigOption {
+    parse_config_option(res.get("configOptions").unwrap_or(&Value::Null), logical)
 }
 
 fn parse_efforts(res: &Value) -> (Option<Vec<String>>, String) {
-    parse_config(res, "effort")
+    let p = parse_config(res, "effort");
+    (p.values, p.current)
 }
 
 fn mode_ids(modes: &Value) -> Vec<String> {
@@ -292,13 +322,34 @@ struct Bridge {
     /// Elicitation requests awaiting a `elicit` command, keyed by normalized
     /// ReqId; value is the exact wire id to echo back in the reply.
     pending_elicit: Mutex<HashMap<String, Value>>,
-    sess_locks: Mutex<HashMap<String, Arc<futures::lock::Mutex<()>>>>,
+    sess_locks: SessionLocks,
+    /// Newly created sessions that still need the one-time SOUL.md preamble.
+    soul_pending: Mutex<HashSet<String>>,
+    /// Server-advertised ACP config option IDs keyed by logical name (`effort` -> `thought_level`, etc.).
+    config_ids: Mutex<HashMap<String, String>>,
+    /// Last received `configOptions` + `modes` snapshot for `/reload` re-sync without double-resuming.
+    last_state: Mutex<Option<(Value, Option<Value>)>>,
+    /// Optional tier label reported via ACP `_meta` (e.g. Antigravity tier name).
+    tier: Mutex<Option<String>>,
+    /// Prevents overlapping background quota refreshes.
+    quota_busy: AtomicBool,
+    /// Backend-supplied MCP servers, skill discovery, chat loader, and optional quota fetcher.
+    mcp_servers: fn() -> Vec<Value>,
+    skills: fn() -> Vec<Skill>,
+    chat: fn(&str, i64, i64) -> Result<Vec<Message>>,
+    quota: Option<fn() -> Option<Value>>,
     /// When `Some`, `session/update` notifications are captured into Messages instead of emitted.
     capture: Mutex<Option<Vec<Value>>>,
 }
 
 impl Bridge {
-    fn new(write_tx: mpsc::UnboundedSender<String>) -> Self {
+    fn new(
+        write_tx: mpsc::UnboundedSender<String>,
+        mcp_servers: fn() -> Vec<Value>,
+        skills: fn() -> Vec<Skill>,
+        chat: fn(&str, i64, i64) -> Result<Vec<Message>>,
+        quota: Option<fn() -> Option<Value>>,
+    ) -> Self {
         Self {
             write_tx,
             exited: AtomicBool::new(false),
@@ -310,9 +361,75 @@ impl Bridge {
             last_msg: Mutex::new(HashMap::new()),
             perm_opt: Mutex::new(HashMap::new()),
             pending_elicit: Mutex::new(HashMap::new()),
-            sess_locks: Mutex::new(HashMap::new()),
+            sess_locks: SessionLocks::new(),
+            soul_pending: Mutex::new(HashSet::new()),
+            config_ids: Mutex::new(HashMap::new()),
+            last_state: Mutex::new(None),
+            tier: Mutex::new(None),
+            quota_busy: AtomicBool::new(false),
+            mcp_servers,
+            skills,
+            chat,
+            quota,
             capture: Mutex::new(None),
         }
+    }
+
+    fn remember_config_id(&self, logical: &str, wire_id: Option<&str>) {
+        if let Some(id) = wire_id.filter(|s| !s.is_empty()) {
+            self.config_ids
+                .lock()
+                .unwrap()
+                .insert(logical.to_string(), id.to_string());
+        }
+    }
+
+    fn resolve_config_id(&self, logical: &str) -> String {
+        self.config_ids
+            .lock()
+            .unwrap()
+            .get(logical)
+            .cloned()
+            .unwrap_or_else(|| logical.to_string())
+    }
+
+    fn capture_meta_tier(&self, res: &Value) {
+        if let Some(name) = res
+            .pointer("/_meta/antigravity/tier/name")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
+            let mut slot = self.tier.lock().unwrap();
+            let changed = slot.as_deref() != Some(name);
+            *slot = Some(name.to_string());
+            drop(slot);
+            if changed {
+                emit(json!({"type": "quota", "tier": name}));
+            }
+        }
+    }
+
+    fn spawn_quota_refresh(self: &Arc<Self>) {
+        let Some(quota_fn) = self.quota else {
+            return;
+        };
+        if self.quota_busy.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let b = Arc::clone(self);
+        smol::spawn(async move {
+            let res = smol::unblock(quota_fn).await;
+            b.quota_busy.store(false, Ordering::Release);
+            if let Some(mut v) = res {
+                if let Some(tier) = b.tier.lock().unwrap().clone() {
+                    if let Some(obj) = v.as_object_mut() {
+                        obj.entry("tier".to_string()).or_insert(json!(tier));
+                    }
+                }
+                emit(v);
+            }
+        })
+        .detach();
     }
 
     // -- raw I/O ------------------------------------------------------------
@@ -737,6 +854,9 @@ impl Bridge {
                 }
             }
             "config_option_update" => {
+                if let Some(opts) = u.get("configOptions").filter(|v| v.is_array()) {
+                    self.emit_session_state(sid, opts, None).await;
+                }
                 emit(json!({"type": "config", "sessionId": sid, "update": u.clone()}));
             }
             "plan" => {
@@ -769,34 +889,39 @@ impl Bridge {
     // -- session/config helpers ---------------------------------------------
 
     async fn session_lock(&self, sid: &str) -> Arc<futures::lock::Mutex<()>> {
-        let mut locks = self.sess_locks.lock().unwrap();
-        locks
-            .entry(sid.to_string())
-            .or_insert_with(|| Arc::new(futures::lock::Mutex::new(())))
-            .clone()
+        self.sess_locks.lock_for(sid)
     }
 
     async fn emit_session_state(&self, sid: &str, opts: &Value, fallback: Option<&Value>) {
-        let (models, _) = config_values(opts, "model");
-        if models.as_ref().map_or(false, |v| !v.is_empty()) {
-            emit(json!({"type": "models", "sessionId": sid, "models": models}));
+        if opts.is_array() || fallback.is_some() {
+            *self.last_state.lock().unwrap() = Some((opts.clone(), fallback.cloned()));
         }
-        let (_, model) = config_values(opts, "model");
-        if !model.is_empty() {
-            emit(json!({"type": "model", "sessionId": sid, "model": model}));
+        let m_opt = parse_config_option(opts, "model");
+        self.remember_config_id("model", m_opt.wire_id.as_deref());
+        if m_opt.values.as_ref().map_or(false, |v| !v.is_empty()) {
+            let mut ev = json!({"type": "models", "sessionId": sid, "models": m_opt.values});
+            if !m_opt.names.is_empty() {
+                ev["modelNames"] = json!(m_opt.names);
+            }
+            emit(ev);
         }
-        let (efforts, effort) = config_values(opts, "effort");
-        if efforts.is_some() {
+        if !m_opt.current.is_empty() {
+            emit(json!({"type": "model", "sessionId": sid, "model": m_opt.current}));
+        }
+        let e_opt = parse_config_option(opts, "effort");
+        self.remember_config_id("effort", e_opt.wire_id.as_deref());
+        if e_opt.values.is_some() {
             emit(json!({
                 "type": "efforts",
                 "sessionId": sid,
-                "efforts": efforts.unwrap_or_default(),
-                "effort": effort,
+                "efforts": e_opt.values.unwrap_or_default(),
+                "effort": e_opt.current,
             }));
         }
-        let (list, mode) = config_values(opts, "mode");
-        if list.as_ref().map_or(false, |v| !v.is_empty()) || !mode.is_empty() {
-            emit(json!({"type": "mode", "sessionId": sid, "mode": mode, "modes": list}));
+        let mode_opt = parse_config_option(opts, "mode");
+        self.remember_config_id("mode", mode_opt.wire_id.as_deref());
+        if mode_opt.values.as_ref().map_or(false, |v| !v.is_empty()) || !mode_opt.current.is_empty() {
+            emit(json!({"type": "mode", "sessionId": sid, "mode": mode_opt.current, "modes": mode_opt.values}));
         } else if let Some(fb) = fallback {
             emit(json!({
                 "type": "mode",
@@ -807,11 +932,12 @@ impl Bridge {
         }
     }
 
-    async fn apply_config(&self, sid: &str, id: &str, value: &str) -> Option<Value> {
+    async fn apply_config(&self, sid: &str, logical: &str, value: &str) -> Option<Value> {
+        let wire_id = self.resolve_config_id(logical);
         match self
             .call(
                 "session/set_config_option",
-                json!({"sessionId": sid, "configId": id, "value": value}),
+                json!({"sessionId": sid, "configId": wire_id, "value": value}),
                 DEFAULT_TIMEOUT,
             )
             .await
@@ -826,7 +952,7 @@ impl Bridge {
 
     async fn set_config_quiet(&self, sid: &str, id: &str, value: &str) -> String {
         match self.apply_config(sid, id, value).await {
-            Some(res) => parse_config(&res, id).1,
+            Some(res) => parse_config(&res, id).current,
             None => String::new(),
         }
     }
@@ -836,7 +962,7 @@ impl Bridge {
             Some(r) => r,
             None => return String::new(),
         };
-        let confirmed = parse_config(&res, id).1;
+        let confirmed = parse_config(&res, id).current;
         match id {
             "model" => {
                 if !confirmed.is_empty() {
@@ -889,10 +1015,11 @@ impl Bridge {
         let res = self
             .call(
                 "session/resume",
-                json!({"sessionId": sid, "cwd": cwd, "mcpServers": super::config::mcp_servers()}),
+                json!({"sessionId": sid, "cwd": cwd, "mcpServers": (self.mcp_servers)()}),
                 DEFAULT_TIMEOUT,
             )
             .await?;
+        self.capture_meta_tier(&res);
         // Go: any valid JSON response goes through emitSessionState (a missing
         // configOptions just yields empty opts, while `modes` may still drive
         // the mode fallback).
@@ -911,7 +1038,7 @@ impl Bridge {
 
     // -- commands -----------------------------------------------------------
 
-    async fn handle_command(&self, cmd: HarnessCommand) {
+    async fn handle_command(self: &Arc<Self>, cmd: HarnessCommand) {
         match cmd {
             HarnessCommand::List { cwd, .. } => self.do_list(&cwd).await,
             HarnessCommand::New { cwd, model, effort, mode, .. } => {
@@ -925,11 +1052,13 @@ impl Bridge {
                 model,
                 effort,
                 mode,
+                skill,
             } => {
+                let resolved = resolve_skills(&skill, &text);
                 self.do_send(
                     &session_id,
                     &cwd,
-                    &text,
+                    &resolved,
                     &attachments,
                     &model,
                     &effort,
@@ -949,6 +1078,9 @@ impl Bridge {
             HarnessCommand::Model { session_id, cwd, model } => {
                 self.do_model(&session_id, &cwd, &model).await
             }
+            HarnessCommand::Effort { session_id, cwd, effort } => {
+                self.do_effort(&session_id, &cwd, &effort).await
+            }
             HarnessCommand::Mode { session_id, cwd, mode } => {
                 self.do_mode(&session_id, &cwd, &mode).await
             }
@@ -957,6 +1089,38 @@ impl Bridge {
             }
             HarnessCommand::Cancel { session_id } => self.do_cancel(&session_id).await,
             HarnessCommand::Sync { session_id, cwd } => self.do_sync(&session_id, &cwd).await,
+            HarnessCommand::Skills => {
+                let skills_fn = self.skills;
+                let list = smol::unblock(skills_fn).await;
+                emit(json!({"type": "skills", "skills": list}));
+            }
+            HarnessCommand::Backend { .. } => {}
+            HarnessCommand::Chat {
+                session_id,
+                limit,
+                offset,
+                tag,
+            } => {
+                let chat_fn = self.chat;
+                let sid = session_id.clone();
+                let lim = limit.unwrap_or(10);
+                let off = offset.unwrap_or(0);
+                match smol::unblock(move || chat_fn(&sid, lim, off)).await {
+                    Ok(messages) => emit(json!({
+                        "type": "chat",
+                        "sessionId": session_id,
+                        "tag": tag,
+                        "messages": messages,
+                    })),
+                    Err(e) => emit(json!({
+                        "type": "chat",
+                        "sessionId": session_id,
+                        "tag": tag,
+                        "messages": [],
+                        "error": e.to_string(),
+                    })),
+                }
+            }
         }
     }
 
@@ -1005,7 +1169,7 @@ impl Bridge {
         let res = match self
             .call(
                 "session/new",
-                json!({"cwd": cwd, "mcpServers": super::config::mcp_servers()}),
+                json!({"cwd": cwd, "mcpServers": (self.mcp_servers)()}),
                 NEW_TIMEOUT,
             )
             .await
@@ -1017,12 +1181,25 @@ impl Bridge {
             }
         };
         let sid = res.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string();
+        self.capture_meta_tier(&res);
         let opts = res.get("configOptions").cloned().unwrap_or(json!([]));
         let modes_fallback = res.get("modes").cloned();
+        *self.last_state.lock().unwrap() = Some((opts.clone(), modes_fallback.clone()));
 
-        let (models, mut model) = config_values(&opts, "model");
-        let (efforts, mut effort) = config_values(&opts, "effort");
-        let (mut mode_list, mut mode) = config_values(&opts, "mode");
+        let m_opt = parse_config_option(&opts, "model");
+        let e_opt = parse_config_option(&opts, "effort");
+        let mode_opt = parse_config_option(&opts, "mode");
+        self.remember_config_id("model", m_opt.wire_id.as_deref());
+        self.remember_config_id("effort", e_opt.wire_id.as_deref());
+        self.remember_config_id("mode", mode_opt.wire_id.as_deref());
+
+        let models = m_opt.values;
+        let model_names = m_opt.names;
+        let mut model = m_opt.current;
+        let efforts = e_opt.values;
+        let mut effort = e_opt.current;
+        let mut mode_list = mode_opt.values;
+        let mut mode = mode_opt.current;
         if mode_list.as_ref().map_or(true, |v| v.is_empty()) {
             if let Some(fb) = &modes_fallback {
                 mode = fb.get("currentModeId").and_then(Value::as_str).unwrap_or("").to_string();
@@ -1031,12 +1208,13 @@ impl Bridge {
         }
 
         self.known.lock().unwrap().insert(sid.clone(), cwd);
+        self.soul_pending.lock().unwrap().insert(sid.clone());
 
         model = self.apply_if_requested(&sid, "model", model_req, model).await;
         effort = self.apply_if_requested(&sid, "effort", effort_req, effort).await;
         mode = self.apply_if_requested(&sid, "mode", mode_req, mode).await;
 
-        emit(json!({
+        let mut ev = json!({
             "type": "session",
             "sessionId": sid,
             "models": models,
@@ -1045,11 +1223,15 @@ impl Bridge {
             "mode": mode,
             "efforts": efforts,
             "effort": effort,
-        }));
+        });
+        if !model_names.is_empty() {
+            ev["modelNames"] = json!(model_names);
+        }
+        emit(ev);
     }
 
     async fn do_send(
-        &self,
+        self: &Arc<Self>,
         sid: &str,
         cmd_cwd: &str,
         text: &str,
@@ -1080,7 +1262,10 @@ impl Bridge {
         }
 
         let mut prompt = Vec::new();
-        if !text.is_empty() {
+        let inject_soul = self.soul_pending.lock().unwrap().remove(sid);
+        if inject_soul {
+            prompt.push(json!({"type": "text", "text": soul_preamble(text)}));
+        } else if !text.is_empty() {
             prompt.push(json!({"type": "text", "text": text}));
         }
         if !attachments.is_empty() {
@@ -1129,16 +1314,36 @@ impl Bridge {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
-        if let Some(usage) = res.get("usage").and_then(Value::as_object) {
+        let usage_obj = res
+            .get("usage")
+            .and_then(Value::as_object)
+            .or_else(|| res.pointer("/_meta/antigravity/turnUsage").and_then(Value::as_object));
+        if let Some(usage) = usage_obj {
+            let input = usage
+                .get("inputTokens")
+                .or_else(|| usage.get("input_tokens"))
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            let output = usage
+                .get("outputTokens")
+                .or_else(|| usage.get("output_tokens"))
+                .and_then(Value::as_i64)
+                .unwrap_or(0);
+            let total = usage
+                .get("totalTokens")
+                .or_else(|| usage.get("total_tokens"))
+                .and_then(Value::as_i64)
+                .unwrap_or(input + output);
             emit(json!({
                 "type": "usage",
                 "sessionId": sid,
-                "input": usage.get("inputTokens").and_then(Value::as_i64).unwrap_or(0),
-                "output": usage.get("outputTokens").and_then(Value::as_i64).unwrap_or(0),
-                "total": usage.get("totalTokens").and_then(Value::as_i64).unwrap_or(0),
+                "input": input,
+                "output": output,
+                "total": total,
             }));
         }
         emit(json!({"type": "prompt-done", "stopReason": stop_reason}));
+        self.spawn_quota_refresh();
     }
 
     async fn do_model(&self, sid: &str, cmd_cwd: &str, model: &str) {
@@ -1152,6 +1357,19 @@ impl Bridge {
             return;
         }
         self.set_config(sid, "model", model).await;
+    }
+
+    async fn do_effort(&self, sid: &str, cmd_cwd: &str, effort: &str) {
+        if sid.is_empty() || effort.is_empty() {
+            return;
+        }
+        let lock = self.session_lock(sid).await;
+        let _guard = lock.lock().await;
+        if let Err(e) = self.ensure_known(sid, &cwd_of(cmd_cwd)).await {
+            emit(error_event(e.to_string()));
+            return;
+        }
+        self.set_config(sid, "effort", effort).await;
     }
 
     async fn do_mode(&self, sid: &str, cmd_cwd: &str, mode: &str) {
@@ -1285,7 +1503,7 @@ impl Bridge {
                 json!({
                     "sessionId": sid,
                     "cwd": cwd_of(cmd_cwd),
-                    "mcpServers": super::config::mcp_servers(),
+                    "mcpServers": (self.mcp_servers)(),
                 }),
                 DEFAULT_TIMEOUT,
             )
@@ -1323,9 +1541,16 @@ impl Bridge {
         let _ = self.notify("session/cancel", &json!({"sessionId": sid}));
     }
 
-    async fn do_sync(&self, sid: &str, cmd_cwd: &str) {
+    async fn do_sync(self: &Arc<Self>, sid: &str, cmd_cwd: &str) {
+        self.spawn_quota_refresh();
         if !sid.is_empty() {
-            if let Err(e) = self.ensure_known(sid, &cwd_of(cmd_cwd)).await {
+            let already = self.known.lock().unwrap().contains_key(sid);
+            if already {
+                let snapshot = self.last_state.lock().unwrap().clone();
+                if let Some((opts, fb)) = snapshot {
+                    self.emit_session_state(sid, &opts, fb.as_ref()).await;
+                }
+            } else if let Err(e) = self.ensure_known(sid, &cwd_of(cmd_cwd)).await {
                 emit(error_event(e.to_string()));
             }
         }
@@ -1336,22 +1561,10 @@ impl Bridge {
 // Entry point
 // ---------------------------------------------------------------------------
 
-pub async fn cmd_acp() -> Result<()> {
-    cmd_acp_for(
-        "opencode",
-        &["acp"],
-        &[
-            ("XDG_DATA_HOME", data_home()),
-            ("OPENCODE_DATA_DIR", opencode_data_dir()),
-        ],
-    )
-    .await
-}
-
-pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> Result<()> {
-    let mut cmd = Command::new(bin);
-    cmd.args(args);
-    for (k, v) in envs {
+pub async fn cmd_acp_for(spec: AcpSpec) -> Result<()> {
+    let mut cmd = Command::new(spec.bin);
+    cmd.args(spec.args);
+    for (k, v) in &spec.envs {
         cmd.env(k, v);
     }
     let mut child = cmd
@@ -1360,7 +1573,7 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
         .stderr(Stdio::inherit())
         .kill_on_drop(true)
         .spawn()
-        .with_context(|| format!("spawn {bin}"))?;
+        .with_context(|| format!("spawn {}", spec.bin))?;
 
     let child_stdin = child.stdin.take().context("child stdin")?;
     let child_stdout = child.stdout.take().context("child stdout")?;
@@ -1377,7 +1590,7 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
     })
     .detach();
 
-    let bridge = Arc::new(Bridge::new(write_tx));
+    let bridge = Arc::new(Bridge::new(write_tx, spec.mcp_servers, spec.skills, spec.chat, spec.quota));
 
     // Read the child's stdout, line by line, forever.
     {
@@ -1425,16 +1638,19 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
     }
 
     // initialize before ready (Go: cmdAcp returns the error on failure).
+    let mut client_caps = json!({
+        "elicitation": {"form": {}},
+        "session": {"compaction": {}},
+    });
+    if spec.opencode_meta {
+        client_caps["_meta"] = json!({"opencode/child-session-updates": true});
+    }
     let init_res = bridge
         .call(
             "initialize",
             json!({
                 "protocolVersion": 1,
-                "clientCapabilities": {
-                    "elicitation": {"form": {}},
-                    "session": {"compaction": {}},
-                    "_meta": {"opencode/child-session-updates": true},
-                },
+                "clientCapabilities": client_caps,
             }),
             DEFAULT_TIMEOUT,
         )
@@ -1443,13 +1659,11 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
     let prompt_caps = init_res
         .get("agentCapabilities")
         .and_then(|a| a.get("promptCapabilities"));
-    bridge.allow_image.store(
-        prompt_caps
-            .and_then(|p| p.get("image"))
-            .and_then(Value::as_bool)
-            .unwrap_or(false),
-        Ordering::Relaxed,
-    );
+    let allow_image = prompt_caps
+        .and_then(|p| p.get("image"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    bridge.allow_image.store(allow_image, Ordering::Relaxed);
     bridge.allow_embedded.store(
         prompt_caps
             .and_then(|p| p.get("embeddedContext"))
@@ -1457,25 +1671,13 @@ pub async fn cmd_acp_for(bin: &str, args: &[&str], envs: &[(&str, String)]) -> R
             .unwrap_or(false),
         Ordering::Relaxed,
     );
-    emit(json!({"type": "ready"}));
+    let mut caps = spec.caps;
+    caps.image = allow_image;
+    emit(json!({"type": "ready", "capabilities": caps}));
+    bridge.spawn_quota_refresh();
 
-    // Our own stdin: one blocking thread feeds an async channel; one smol task
-    // per command (matching Go's `go br.doXxx(c)`).
-    let (cmd_tx, mut cmd_rx) = mpsc::unbounded::<String>();
-    std::thread::spawn(move || {
-        use std::io::BufRead;
-        let stdin = std::io::stdin();
-        for line in stdin.lock().lines() {
-            match line {
-                Ok(l) => {
-                    if cmd_tx.unbounded_send(l).is_err() {
-                        break;
-                    }
-                }
-                Err(_) => break,
-            }
-        }
-    });
+    // Our own stdin: centralized line reader feeding an async channel.
+    let mut cmd_rx = spawn_stdin_lines();
 
     while let Some(line) = cmd_rx.next().await {
         let line = line.trim();
@@ -1542,7 +1744,13 @@ async fn spawn_oneshot_for(
     })
     .detach();
 
-    let bridge = Arc::new(Bridge::new(write_tx));
+    let bridge = Arc::new(Bridge::new(
+        write_tx,
+        || Vec::new(),
+        || Vec::new(),
+        |_, _, _| Ok(Vec::new()),
+        None,
+    ));
     let b = bridge.clone();
     smol::spawn(async move {
         let mut lines = BufReader::new(child_stdout).lines();
@@ -1564,18 +1772,6 @@ async fn spawn_oneshot_for(
         .await?;
 
     Ok((child, bridge, init_res))
-}
-
-pub async fn fetch_sessions() -> Result<Vec<Session>> {
-    fetch_sessions_for(
-        "opencode",
-        &["acp"],
-        &[
-            ("XDG_DATA_HOME", data_home()),
-            ("OPENCODE_DATA_DIR", opencode_data_dir()),
-        ],
-    )
-    .await
 }
 
 pub async fn fetch_sessions_for(
@@ -1713,21 +1909,6 @@ fn aggregate_updates(updates: Vec<Value>) -> Vec<Message> {
     msgs
 }
 
-pub async fn fetch_chat(session_id: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
-    fetch_chat_for(
-        "opencode",
-        &["acp"],
-        &[
-            ("XDG_DATA_HOME", data_home()),
-            ("OPENCODE_DATA_DIR", opencode_data_dir()),
-        ],
-        session_id,
-        limit,
-        offset,
-    )
-    .await
-}
-
 pub async fn fetch_chat_for(
     bin: &str,
     args: &[&str],
@@ -1762,10 +1943,5 @@ pub async fn fetch_chat_for(
     res?;
     let updates = bridge.capture.lock().unwrap().take().unwrap_or_default();
     let msgs = aggregate_updates(updates);
-    let limit = limit.clamp(1, 50) as usize;
-    let offset = offset.max(0) as usize;
-    let total = msgs.len();
-    let end = total.saturating_sub(offset);
-    let start = end.saturating_sub(limit);
-    Ok(msgs.into_iter().skip(start).take(end - start).collect())
+    Ok(paginate(msgs, limit, offset))
 }

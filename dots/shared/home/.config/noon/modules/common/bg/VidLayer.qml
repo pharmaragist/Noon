@@ -7,6 +7,6 @@ MpvPlayer {
     autoplay: true
     loop: true
     mute: true
-    source: Mem.looks.currentBg
+    source: Mem.options.looks.currentBg
     framerate: Mem.options.desktop.bg.live.framerate ?? 16
 }

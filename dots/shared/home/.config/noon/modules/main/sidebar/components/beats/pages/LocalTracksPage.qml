@@ -119,12 +119,12 @@ Item {
                         spacing: Padding.small
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
-                        model: Mem.beats.folders
+                        model: Mem.options.beats.folders
 
                         delegate: Rectangle {
                             id: folderChip
                             required property string modelData
-                            readonly property bool active: modelData === Mem.beats.directory
+                            readonly property bool active: modelData === Mem.options.beats.directory
 
                             anchors.verticalCenter: parent?.verticalCenter
                             implicitWidth: chipRow.implicitWidth + Padding.massive
@@ -175,7 +175,7 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: event => {
                                     if (event.button === Qt.RightButton)
-                                        Mem.beats.folders = Mem.beats.folders.filter(path => path !== folderChip.modelData);
+                                        Mem.options.beats.folders = Mem.options.beats.folders.filter(path => path !== folderChip.modelData);
                                     else
                                         BeatsService.switchToFolder(folderChip.modelData);
                                 }
@@ -233,7 +233,7 @@ Item {
                 id: grid
                 property string activeDrawerKey: ""
                 readonly property int columns: root.expanded ? 4 : 2
-                readonly property string libPath: (Mem.beats?.directory ?? "") + "/"
+                readonly property string libPath: (Mem.options.beats?.directory ?? "") + "/"
 
                 clip: true
                 anchors.fill: parent

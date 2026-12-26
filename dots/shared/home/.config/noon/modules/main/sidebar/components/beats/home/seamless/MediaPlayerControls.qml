@@ -167,7 +167,7 @@ Item {
             IconButton {
                 icon: "lyrics"
                 toggled: root.hasLyrics
-                onClicked: Mem.beats.options.showLyrics = !Mem.beats.options.showLyrics
+                onClicked: Mem.options.beats.showLyrics = !Mem.options.beats.showLyrics
                 fill: 0
                 iconSize: 24
             }
@@ -175,7 +175,7 @@ Item {
             Spacer {}
 
             IconButton {
-                readonly property string currentTrackPath: Mem.beats.directory + "/" + (BeatsService.currentTrackIndexedInfo?.file ?? "")
+                readonly property string currentTrackPath: Mem.options.beats.directory + "/" + (BeatsService.currentTrackIndexedInfo?.file ?? "")
 
                 icon: "delete"
                 enabled: Paths.methods.exists(currentTrackPath)

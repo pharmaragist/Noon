@@ -10,7 +10,7 @@ import qs.data
 GroupButton {
     id: root
     required property var modelData
-    readonly property var currentData: modelData[Mem.looks.mode]
+    readonly property var currentData: modelData[Mem.options.looks.mode]
 
     baseWidth: 65
     baseHeight: 65

@@ -12,8 +12,8 @@ import qs.common.functions
 Singleton {
     id: root
 
-    readonly property var opts: Mem.beats
-    readonly property bool persistentMode: opts?.options?.persistentMode ?? true
+    readonly property var opts: Mem.options.beats
+    readonly property bool persistentMode: opts?.persistentMode ?? true
     readonly property var player: MediaPlayerService?.players?.find(p => /noon/.test(p?.dbusName?.toLowerCase()))
     readonly property var currentTrackIndexedInfo: library?.find(t => t.title === MediaPlayerService.title)
     readonly property string tracksDir: Paths.methods.trim(opts.directory ?? Paths.standard.music)

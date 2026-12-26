@@ -284,6 +284,66 @@ Item {
                             animateOnStart: true
                         }
                     }
+
+                    ColumnLayout {
+                        visible: Boolean(Harness.quota && Array.isArray(Harness.quota.groups) && Harness.quota.groups.length > 0)
+                        Layout.fillWidth: true
+                        spacing: Padding.normal
+
+                        Repeater {
+                            model: {
+                                const out = [];
+                                for (const g of (Harness.quota?.groups ?? [])) {
+                                    for (const b of (g.buckets ?? [])) {
+                                        if (typeof b.remaining === "number") {
+                                            out.push({
+                                                label: `${g.name} · ${b.window || b.name}`,
+                                                remaining: b.remaining,
+                                                percent: Math.max(0, Math.min(100, Math.round(b.remaining * 100))),
+                                                resetShort: Harness.formatResetDuration(b.resetAt ?? "")
+                                            });
+                                        }
+                                    }
+                                }
+                                return out;
+                            }
+                            delegate: ColumnLayout {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                spacing: Padding.verysmall
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    StyledText {
+                                        text: modelData.label
+                                        font: Fonts.request("main", "small")
+                                        color: Colors.colSubtext
+                                        truncate: true
+                                        Layout.fillWidth: true
+                                    }
+                                    StyledText {
+                                        text: modelData.percent + "%" + (modelData.resetShort ? (" (" + modelData.resetShort + ")") : "")
+                                        font: Fonts.request("mono", "small")
+                                        color: modelData.percent < 25 ? Colors.colError : modelData.percent < 60 ? "#F59E0B" : Colors.colOnLayer2
+                                    }
+                                }
+
+                                StyledProgressBar {
+                                    Layout.fillWidth: true
+                                    valueBarWidth: width
+                                    valueBarHeight: 8
+                                    highlightHeight: 8
+                                    trackHeight: 10
+                                    rounding: Rounding.full
+                                    value: Math.max(0, Math.min(1, modelData.remaining))
+                                    highlightColor: modelData.percent < 25 ? Colors.colError : modelData.percent < 60 ? "#F59E0B" : Colors.colSuccess
+                                    trackColor: Colors.colLayer3
+                                    showProgressIndicator: false
+                                    animateOnStart: true
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

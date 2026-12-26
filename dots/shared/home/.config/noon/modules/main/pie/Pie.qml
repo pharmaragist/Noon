@@ -17,11 +17,11 @@ Variants {
         property var activeMenu: null
         readonly property var rootItems: activeMenu?.items ?? []
 
-        readonly property real innerR: Mem.pie?.appearance?.innerRadius ?? 54
-        readonly property real outerR: Mem.pie?.appearance?.radius ?? 108
-        readonly property real childInnerR: Mem.pie?.appearance?.childInnerRadius ?? 116
-        readonly property real childOuterR: Mem.pie?.appearance?.childOuterRadius ?? 168
-        readonly property real flarePx: Mem.pie?.appearance?.flarePx ?? 7
+        readonly property real innerR: Mem.options.pie?.appearance?.innerRadius ?? 54
+        readonly property real outerR: Mem.options.pie?.appearance?.radius ?? 108
+        readonly property real childInnerR: Mem.options.pie?.appearance?.childInnerRadius ?? 116
+        readonly property real childOuterR: Mem.options.pie?.appearance?.childOuterRadius ?? 168
+        readonly property real flarePx: Mem.options.pie?.appearance?.flarePx ?? 7
 
         property int hoveredIndex: -1
         property int openSubmenuIndex: -1
@@ -166,13 +166,13 @@ Variants {
                     root.hoveredIndex = -1;
                     root.hoveredChildIndex = -1;
                     root.positioned = false;
-                    const mode = Mem.pie?.behavior?.positionMode ?? "cursor";
+                    const mode = Mem.options.pie?.behavior?.positionMode ?? "cursor";
                     if (pieState.overrideX >= 0 && pieState.overrideY >= 0) {
                         root.lockAt(pieState.overrideX, pieState.overrideY);
                     } else if (mode === "center") {
                         root.lockAt(root.width / 2, root.height / 2);
                     } else if (mode === "fixed") {
-                        root.lockAt(Mem.pie?.behavior?.fixedX ?? (root.width / 2), Mem.pie?.behavior?.fixedY ?? (root.height / 2));
+                        root.lockAt(Mem.options.pie?.behavior?.fixedX ?? (root.width / 2), Mem.options.pie?.behavior?.fixedY ?? (root.height / 2));
                     } else {
                         posFallback.restart();
                     }
@@ -272,7 +272,7 @@ Variants {
             opacity: (pieState.show && root.positioned) ? 1.0 : 0.0
 
             Behavior on scale {
-                enabled: Mem.pie?.appearance?.animationsEnabled ?? true
+                enabled: Mem.options.pie?.appearance?.animationsEnabled ?? true
                 NumberAnimation {
                     duration: Animations.durations.expressiveFastSpatial
                     easing.type: Easing.BezierSpline
@@ -280,7 +280,7 @@ Variants {
                 }
             }
             Behavior on opacity {
-                enabled: Mem.pie?.appearance?.animationsEnabled ?? true
+                enabled: Mem.options.pie?.appearance?.animationsEnabled ?? true
                 NumberAnimation {
                     duration: Animations.durations.expressiveEffects
                     easing.type: Easing.BezierSpline

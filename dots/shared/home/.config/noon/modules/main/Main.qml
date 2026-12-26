@@ -20,7 +20,7 @@ Scope {
     readonly property bool unlocked: !locked
     readonly property bool active: unlocked && !(Globals.main?.sidebar?.immersed ?? false)
     readonly property bool osdActive: active && Mem.options.osd.enabled
-    readonly property bool notifsAllowed: Mem.options.desktop.popups?.notifications !== "Disabled" && (Globals.main?.canNotify ?? false)
+    readonly property bool notifsAllowed: Globals.main?.canNotify ?? false
 
     WidgetLoader {
         enabled: root.unlocked
@@ -44,12 +44,11 @@ Scope {
 
     WidgetLoader {
         enabled: root.active
-        reloadOn: Mem.options.beam.behavior.topMode
         source: Qt.resolvedUrl("beam/Beam.qml")
     }
 
     WidgetLoader {
-        enabled: root.active && (Mem.pie?.options?.enabled ?? true)
+        enabled: root.active && (Mem.options.pie?.enabled ?? true)
         source: Qt.resolvedUrl("pie/Pie.qml")
     }
 
@@ -79,7 +78,7 @@ Scope {
     }
 
     WidgetLoader {
-        enabled: Mem.buddy.options.enabled
+        enabled: Mem.options.buddy.enabled
         source: Qt.resolvedUrl("osd/BuddyOSD.qml")
     }
 }

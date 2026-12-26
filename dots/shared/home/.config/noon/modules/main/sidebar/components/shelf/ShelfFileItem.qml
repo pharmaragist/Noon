@@ -116,7 +116,7 @@ StyledRect {
     }
     Timer {
         id: showPreview
-        interval: Mem.options.sidebar.shelf.previewDelay
+        interval: 250
         onTriggered: root.showPreview = true
     }
     ShelfPreviewArea {
@@ -155,15 +155,6 @@ StyledRect {
                     if (!Globals.main.sidebar.pinned) {
                         Ipc.call(["sidebar", "hide"]);
                     }
-                }
-            },
-            {
-                "visible": root.isOnline && Mem.options.sidebar.content.web,
-                "text": "Open In Sidebar",
-                "materialIcon": "globe",
-                "action": () => {
-                    NoonUtils.open(path);
-                    Ipc.call(["sidebar", "reveal", "Web"]);
                 }
             },
             {

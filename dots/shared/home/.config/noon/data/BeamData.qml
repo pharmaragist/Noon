@@ -107,8 +107,7 @@ Singleton {
                 showHint: false,
                 hinter: () => "",
                 executor: () => {
-                    const separator = Mem.options.beam.behavior?.addSeparatorForNotes ? "\n - - - " : "";
-                    NotesService.note(cleanQuery + separator);
+                    NotesService.note(cleanQuery);
                     revealSidebar("Notes");
                 }
             },

@@ -45,7 +45,7 @@ Item {
                 anchors.right: !root?.rightMode ? undefined : parent.right
                 anchors.margins: Padding.tiny
                 width: 5
-                radius: Rounding.small
+                radius: Rounding.tiny
                 color: root?.colors.colPrimary
 
                 readonly property real baseH: Math.max(1, root?.height - Padding.huge)

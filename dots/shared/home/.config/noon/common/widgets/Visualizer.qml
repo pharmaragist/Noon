@@ -10,7 +10,7 @@ Item {
     id: root
 
     property bool active: false
-    property string _mode: Mem.beats.options.visualizerMode
+    property string _mode: Mem.options.beats.visualizerMode
     property int mode: WaveVisualizer[_mode] !== undefined ? WaveVisualizer[_mode] : WaveVisualizer.Filled
     property color visualizerColor: Colors.colPrimary // , 0.35)
     property color secondaryColor: Colors.colSecondaryContainer

@@ -98,8 +98,7 @@ Singleton {
             shell: "main",
             componentPath: "etc/History",
             searchable: true,
-            shape: "Ghostish",
-            stealth: !contentOptions.history
+            shape: "Ghostish"
         },
         "Shelf": {
             icon: "shelves",
@@ -182,10 +181,6 @@ Singleton {
         },
         "Xdg": {
             componentPath: "etc/Xdg",
-            stealth: true
-        },
-        "Packages": {
-            componentPath: "etc/Packages",
             stealth: true
         }
     })

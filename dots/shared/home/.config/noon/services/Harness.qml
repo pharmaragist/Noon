@@ -15,25 +15,33 @@ Singleton {
     signal permissionAsked(string title)
 
     readonly property bool isResponding: requester.running
-    readonly property var states: Mem.ai
-    readonly property string currentSessionId: states.currentSessionId
-    readonly property var tokenCount: states.tokenCount
-    property var modelList: []
-    readonly property string currentModelId: (states.currentModel && states.currentModel[root.backend]) ?? ""
-    readonly property string currentEffortId: states.effort ?? ""
-    readonly property string currentAgentId: states.agent ?? "plan"
-    property var skills: []
+    readonly property var opts: Mem.options
+    readonly property var states: Mem.states
     readonly property string backend: states.backend ?? "opencode"
-    readonly property var availableBackends: states.availableBackends ?? ["opencode", "pi", "antigravity", "codex", "hermes", "ollama"]
+    property var availableBackends: [root.backend]
+    property var capabilities: ({})
+    readonly property var _bState: (states.backendState && states.backendState[root.backend]) ? states.backendState[root.backend] : ({})
+    readonly property string currentSessionId: _bState.sessionId ?? ""
+    readonly property var tokenCount: _bState.tokens ?? ({ input: -1, output: -1, total: -1 })
+    property var modelList: []
+    property var modelNames: ({})
+    readonly property string currentModelId: _bState.model ?? ""
+    readonly property string currentModelName: root.modelDisplayName(root.currentModelId)
+    readonly property string currentEffortId: _bState.effort ?? ""
+    readonly property string currentAgentId: _bState.agent ?? "plan"
+    property var skills: []
+    readonly property real fontScale: opts.fontScale ?? 1.0
+    readonly property font chatFont: Fonts.request("reading", Fonts.sizes.verylarge * root.fontScale)
     readonly property string baseCmd: Paths.scripts.harness
+    readonly property string socketPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/noon-harness.sock"
     readonly property int maxLoadedMessages: 200
     readonly property var bridgeEnv: ({
             "NOON_HARNESS_BACKEND": root.backend,
-            "SESSION_DIR": root.states.sessionDir,
+            "SESSION_DIR": root.opts.sessionDir,
             "XDG_CONFIG_HOME": root.sideConfigHome
         })
-    readonly property string sideConfigHome: root.cleanDir(root.states.sessionDir) + "/config"
-    readonly property int chatBatch: Math.max(1, Math.min(50, states?.recallLimit ?? 10))
+    readonly property string sideConfigHome: root.cleanDir(root.opts.sessionDir) + "/config"
+    readonly property int chatBatch: Math.max(1, Math.min(50, opts?.recallLimit ?? 10))
     readonly property var effortList: ["minimal", "low", "medium", "high", "xhigh"]
     readonly property var modeFallback: ["build", "plan"]
 
@@ -45,14 +53,19 @@ Singleton {
     property var effortOptions: []
     property var modeOptions: []
     property var contextUsage: null
+    readonly property int contextPercent: {
+        const cu = root.contextUsage;
+        return (cu && cu.size > 0) ? Math.min(100, Math.max(0, Math.round(100 * cu.used / cu.size))) : -1;
+    }
     property var turnCost: null
+    property var quota: null
+    readonly property var activeQuotaBucket: root._pickActiveQuotaBucket()
     property var pendingPermission: null
     property var pendingElicitation: null
     property bool autoApproveSession: false
     property var messageIDs: []
     property var messageQueue: []
     property var messageByID: ({})
-    property string pendingSkill: ""
     property bool hasMoreMessages: false
     property bool loadingMoreMessages: false
     property bool loadingMessages: false
@@ -68,24 +81,28 @@ Singleton {
     property int _idSeq: 0
     property int _liveCount: 0
     property int _restartCount: 0
-    property var _byOcId: ({})
+    property var _byRemoteId: ({})
     property var _cwdBySession: ({})
     property var _permQueue: []
     property var _permMsgIds: []
     property var _permDialog: null
     property var _pendingAttachments: []
     property string _lastCompactionPhase: ""
-    property bool _switchingBackend: false
+    property bool _bridgeReady: false
+    property bool _restartingMcp: false
+    property int _chatToken: 0
+    property int _moreToken: 0
+    property int _moreOffsetAtStart: 0
+    property string _moreSessionAtStart: ""
+    property var _moreDoneCb: null
 
     Component.onCompleted: {
-        NoonUtils.execDetached(`python3 "${Paths.shellDir}/scripts/noon_mcp.py"`);
+        root._fetchBackends();
         root.setupPersonality();
-        root.refreshSessions();
-        skillsFetcher.refresh();
-        root.maybePreload();
+        root._ensureDaemonAndConnect();
     }
 
-    onStatesChanged: root.maybePreload()
+    onOptsChanged: root.maybePreload()
     onSessionsChanged: root._rebuildCwdMap()
     onBackendChanged: root._reloadForBackend()
 
@@ -109,21 +126,177 @@ Singleton {
     }
 
     function maybePreload() {
-        if ((root.states.preloadMessages ?? false) && root.currentSessionId && root.messageIDs.length === 0 && !root.loadingMessages)
+        if (root._bridgeReady && (root.opts.preloadMessages ?? false) && root.currentSessionId && root.messageIDs.length === 0 && !root.loadingMessages)
             root.loadChat(root.currentSessionId);
+    }
+
+    function _fetchBackends() {
+        NoonUtils.inlineStdProc([root.baseCmd, "backends"], text => {
+            try {
+                const parsed = JSON.parse(text);
+                if (Array.isArray(parsed) && parsed.length > 0)
+                    root.availableBackends = parsed;
+            } catch (e) {
+                console.warn("harness backends parse error:", e);
+            }
+        });
+    }
+
+    function _patchBackendState(patch) {
+        const all = Object.assign({}, states.backendState ?? {});
+        all[root.backend] = Object.assign({}, all[root.backend] ?? {}, patch);
+        states.backendState = all;
     }
 
     function backendIcon(name) {
         const b = name || root.backend;
-        const map = {
-            "opencode": "opencode.svg",
-            "pi": "pi.svg",
-            "antigravity": "antigravity.svg",
-            "codex": "codex.svg",
-            "hermes": "hermes.svg",
-            "ollama": "ollama-symbolic.svg"
-        };
+        const map = states.backendIcons ?? {};
         return "file://" + Paths.shellDir + "/assets/icons/" + (map[b] ?? "opencode.svg");
+    }
+
+    function modelIcon(modelId) {
+        const m = String(modelId ?? root.currentModelId ?? "").toLowerCase();
+        if (!m)
+            return root.backendIcon(root.backend);
+        const prefixes = [
+            ["claude", "claude"],
+            ["anthropic", "anthropic"],
+            ["gemini", "gemini"],
+            ["google", "google"],
+            ["gpt", "openai"],
+            ["openai", "openai"],
+            ["o1", "openai"],
+            ["o3", "openai"],
+            ["o4", "openai"],
+            ["qwen", "qwen"],
+            ["deepseek", "deepseek"],
+            ["llama", "meta"],
+            ["meta", "meta"],
+            ["mistral", "mistral"],
+            ["grok", "grok"],
+            ["xai", "xai"],
+            ["cohere", "cohere"],
+            ["perplexity", "perplexity"],
+            ["kimi", "moonshot"],
+            ["moonshot", "moonshot"],
+            ["minimax", "minimax"],
+            ["glm", "zhipu"],
+            ["zhipu", "zhipu"],
+            ["nvidia", "nvidia"],
+            ["gemma", "google"]
+        ];
+        for (const [prefix, file] of prefixes) {
+            if (m.includes(prefix))
+                return "file://" + Paths.shellDir + "/assets/icons/models/" + file + ".svg";
+        }
+        return root.backendIcon(root.backend);
+    }
+
+    function modelDisplayName(modelId) {
+        const id = String(modelId ?? root.currentModelId ?? "");
+        if (!id)
+            return "";
+        if (root.modelNames && root.modelNames[id])
+            return root.modelNames[id];
+        const slash = id.indexOf("/");
+        return slash >= 0 ? id.slice(slash + 1) : id;
+    }
+
+    function formatResetDuration(iso) {
+        if (!iso)
+            return "";
+        const target = Date.parse(iso);
+        if (isNaN(target))
+            return "";
+        const diffMs = target - Date.now();
+        if (diffMs <= 0)
+            return "";
+        const mins = Math.floor(diffMs / 60000);
+        const hours = Math.floor(mins / 60);
+        const days = Math.floor(hours / 24);
+        if (days >= 1)
+            return days + "d";
+        if (hours >= 1)
+            return hours + "h";
+        if (mins >= 1)
+            return mins + "m";
+        return "<1m";
+    }
+
+    function _pickActiveQuotaBucket() {
+        const q = root.quota;
+        if (!q || !Array.isArray(q.groups) || q.groups.length === 0)
+            return null;
+        const curName = (root.currentModelName || "").toLowerCase();
+        const curId = (root.currentModelId || "").toLowerCase();
+        let group = null;
+        for (const g of q.groups) {
+            const models = Array.isArray(g?.models) ? g.models : [];
+            if (curName && models.some(m => String(m).toLowerCase() === curName || curName.includes(String(m).toLowerCase()))) {
+                group = g;
+                break;
+            }
+        }
+        if (!group && (curId || curName)) {
+            const probe = curId + " " + curName;
+            for (const g of q.groups) {
+                const gn = String(g?.name ?? "").toLowerCase();
+                if ((probe.includes("claude") || probe.includes("gpt") || probe.includes("openai")) && (gn.includes("claude") || gn.includes("gpt"))) {
+                    group = g;
+                    break;
+                }
+                if ((probe.includes("gemini") || probe.includes("orchestrator")) && gn.includes("gemini")) {
+                    group = g;
+                    break;
+                }
+            }
+        }
+        group = group ?? q.groups[0];
+        const buckets = Array.isArray(group?.buckets) ? group.buckets.filter(b => b && typeof b.remaining === "number") : [];
+        if (buckets.length === 0)
+            return null;
+        let best = buckets[0];
+        for (let i = 1; i < buckets.length; i++) {
+            if (buckets[i].remaining < best.remaining)
+                best = buckets[i];
+        }
+        return {
+            groupName: String(group?.name ?? ""),
+            id: String(best.id ?? ""),
+            name: String(best.name ?? ""),
+            window: String(best.window ?? ""),
+            remaining: best.remaining,
+            percent: Math.max(0, Math.min(100, Math.round(best.remaining * 100))),
+            resetAt: String(best.resetAt ?? ""),
+            resetShort: root.formatResetDuration(String(best.resetAt ?? "")),
+            buckets: buckets
+        };
+    }
+
+    function reload() {
+        root.settleTurn();
+        root.pendingPermission = null;
+        root.pendingElicitation = null;
+        root.contextUsage = null;
+        root.turnCost = null;
+        root.quota = null;
+        root.modelList = [];
+        root.modelNames = ({});
+        root.effortOptions = [];
+        root.modeOptions = [];
+        root._fetchBackends();
+        if (mcpProc.running) {
+            root._restartingMcp = true;
+            mcpProc.running = false;
+        } else {
+            mcpProc.running = true;
+        }
+        if (root._bridgeReady) {
+            root.acpWrite(root.currentSessionId ? root.sessionCmd("sync") : { "cmd": "sync" });
+            root.acpWrite({ "cmd": "list", "cwd": root.cleanDir("") });
+            root.acpWrite({ "cmd": "skills" });
+        }
+        root.addMessage(`Reloaded ${root.backend} (sessions, skills, models, MCP)`, "interface");
     }
 
     function switchBackend(name) {
@@ -133,28 +306,37 @@ Singleton {
     }
 
     function _reloadForBackend() {
+        root._bridgeReady = false;
         root.clearMessages();
         root.sessions = [];
+        root.skills = [];
         root.effortOptions = [];
         root.modeOptions = [];
+        root.capabilities = ({});
         root.contextUsage = null;
         root.turnCost = null;
-        root.states.currentSessionId = "";
+        root.quota = null;
         root.modelList = [];
-        root.states.effort = "";
+        root.modelNames = ({});
         root._restartCount = 0;
-        sessionsFetcher.running = false;
-        skillsFetcher.running = false;
         root.setupPersonality();
-        if (acpProc.running) {
-            root._switchingBackend = true;
-            acpProc.running = false;
+        if (bridgeSock.connected) {
+            root.acpWrite({ cmd: "backend", backend: root.backend });
         } else {
-            root._switchingBackend = false;
-            acpProc.running = true;
+            root._ensureDaemonAndConnect();
         }
-        root.refreshSessions();
-        skillsFetcher.refresh();
+    }
+
+    function _spawnDaemon() {
+        const env = Object.keys(root.bridgeEnv).map(k => k + "=" + root.bridgeEnv[k]);
+        Quickshell.execDetached(["setsid", "-f", "env"].concat(env, [root.baseCmd, "--backend", root.backend, "daemon", "--socket", root.socketPath]));
+    }
+
+    function _ensureDaemonAndConnect() {
+        if (bridgeSock.connected)
+            return;
+        root._spawnDaemon();
+        reconnectTimer.start();
     }
 
     function setupPersonality() {
@@ -162,10 +344,7 @@ Singleton {
     }
 
     function syncSystemPrompt() {
-        const m = Paths.methods;
-        const globalCfg = m.trim(Paths.standard.config) + "/opencode/opencode.jsonc";
-        const sideDir = root.sideConfigHome + "/opencode";
-        NoonUtils.inlineStdProc([root.baseCmd, "--backend", root.backend, "sync-config", globalCfg, sideDir], text => {
+        NoonUtils.inlineStdProc([root.baseCmd, "--backend", root.backend, "sync-config"], text => {
             if (text !== "ok")
                 root.addMessage("Error: sidebar config sync failed (" + text + ")", "interface");
         });
@@ -197,16 +376,6 @@ Singleton {
             "functionPending": fields.functionPending ?? false,
             "widgetType": fields.widgetType ?? ""
         };
-    }
-
-    function trimBlob(v, max) {
-        if (typeof v === "string")
-            return v.length > max ? v.slice(0, max) + "…" : v;
-        if (v && typeof v === "object" && typeof v.content === "string" && v.content.length > max)
-            return Object.assign({}, v, {
-                content: v.content.slice(0, max) + "…"
-            });
-        return v;
     }
 
     function scheduleIdsFlush() {
@@ -249,8 +418,8 @@ Singleton {
 
     function _drop(id) {
         const m = root.messageByID[id];
-        if (m && m.opencodeId && root._byOcId[m.opencodeId] === id)
-            delete root._byOcId[m.opencodeId];
+        if (m && m.remoteId && root._byRemoteId[m.remoteId] === id)
+            delete root._byRemoteId[m.remoteId];
         delete root.messageByID[id];
     }
 
@@ -311,8 +480,8 @@ Singleton {
             callID: p.callID,
             kind: p.kind || "",
             status: st.status || "pending",
-            input: root.trimBlob(st.input, 4000),
-            output: root.trimBlob(st.output, 4000) ?? ""
+            input: st.input,
+            output: st.output ?? ""
         };
         const tools = (message.tools || []).slice();
         const idx = tools.findIndex(t => t.callID === p.callID);
@@ -325,13 +494,12 @@ Singleton {
     }
 
     function clearMessages() {
-        moreFetcher.running = false;
-        moreFetcher.token++;
-        chatFetcher.running = false;
-        chatFetcher.token++;
+        root._chatToken++;
+        root._moreToken++;
+        root._moreDoneCb = null;
         root._idsBuf = [];
         root.messageByID = ({});
-        root._byOcId = ({});
+        root._byRemoteId = ({});
         root.messageIDs = [];
         root._idsDirty = false;
         root._liveCount = 0;
@@ -344,9 +512,6 @@ Singleton {
         root.liveThinkText = "";
         root.liveThinking = false;
         root.liveDone = false;
-        root.tokenCount.input = -1;
-        root.tokenCount.output = -1;
-        root.tokenCount.total = -1;
     }
 
     function resetView() {
@@ -364,7 +529,10 @@ Singleton {
 
     function newSession() {
         root.resetView();
-        root.states.currentSessionId = "";
+        root._patchBackendState({
+            sessionId: "",
+            tokens: { input: -1, output: -1, total: -1 }
+        });
         root.refreshSessions();
     }
 
@@ -372,8 +540,11 @@ Singleton {
         if (!id)
             return;
         root.resetView();
-        root.states.currentSessionId = id.trim().toString();
-        root.loadMessages(root.states.currentSessionId);
+        const sid = id.trim().toString();
+        root._patchBackendState({ sessionId: sid });
+        if (root._bridgeReady)
+            root.acpWrite(root.sessionCmd("sync"));
+        root.loadMessages(sid);
     }
 
     function insertBatch(out, prepend) {
@@ -386,8 +557,8 @@ Singleton {
             const key = root._newId();
             m._id = key;
             m._hist = true;
-            if (m.opencodeId)
-                root._byOcId[m.opencodeId] = key;
+            if (m.remoteId)
+                root._byRemoteId[m.remoteId] = key;
             map[key] = m;
             batch[i] = key;
         }
@@ -399,61 +570,54 @@ Singleton {
     }
 
     function loadMessages(id) {
+        if (!id || !root._bridgeReady)
+            return;
         if (root.loadingMessages && root._loadingSession === id)
             return;
         root.loadingMessages = true;
         root._loadingSession = id;
-        root.runHelper("chat", [id, String(root.chatBatch), "0"], out => {
-            root.loadingMessages = false;
-            if (root._loadingSession !== root.currentSessionId)
-                return;
-            root.insertBatch(out, false);
-            if (Array.isArray(out)) {
-                root.chatOffset = out.length;
-                root.hasMoreMessages = out.length >= root.chatBatch;
-            }
+        const tok = ++root._chatToken;
+        root.acpWrite({
+            cmd: "chat",
+            sessionId: id,
+            limit: root.chatBatch,
+            offset: 0,
+            tag: "load:" + tok
         });
     }
 
     function loadMoreMessages(onDone) {
-        if (root.loadingMoreMessages || root.loadingMessages || !root.hasMoreMessages || !root.currentSessionId) {
+        if (!root._bridgeReady || root.loadingMoreMessages || root.loadingMessages || !root.hasMoreMessages || !root.currentSessionId) {
             if (onDone)
                 onDone();
             return;
         }
         root.loadingMoreMessages = true;
-        const sessionAtStart = root.currentSessionId;
-        const offsetAtStart = root.chatOffset;
-        const args = [sessionAtStart, String(root.chatBatch), String(offsetAtStart + root._liveCount)];
-        root._runOn(moreFetcher, "chat", args, out => {
-            root.loadingMoreMessages = false;
-            if (sessionAtStart !== root.currentSessionId) {
-                if (onDone)
-                    onDone();
-                return;
-            }
-            const n = root.insertBatch(out, true);
-            if (n > 0) {
-                root.chatOffset = offsetAtStart + n;
-                root.hasMoreMessages = out.length >= root.chatBatch;
-            } else {
-                root.hasMoreMessages = false;
-            }
-            if (onDone)
-                onDone();
+        root._moreSessionAtStart = root.currentSessionId;
+        root._moreOffsetAtStart = root.chatOffset;
+        root._moreDoneCb = onDone ?? null;
+        const tok = ++root._moreToken;
+        root.acpWrite({
+            cmd: "chat",
+            sessionId: root._moreSessionAtStart,
+            limit: root.chatBatch,
+            offset: root._moreOffsetAtStart + root._liveCount,
+            tag: "more:" + tok
         });
     }
 
     function acpWrite(cmd) {
-        if (!acpProc.running) {
-            console.warn("acp bridge down, dropped:", cmd.cmd);
+        if (!bridgeSock.connected) {
+            console.warn("harness socket down, dropped:", cmd.cmd);
+            root._ensureDaemonAndConnect();
             if (cmd.cmd === "send" || cmd.cmd === "new") {
                 root.settleTurn();
-                root.addMessage("Error: agent bridge is not running — restarting, try again", "interface");
+                root.addMessage("Error: agent daemon is reconnecting — try again", "interface");
             }
             return false;
         }
-        acpProc.write(JSON.stringify(cmd) + "\n");
+        bridgeSock.write(JSON.stringify(cmd) + "\n");
+        bridgeSock.flush();
         return true;
     }
 
@@ -472,23 +636,61 @@ Singleton {
             requester.markDone();
     }
 
-    function adoptStr(obj, key, value) {
-        if (typeof value === "string" && value.length > 0)
-            obj[key] = value;
-    }
-
     function _saveModel(modelId) {
         if (typeof modelId !== "string" || modelId.length === 0)
             return;
-        const map = Object.assign({}, states.currentModel ?? {});
-        map[root.backend] = modelId;
-        states.currentModel = map;
+        root._patchBackendState({ model: modelId });
+    }
+
+    function _saveStr(key, value) {
+        if (typeof value !== "string" || value.length === 0)
+            return;
+        const patch = {};
+        patch[key] = value;
+        root._patchBackendState(patch);
     }
 
     function adoptModels(list) {
         if (!Array.isArray(list))
             return;
         root.modelList = Array.from(new Set(list));
+    }
+
+    function adoptModelNames(map) {
+        if (!map || typeof map !== "object")
+            return;
+        root.modelNames = Object.assign({}, root.modelNames, map);
+    }
+
+    function _onChatEvent(event) {
+        const tag = String(event.tag ?? "");
+        const out = Array.isArray(event.messages) ? event.messages : [];
+        if (tag === "load:" + root._chatToken) {
+            root.loadingMessages = false;
+            if (root._loadingSession !== root.currentSessionId)
+                return;
+            root.insertBatch(out, false);
+            root.chatOffset = out.length;
+            root.hasMoreMessages = out.length >= root.chatBatch;
+        } else if (tag === "more:" + root._moreToken) {
+            root.loadingMoreMessages = false;
+            const cb = root._moreDoneCb;
+            root._moreDoneCb = null;
+            if (root._moreSessionAtStart !== root.currentSessionId) {
+                if (cb)
+                    cb();
+                return;
+            }
+            const n = root.insertBatch(out, true);
+            if (n > 0) {
+                root.chatOffset = root._moreOffsetAtStart + n;
+                root.hasMoreMessages = out.length >= root.chatBatch;
+            } else {
+                root.hasMoreMessages = false;
+            }
+            if (cb)
+                cb();
+        }
     }
 
     function handleSSELine(line) {
@@ -504,7 +706,14 @@ Singleton {
     function _onSession(event) {
         if (!event.sessionId)
             return;
-        root.states.currentSessionId = event.sessionId;
+        const patch = { sessionId: event.sessionId };
+        if (typeof event.model === "string" && event.model.length > 0)
+            patch.model = event.model;
+        if (typeof event.mode === "string" && event.mode.length > 0)
+            patch.agent = event.mode;
+        if (typeof event.effort === "string" && event.effort.length > 0)
+            patch.effort = event.effort;
+        root._patchBackendState(patch);
         requester._sessionBusy = false;
         if (requester.running)
             requester.markDone();
@@ -513,9 +722,7 @@ Singleton {
         if (Array.isArray(event.modes))
             root.modeOptions = event.modes;
         root.adoptModels(event.models);
-        root._saveModel(event.model);
-        root.adoptStr(states, "agent", event.mode);
-        root.adoptStr(states, "effort", event.effort);
+        root.adoptModelNames(event.modelNames);
         const pending = root._pendingSend;
         root._pendingSend = [];
         for (const entry of pending)
@@ -528,7 +735,39 @@ Singleton {
         switch (event.type) {
         case "ready":
             root._restartCount = 0;
+            root._bridgeReady = true;
+            if (event.capabilities && typeof event.capabilities === "object")
+                root.capabilities = event.capabilities;
             root.acpWrite(root.currentSessionId ? root.sessionCmd("sync") : { "cmd": "sync" });
+            root.acpWrite({ "cmd": "list", "cwd": root.cleanDir("") });
+            root.acpWrite({ "cmd": "skills" });
+            root.maybePreload();
+            return;
+        case "sessions":
+            if (Array.isArray(event.sessions)) {
+                root.sessions = event.sessions.map(s => {
+                    const ts = typeof s.updated === "number"
+                        ? s.updated
+                        : (Number(s.updatedAt) || Date.parse(s.updatedAt) || 0);
+                    return {
+                        id: s.id ?? s.sessionId ?? "",
+                        title: s.title ?? "",
+                        directory: s.directory ?? s.cwd ?? "",
+                        updated: ts
+                    };
+                }).filter(s => s.id.length > 0);
+            }
+            return;
+        case "skills":
+            if (Array.isArray(event.skills)) {
+                root.skills = event.skills.map(s => typeof s === "string"
+                    ? ({ name: s, description: "" })
+                    : ({ name: String(s?.name ?? ""), description: String(s?.description ?? "") })
+                ).filter(s => s.name.length > 0);
+            }
+            return;
+        case "chat":
+            root._onChatEvent(event);
             return;
         case "session":
             root._onSession(event);
@@ -536,18 +775,32 @@ Singleton {
         case "efforts":
             if (Array.isArray(event.efforts))
                 root.effortOptions = event.efforts;
-            root.adoptStr(states, "effort", event.effort);
+            root._saveStr("effort", event.effort);
             return;
         case "model":
             root._saveModel(event.model);
             return;
         case "models":
             root.adoptModels(event.models);
+            root.adoptModelNames(event.modelNames);
+            return;
+        case "quota":
+            {
+                const prev = root.quota ?? ({ tier: "", groups: [] });
+                root.quota = {
+                    tier: (typeof event.tier === "string" && event.tier.length > 0) ? event.tier : (prev.tier ?? ""),
+                    groups: Array.isArray(event.groups) ? event.groups : (prev.groups ?? [])
+                };
+            }
             return;
         case "usage":
-            root.tokenCount.input = Number(event.input ?? -1);
-            root.tokenCount.output = Number(event.output ?? -1);
-            root.tokenCount.total = Number(event.total ?? -1);
+            root._patchBackendState({
+                tokens: {
+                    input: Number(event.input ?? -1),
+                    output: Number(event.output ?? -1),
+                    total: Number(event.total ?? -1)
+                }
+            });
             return;
         case "context":
             root.contextUsage = {
@@ -560,7 +813,7 @@ Singleton {
             root.refreshSessions();
             return;
         case "mode":
-            root.adoptStr(states, "agent", event.mode);
+            root._saveStr("agent", event.mode);
             if (Array.isArray(event.modes) && event.modes.length > 0)
                 root.modeOptions = event.modes;
             return;
@@ -580,8 +833,12 @@ Singleton {
                 const s = event.properties && event.properties.status;
                 if (s) {
                     requester._sessionBusy = s.type === "busy";
-                    if (s.type === "idle" && requester.running)
+                    if (s.type === "busy" && !requester.running) {
+                        // Reconnected to an in-flight turn on the daemon: attach a live bubble.
+                        requester.attachLive();
+                    } else if (s.type === "idle" && requester.running) {
                         requester.markDone();
+                    }
                 }
             }
             return;
@@ -634,7 +891,7 @@ Singleton {
             return;
 
         const title = p.tool.title || "Tool call";
-        const mid = root._byOcId[p.tool.messageID] ?? requester.messageId;
+        const mid = root._byRemoteId[p.tool.messageID] ?? requester.messageId;
         if (mid && root.messageByID[mid]) {
             root.updateMessage(mid, m => {
                 m.functionPending = true;
@@ -889,8 +1146,24 @@ Singleton {
         });
     }
 
-    function openInTerm(sessionId = root.states.currentSessionId) {
-        NoonUtils.runInTerminal(`opencode -s '${sessionId}'`);
+    function openInTerm(sessionId = root.currentSessionId) {
+        if (!sessionId)
+            return;
+        if (root.capabilities.openInTerm === false) {
+            root.addMessage(`Terminal resume is not supported for ${root.backend}`, "interface");
+            return;
+        }
+        const cmds = {
+            opencode: `opencode -s '${sessionId}'`,
+            pi: `pi --session '${sessionId}'`,
+            hermes: `hermes --resume '${sessionId}'`,
+            antigravity: `agy --conversation '${sessionId}'`
+        };
+        const cmd = cmds[root.backend];
+        if (cmd)
+            NoonUtils.runInTerminal(cmd);
+        else
+            root.addMessage(`Terminal resume is not supported for ${root.backend}`, "interface");
     }
 
     function getModel() {
@@ -905,10 +1178,13 @@ Singleton {
         const fmt = n => Number(n ?? 0).toLocaleString();
         const tokens = (tc && tc.total >= 0) ? (fmt(tc.total) + " total (" + fmt(tc.input) + " in / " + fmt(tc.output) + " out)") : "(none yet)";
         const ctx = (cu && cu.size > 0) ? (fmt(cu.used) + " / " + fmt(cu.size) + " (" + Math.round(100 * cu.used / cu.size) + "%)") : "(unknown)";
+        const modelLabel = root.currentModelName && root.currentModelName !== root.currentModelId
+            ? (root.currentModelName + " (" + root.currentModelId + ")")
+            : (root.currentModelId || "(none)");
         const lines = [
-            "Backend: " + root.backend,
+            "Backend: " + root.backend + (root.quota?.tier ? (" · " + root.quota.tier) : ""),
             "Session: " + (root.currentSessionId || "(none)"),
-            "Model: " + (root.currentModelId || "(none)"),
+            "Model: " + modelLabel,
             "Effort: " + (root.currentEffortId || "(none)"),
             "Agent mode: " + root.currentAgentId,
             "Auto-approve: " + (root.autoApproveSession ? "on (this session)" : "off"),
@@ -916,7 +1192,11 @@ Singleton {
             "Context window: " + ctx
         ];
         if (root.turnCost && root.turnCost.amount != null)
-            lines.push("Last turn cost: " + root.turnCost.amount + " " + (root.turnCost.currency ?? ""));
+            lines.push("Session cost: $" + Number(root.turnCost.amount).toFixed(4) + (root.turnCost.currency ? (" " + root.turnCost.currency) : ""));
+        if (root.activeQuotaBucket) {
+            const q = root.activeQuotaBucket;
+            lines.push("Quota (" + q.groupName + "): " + q.percent + "%" + (q.resetShort ? (" (resets in " + q.resetShort + ")") : ""));
+        }
         const text = lines.join("\n");
         root.pushMessage(root.plainMessage({
             role: "interface",
@@ -940,9 +1220,13 @@ Singleton {
     }
 
     function setEffort(effort) {
+        if (root.capabilities.effort === false) {
+            root.addMessage(`Effort is not supported by ${root.backend}`, "interface");
+            return;
+        }
         const e = (effort ?? "").trim();
         if (!e) {
-            states.effort = "";
+            root._patchBackendState({ effort: "" });
             root.addMessage("Effort cleared", "interface");
             return;
         }
@@ -950,7 +1234,11 @@ Singleton {
             root.addMessage("Effort '" + e + "' not offered by server (offers: " + root.effortOptions.join(", ") + ")", "interface");
             return;
         }
-        states.effort = e;
+        root._patchBackendState({ effort: e });
+        if (root.currentSessionId)
+            root.acpWrite(root.sessionCmd("effort", {
+                effort: e
+            }));
         if (root.effortOptions.length === 0)
             root.addMessage("Effort set to " + e + " (server offers no effort levels for the current model — stored, applies when available)", "interface");
         else
@@ -958,6 +1246,10 @@ Singleton {
     }
 
     function setAgent(mode) {
+        if (root.capabilities.mode === false) {
+            root.addMessage(`Agent modes are not supported by ${root.backend}`, "interface");
+            return;
+        }
         const m = (mode ?? "").trim();
         if (!m)
             return;
@@ -966,36 +1258,12 @@ Singleton {
             root.addMessage("Unknown agent mode '" + m + "' (known: " + valid.join(", ") + ")", "interface");
             return;
         }
-        states.agent = m;
+        root._patchBackendState({ agent: m });
         if (root.currentSessionId)
             root.acpWrite(root.sessionCmd("mode", {
                 mode: m
             }));
         root.addMessage("Agent mode set to " + m + " (server confirms on next event)", "interface");
-    }
-
-    function setSkill(skillName) {
-        const s = (skillName ?? "").trim();
-        if (!s) {
-            root.pendingSkill = "";
-            root.addMessage("Skill cleared", "interface");
-            return;
-        }
-        const known = Array.isArray(root.skills) ? root.skills : [];
-        if (!known.includes(s)) {
-            root.addMessage("Unknown skill '" + s + "' (known: " + known.join(", ") + ")", "interface");
-            return;
-        }
-        root.pendingSkill = s;
-        root.addMessage("Skill '" + s + "' armed — the agent will load it via its skill tool on your next message (watch for the skill tool call + possible approval)", "interface");
-    }
-
-    function skillPromptPrefix() {
-        if (!root.pendingSkill)
-            return "";
-        const name = root.pendingSkill;
-        root.pendingSkill = "";
-        return "Invoke the \"" + name + "\" skill using your skill tool and follow it for the task below. If the skill tool is unavailable, say so instead of guessing.\n\nTask:\n";
     }
 
     function cleanDir(dir) {
@@ -1019,12 +1287,13 @@ Singleton {
     }
 
     function refreshSessions() {
-        if (root._sessDirty)
+        if (!root._bridgeReady || root._sessDirty)
             return;
         root._sessDirty = true;
         NoonUtils.inlineTimer(() => {
             root._sessDirty = false;
-            sessionsFetcher.refresh();
+            if (root._bridgeReady)
+                root.acpWrite({ "cmd": "list", "cwd": root.cleanDir("") });
         }, 100);
     }
 
@@ -1265,110 +1534,51 @@ Singleton {
     }
 
     Process {
-        id: acpProc
+        id: mcpProc
         running: true
-        stdinEnabled: true
-        command: [root.baseCmd, "--backend", root.backend, "acp"]
-        stdout: SplitParser {
+        command: ["python3", Paths.shellDir + "/scripts/noon_mcp.py"]
+        onExited: {
+            if (root._restartingMcp) {
+                root._restartingMcp = false;
+                mcpProc.running = true;
+            }
+        }
+    }
+
+    // Single reconnect loop: while disconnected, retry the socket every tick and
+    // (re)spawn the daemon every few ticks. The daemon's flock makes extra spawns no-ops.
+    Timer {
+        id: reconnectTimer
+        interval: 400
+        repeat: true
+        running: !bridgeSock.connected
+        onTriggered: {
+            if (root._restartCount % 5 === 0)
+                root._spawnDaemon();
+            root._restartCount++;
+            bridgeSock.connected = false;
+            bridgeSock.connected = true;
+        }
+    }
+
+    Socket {
+        id: bridgeSock
+        path: root.socketPath
+        connected: true
+        parser: SplitParser {
+            splitMarker: "\n"
             onRead: data => root.handleSSELine(data)
         }
-        environment: root.bridgeEnv
-        onExited: {
-            root.settleTurn();
-            if (root._switchingBackend) {
-                root._switchingBackend = false;
-                acpProc.running = true;
-                return;
+        onConnectionStateChanged: {
+            if (bridgeSock.connected) {
+                root._restartCount = 0;
+                root.acpWrite({ cmd: "backend", backend: root.backend });
+            } else {
+                // Daemon gone (crash/kill): any in-flight turn died with it.
+                root._bridgeReady = false;
+                root.settleTurn();
             }
-            console.warn("acp bridge exited, restarting");
-            root._restartCount++;
-            const gen = root._restartCount;
-            NoonUtils.inlineTimer(() => {
-                if (!acpProc.running && !root._switchingBackend && root._restartCount === gen)
-                    acpProc.running = true;
-            }, Math.min(1000 * gen, 10000));
         }
-    }
-
-    Fetcher {
-        id: sessionsFetcher
-        command: [root.baseCmd, "--backend", root.backend, "sessions"]
-        environment: root.bridgeEnv
-        onStreamFinished: {
-            if (Array.isArray(sessionsFetcher.data))
-                root.sessions = sessionsFetcher.data;
-        }
-    }
-
-    Fetcher {
-        id: skillsFetcher
-        command: [root.baseCmd, "--backend", root.backend, "skills"]
-        environment: root.bridgeEnv
-        onStreamFinished: {
-            if (Array.isArray(skillsFetcher.data))
-                root.skills = skillsFetcher.data;
-        }
-    }
-
-    Fetcher {
-        id: chatFetcher
-        autoRun: false
-        property int token: 0
-        property var onDone: null
-        environment: root.bridgeEnv
-        onStreamFinished: {
-            const cb = chatFetcher.onDone;
-            chatFetcher.onDone = null;
-            if (cb)
-                cb(chatFetcher.data);
-        }
-    }
-
-    Fetcher {
-        id: moreFetcher
-        autoRun: false
-        property int token: 0
-        property var onDone: null
-        environment: root.bridgeEnv
-        onStreamFinished: {
-            const cb = moreFetcher.onDone;
-            moreFetcher.onDone = null;
-            if (cb)
-                cb(moreFetcher.data);
-        }
-    }
-
-    Fetcher {
-        id: toolsFetcher
-        autoRun: false
-        property int token: 0
-        property var onDone: null
-        environment: root.bridgeEnv
-        onStreamFinished: {
-            const cb = toolsFetcher.onDone;
-            toolsFetcher.onDone = null;
-            if (cb)
-                cb(toolsFetcher.data);
-        }
-    }
-
-    function _runOn(fetcher, cmd, args, onDone) {
-        fetcher.running = false;
-        const t = ++fetcher.token;
-        fetcher.command = [root.baseCmd, cmd].concat(args);
-        fetcher.onDone = data => {
-            if (t === fetcher.token && onDone)
-                onDone(data);
-        };
-        fetcher.refresh();
-    }
-
-    function runHelper(cmd, args, onDone) {
-        root._runOn(chatFetcher, cmd, args, onDone);
-    }
-
-    function runToolsHelper(args, onDone) {
-        root._runOn(toolsFetcher, "gen-tools", args, onDone);
     }
 
     QtObject {
@@ -1402,10 +1612,10 @@ Singleton {
             const msg = requester.message;
             if (!msg)
                 return;
-            if (!msg.opencodeId && p.messageID) {
-                msg.opencodeId = p.messageID;
+            if (!msg.remoteId && p.messageID) {
+                msg.remoteId = p.messageID;
                 if (requester.messageId)
-                    root._byOcId[p.messageID] = requester.messageId;
+                    root._byRemoteId[p.messageID] = requester.messageId;
             }
             if (p.type === "reasoning" && p.text) {
                 msg.thinking = false;
@@ -1422,11 +1632,9 @@ Singleton {
             requester.markLiveDirty();
         }
 
-        function makeRequest(userMessage, attachments) {
-            const atts = Array.isArray(attachments) ? attachments : [];
+        function attachLive() {
             requester.running = true;
             requester._userMessageId = "";
-
             requester.message = root.plainMessage({
                 "role": "assistant",
                 "content": "",
@@ -1437,9 +1645,14 @@ Singleton {
             requester.messageId = "";
             requester.syncLive();
             requester.messageId = root.pushMessage(requester.message);
+        }
+
+        function makeRequest(userMessage, attachments) {
+            const atts = Array.isArray(attachments) ? attachments : [];
+            requester.attachLive();
 
             root.acpWrite(root.sessionCmd("send", {
-                text: (userMessage.startsWith("/") ? "" : root.skillPromptPrefix()) + userMessage,
+                text: userMessage,
                 model: root.currentModelId,
                 effort: root.effortOptions.includes(root.currentEffortId) ? root.currentEffortId : "",
                 mode: root.currentAgentId,

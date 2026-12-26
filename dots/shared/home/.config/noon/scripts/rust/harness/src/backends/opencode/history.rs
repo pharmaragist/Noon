@@ -1,5 +1,5 @@
 use anyhow::Result;
-use crate::common::{collapse_injected_blocks, data_home, truncate_string};
+use crate::common::{collapse_injected_blocks, state_home, truncate_string};
 use crate::events::{Message, Session, ToolCall};
 use rusqlite::{Connection, OpenFlags};
 use serde_json::value::RawValue;
@@ -50,8 +50,8 @@ struct ToolState {
 }
 
 fn open_db() -> Result<Connection> {
-    let db_file = format!("{}/opencode/opencode.db", data_home());
-    let uri = format!("file:{db_file}?mode=ro");
+    let db_file = state_home().join("opencode").join("opencode.db");
+    let uri = format!("file:{}?mode=ro", db_file.display());
     let conn = Connection::open_with_flags(
         uri,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,

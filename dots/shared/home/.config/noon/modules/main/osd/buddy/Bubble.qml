@@ -10,7 +10,7 @@ PopupWindow {
     property string side: "right"
     property string text: ""
     property int triggerTick: 0
-    property int durationMs: Mem.buddy.options.bubbleMs
+    property int durationMs: Mem.options.buddy.bubbleMs
     property bool suppressed: false
     property bool _open: false
     property string _shownText: ""

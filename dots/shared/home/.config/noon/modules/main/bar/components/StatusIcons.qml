@@ -16,14 +16,6 @@ BarGroup {
 
     readonly property var content: [
         {
-            id: "update",
-            icon: "update",
-            visible: PackagesService.pkgsToUpdate.length > 0,
-            tooltip: "Updates Available \n" + PackagesService.pkgsToUpdate.join("\n"),
-            action: () => PackagesService.updatePackages(),
-            text: PackagesService.pkgsToUpdate.length
-        },
-        {
             id: "record",
             icon: "radio_button_checked",
             visible: RecordingService.isRecording,
@@ -58,7 +50,7 @@ BarGroup {
         },
         {
             id: "overheat",
-            visible: ResourcesService.stats.cpu_temp > 85,
+            visible: ResourcesService.stats.cpu_temp > 80,
             text: ResourcesService.stats.cpu_temp + "°",
             icon: "mode_heat",
             mode: "both"

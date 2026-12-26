@@ -82,7 +82,7 @@ Singleton {
     }
 
     function iconPath(icon, fallback = "image-missing-symbolic") {
-        const noon_icon = `noon-${Mem.looks.mode}.png`;
+        const noon_icon = `noon-${Mem.options.looks.mode}.png`;
         const qs = ({
                 "org.quickshell": noon_icon,
                 "org.noon.shell": noon_icon
@@ -103,7 +103,7 @@ Singleton {
 
     function startPlayer(obj) {
         const name = obj.name;
-        const pack = Mem.options.desktop?.behavior?.sounds?.soundPack ?? "freedesktop";
+        const pack = Mem.options.desktop.sounds.soundPack ?? "freedesktop";
         const info = Mem.store.services.sounds.availableSounds.find(i => i.name === pack);
         const path = (info?.path ?? "/usr/share/sounds/freedesktop") + "/stereo/" + name + ".oga";
         const repeats = obj.repeats < 0 ? MediaPlayer.Infinite : (obj?.repeats ?? 1);
@@ -119,7 +119,7 @@ Singleton {
     }
 
     function playSound(sound, opts = {}) {
-        if (!Mem.options.desktop.behavior.sounds.enabled || Notifications.silent || !Mem.ready)
+        if (!Mem.options.desktop.sounds.enabled || Notifications.silent || !Mem.ready)
             return;
         const name = (typeof sound === "function") ? sound() : sound;
         startPlayer(Object.assign({}, {
@@ -264,7 +264,7 @@ Singleton {
     MediaPlayer {
         id: player
         audioOutput: AudioOutput {
-            volume: Mem.options.desktop.behavior.sounds.level ?? 0.15
+            volume: Mem.options.desktop.sounds.level ?? 0.15
         }
 
         property int remainingRepeats: 0

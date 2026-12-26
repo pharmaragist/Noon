@@ -9,7 +9,7 @@ Singleton {
     id: root
     readonly property bool available: UPower.displayDevice.isLaptopBattery
     readonly property var chargeState: UPower.displayDevice.state
-    readonly property bool conservativeMode: !(!available || isPluggedIn || !Mem.options.battery.autoConservativeMode)
+    readonly property bool conservativeMode: !(!available || isPluggedIn)
     readonly property bool isCharging: chargeState === UPowerDeviceState.Charging
     readonly property bool isPluggedIn: isCharging || chargeState == UPowerDeviceState.PendingCharge
     readonly property real percentage: Math.round((UPower.displayDevice?.percentage ?? 1) * 100) / 100

@@ -32,7 +32,7 @@ Item {
     opacity: _reveal
 
     Behavior on flare {
-        enabled: Mem.pie?.appearance?.animationsEnabled ?? true
+        enabled: Mem.options.pie?.appearance?.animationsEnabled ?? true
         NumberAnimation {
             duration: Animations.durations.expressiveFastSpatial
             easing.type: Easing.BezierSpline
@@ -41,7 +41,7 @@ Item {
     }
 
     Behavior on _reveal {
-        enabled: Mem.pie?.appearance?.animationsEnabled ?? true
+        enabled: Mem.options.pie?.appearance?.animationsEnabled ?? true
         NumberAnimation {
             duration: Animations.durations.expressiveFastSpatial
             easing.type: Easing.BezierSpline

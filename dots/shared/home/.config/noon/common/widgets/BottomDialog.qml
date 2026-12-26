@@ -26,7 +26,6 @@ Item {
     property alias backgroundOpacity: bg.opacity
     property alias color: bg.color
 
-    readonly property bool mouseOriented: Mem.options.interactions.mouseOriented ?? true
     readonly property bool reveal: show || bg.visible
     readonly property int targetHeight: expand && enableStagedReveal ? expandedHeight : baseHeight
 
@@ -99,7 +98,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Padding.huge
         height: ch.implicitHeight
-        visible: root.mouseOriented && root.hint && !root.show
+        visible:  root.hint && !root.show
         opacity: root.show ? 0 : 1
 
         MouseArea {

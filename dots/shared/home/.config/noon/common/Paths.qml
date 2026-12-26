@@ -75,7 +75,6 @@ Singleton {
         readonly property string thumbnails: bin + "/thumbnails"
         readonly property string colors: bin + "/colors"
         readonly property string dePortal: bin + "/de_portal"
-        readonly property string packages: bin + "/packages"
         readonly property string store: bin + "/store"
         readonly property string xdg: bin + "/xdg_apps"
         readonly property string dir2json: bin + "/dir2json"

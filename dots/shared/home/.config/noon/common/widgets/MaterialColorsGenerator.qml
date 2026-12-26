@@ -9,8 +9,8 @@ Item {
     visible: false
     required property string source
     readonly property var colors: palette.keyColor ? palette.colors : Colors
-    property bool dark: Mem.looks.mode !== "light"
-    property string scheme: Mem.looks.scheme
+    property bool dark: Mem.options.looks.mode !== "light"
+    property string scheme: Mem.options.looks.scheme
     property alias depth: quantizer.depth
     property alias rescaleSize: quantizer.rescaleSize
     property bool active: source.length > 0

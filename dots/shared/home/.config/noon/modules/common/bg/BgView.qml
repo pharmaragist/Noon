@@ -9,7 +9,7 @@ import qs.modules.main.desktop.widgets
 Item {
     id: root
     readonly property string wallpaper: WallpaperService.currentWallpaper
-    readonly property bool shaderEnabled: Mem.options.desktop.bg.enableShaderWallpaper
+    readonly property bool shaderEnabled: Mem.options.desktop.bg.shader.enabled
     readonly property bool enableDepthMode: Mem.options.desktop.bg.depthMode
     readonly property bool enableParallax: Mem.options.desktop.bg.parallax.enabled
     readonly property bool parallaxAllWorkspaces: Mem.options.desktop.bg.parallax.allWorkspaces

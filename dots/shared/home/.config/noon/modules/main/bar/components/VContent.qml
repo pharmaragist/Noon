@@ -7,7 +7,7 @@ import "./../components"
 Item {
     id: root
     required property var barRoot
-    readonly property var opts: Mem.options.bar.vertical.map
+    readonly property var opts: Mem.options.bar.layout.vertical.map
 
     anchors {
         fill: parent

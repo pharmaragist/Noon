@@ -3,12 +3,12 @@ lid_close = "umbriel msg output-disable eDP-1"
 lid_open = "umbriel msg output-enable eDP-1 && ~/.config/noon/scripts/bash/reload_shell.sh"
 
 [output.eDP-1]
-mode = "1920x1080@60"
+mode = "1920x1080@67.00"
 position = [0, 0]
 scale = 1
 direct_scanout = true
 hdr = "off"
-vrr = "disabled"
+vrr = "always"
 
 [output.DP-4]
 mode = "1920x1080@75"

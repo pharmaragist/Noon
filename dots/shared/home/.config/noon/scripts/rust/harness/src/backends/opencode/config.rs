@@ -1,13 +1,14 @@
 use anyhow::{bail, Context, Result};
-use crate::common::{clean_jsonc, ensure_soul_file, scan_skills_dirs};
+use crate::common::{clean_jsonc, ensure_soul_file, scan_skills_dirs, state_home};
+use crate::events::Skill;
 use serde_json::{Map, Value};
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::{symlink, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-/// Return sorted names of OpenCode skill directories containing a valid SKILL.md.
-pub fn list_skills() -> Vec<String> {
+/// Return sorted OpenCode skills containing a valid SKILL.md.
+pub fn list_skills() -> Vec<Skill> {
     let home = std::env::var("HOME").unwrap_or_default();
     let roots = [Path::new(&home).join(".config").join("opencode").join("skills")];
     scan_skills_dirs(&roots)
@@ -64,67 +65,64 @@ fn go_dir(path: &str) -> PathBuf {
     }
 }
 
-/// Normalize the global OpenCode config, write the scoped config, and symlink neighbours.
-pub fn sync_config(global_cfg: &str, side_dir: &str) -> Result<()> {
-    if global_cfg.is_empty() || side_dir.is_empty() {
-        bail!("sync-config needs <globalCfg> <sideDir>");
-    }
+/// Read the global OpenCode config (read-only), write the isolated scoped config,
+/// and symlink neighbouring files into `side_dir`.
+pub fn sync_config(global_cfg: Option<&str>, side_dir: Option<&str>) -> Result<()> {
+    let _ = ensure_soul_file()?;
 
-    let bytes = fs::read(global_cfg).unwrap_or_else(|_| b"{}".to_vec());
+    let home = std::env::var("HOME").unwrap_or_default();
+    let global_path = global_cfg
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(&home).join(".config").join("opencode").join("opencode.jsonc"));
+    let side_path = side_dir
+        .filter(|s| !s.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| state_home().join("config").join("opencode"));
+
+    let bytes = fs::read(&global_path).unwrap_or_else(|_| b"{}".to_vec());
     let raw = String::from_utf8_lossy(&bytes);
     let cleaned = clean_jsonc(&raw);
-    let parsed: Value =
-        serde_json::from_str(&cleaned).with_context(|| format!("parse {global_cfg}"))?;
-    let mut global = match parsed {
+    let parsed: Value = serde_json::from_str(&cleaned)
+        .with_context(|| format!("parse {}", global_path.display()))?;
+    let mut scoped = match parsed {
         Value::Object(m) => m,
         Value::Null => Map::new(),
-        _ => bail!("parse {global_cfg}: cannot unmarshal value into object"),
+        _ => bail!(
+            "parse {}: cannot unmarshal value into object",
+            global_path.display()
+        ),
     };
 
-    if let Some(Value::Array(instructions)) = global.get_mut("instructions") {
+    if let Some(Value::Array(instructions)) = scoped.get_mut("instructions") {
         instructions.retain(|entry| !entry.as_str().is_some_and(|s| s.contains("harness/main.md")));
     }
-    if global.get("default_agent").and_then(Value::as_str) == Some("noon") {
-        global.remove("default_agent");
+    if scoped.get("default_agent").and_then(Value::as_str) == Some("noon") {
+        scoped.remove("default_agent");
     }
-    perm_fill(&mut global);
-    write_json(Path::new(global_cfg), &Value::Object(global.clone()))?;
-
-    let mut scoped = global.clone();
     perm_fill(&mut scoped);
 
-    let side = Path::new(side_dir);
-    fs::create_dir_all(side.join("tools")).context("create tools dir")?;
+    fs::create_dir_all(side_path.join("tools")).context("create tools dir")?;
 
-    let soul = ensure_soul_file()?;
-    let instr = scoped
-        .entry("instructions")
-        .or_insert_with(|| Value::Array(Vec::new()));
-    if let Value::Array(list) = instr {
-        let path = Value::String(soul.to_string_lossy().into_owned());
-        if !list.contains(&path) {
-            list.push(path);
+    let dir = go_dir(&global_path.to_string_lossy());
+    if let Ok(entries) = fs::read_dir(&dir) {
+        let skip = ["opencode.jsonc", "opencode.jsonc.tmp", "tools", "system.md"];
+        for entry in entries.filter_map(|e| e.ok()) {
+            let name = entry.file_name();
+            let name_str = name.to_string_lossy();
+            if skip.contains(&&*name_str) {
+                continue;
+            }
+            let dst = side_path.join(&name);
+            if fs::symlink_metadata(&dst).is_ok() {
+                continue;
+            }
+            let _ = symlink(dir.join(&name), &dst);
         }
     }
 
-    let dir = go_dir(global_cfg);
-    let entries = fs::read_dir(&dir).with_context(|| format!("read dir {}", dir.display()))?;
-    let skip = ["opencode.jsonc", "opencode.jsonc.tmp", "tools", "system.md"];
-    for entry in entries.filter_map(|e| e.ok()) {
-        let name = entry.file_name();
-        let name_str = name.to_string_lossy();
-        if skip.contains(&&*name_str) {
-            continue;
-        }
-        let dst = side.join(&name);
-        if fs::symlink_metadata(&dst).is_ok() {
-            continue;
-        }
-        let _ = symlink(dir.join(&name), &dst);
-    }
-
-    let _ = fs::remove_file(side.join("opencode.jsonc.tmp"));
-    write_json(&side.join("opencode.jsonc"), &Value::Object(scoped))?;
+    let _ = fs::remove_file(side_path.join("opencode.jsonc.tmp"));
+    write_json(&side_path.join("opencode.jsonc"), &Value::Object(scoped))?;
 
     print!("ok");
     let _ = std::io::stdout().flush();

@@ -39,7 +39,7 @@ BottomDialog {
                 subtext: "Current: " + modelData.current + " / Max: " + modelData.max
                 materialIcon: "backlight_high"
                 releaseAction: () => {
-                    Mem.options.services.backlightDevice = modelData.name;
+                    Mem.options.services.backlight.device = modelData.name;
                     root.show = false;
                 }
             }

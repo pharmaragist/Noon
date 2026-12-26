@@ -10,8 +10,8 @@ import "moods.js" as Moods
 Item {
     id: root
 
-    property real eyeSize: Math.round(Mem.buddy.options.size / 4)
-    property real eyeGap: Math.round(Mem.buddy.options.size / 13.75)
+    property real eyeSize: Math.round(Mem.options.buddy.size / 4)
+    property real eyeGap: Math.round(Mem.options.buddy.size / 13.75)
     property real valence: 0
     property real arousal: 0
     property real gazeX: 0
@@ -201,7 +201,7 @@ Item {
                     side: modelData
                     eyeSize: root.eyeSize
                     eyeColor: root.eyeColor
-                    style: Mem.buddy.options.style ?? "capsule"
+                    style: Mem.options.buddy.style ?? "capsule"
                     mood: root._mood
                     blink: root.blinkAmt
                     depthScale: 1 + modelData * root.gazeX * 0.08

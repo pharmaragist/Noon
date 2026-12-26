@@ -17,10 +17,6 @@ Item {
 
     readonly property var icons_model: [
         {
-            icon: "camera-photo-symbolic",
-            action: () => NoonUtils.execDetached(Mem.options.apps.screenshot)
-        },
-        {
             icon: "emblem-system-symbolic",
             action: () => Ipc.call(["apps", "settings"])
         },

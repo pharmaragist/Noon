@@ -144,7 +144,7 @@ Item {
         id: viewBody
 
         Text {
-            font: Fonts.request("reading", Fonts.sizes.verylarge * Mem.states.sidebar.apis.fontScale)
+            font: Harness.chatFont
             color: Colors.colOnLayer2
             wrapMode: Text.Wrap
             renderType: Text.NativeRendering
@@ -160,7 +160,7 @@ Item {
             focus: root.editing
             readOnly: !root.editing
             selectByMouse: true
-            font: Fonts.request("reading", Fonts.sizes.verylarge * Mem.states.sidebar.apis.fontScale)
+            font: Harness.chatFont
             color: Colors.colOnLayer2
             selectedTextColor: Colors.m3.m3onSecondaryContainer
             selectionColor: Colors.colSecondaryContainer

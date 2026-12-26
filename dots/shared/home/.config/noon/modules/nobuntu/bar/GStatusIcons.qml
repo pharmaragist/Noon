@@ -50,7 +50,7 @@ StyledRect {
                 {
                     show: true,
                     icon: getNetIcon(),
-                    cmd: Mem.options.apps.networkEthernet
+                    cmd: Mem.options.apps.defaults.networkEthernet
                 }
             ]
 

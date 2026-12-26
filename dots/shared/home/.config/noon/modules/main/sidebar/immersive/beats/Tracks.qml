@@ -8,7 +8,7 @@ ListView {
     id: root
 
     property var colors: MediaPlayerService?.colors
-    readonly property string libPath: (Mem.beats?.directory ?? "") + "/"
+    readonly property string libPath: (Mem.options.beats?.directory ?? "") + "/"
     readonly property string currentFile: BeatsService.currentTrackIndexedInfo?.file ?? ""
 
     clip: true

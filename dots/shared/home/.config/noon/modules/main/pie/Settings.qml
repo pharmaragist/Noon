@@ -8,8 +8,8 @@ BlobPanel {
     id: root
 
     property bool requested: false
-    readonly property var app: Mem.pie.appearance
-    readonly property var beh: Mem.pie.behavior
+    readonly property var app: Mem.options.pie.appearance
+    readonly property var beh: Mem.options.pie.behavior
     readonly property var posModes: ["cursor", "center", "fixed"]
     readonly property real panelWidth: 480
     readonly property real panelHeight: contentWrap.implicitHeight + Padding.veryhuge * 2
@@ -58,7 +58,7 @@ BlobPanel {
                     colBackground: Colors.colSecondaryContainer
                     onClicked: {
                         Globals.main.pie.showSettings = false;
-                        Quickshell.execDetached(["bash", "-c", "${EDITOR:-xdg-open} ~/.noon/user/pie.json"]);
+                        Quickshell.execDetached(["bash", "-c", "${EDITOR:-xdg-open} ~/.noon/user/options.json"]);
                     }
                     contentItem: RowLayout {
                         id: editRow
@@ -70,7 +70,7 @@ BlobPanel {
                             color: Colors.colOnSecondaryContainer
                         }
                         StyledText {
-                            text: "pie.json"
+                            text: "options.json"
                             font.pixelSize: Fonts.sizes.small
                             color: Colors.colOnSecondaryContainer
                         }
@@ -78,8 +78,8 @@ BlobPanel {
                 }
 
                 StyledSwitch {
-                    checked: Mem.pie.options.enabled ?? true
-                    onClicked: Mem.pie.options.enabled = checked
+                    checked: Mem.options.pie.enabled ?? true
+                    onClicked: Mem.options.pie.enabled = checked
                 }
             }
 

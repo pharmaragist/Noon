@@ -11,7 +11,7 @@ Singleton {
 
     property bool fgReady: false
     property string lastPositionedFg: ""
-    readonly property var looks: Mem.looks
+    readonly property var looks: Mem.options.looks
     readonly property var currentCombination: looks.combinations?.find(i => i.name === looks.combination) ?? {}
     readonly property string paletteKey: [looks?.mode, looks?.scheme, looks?.combination, looks?.extractedColor].join("|")
     onPaletteKeyChanged: NoonUtils.inlineTimer(() => root.changeAccentColor(looks.extractedColor), 50)
@@ -121,8 +121,10 @@ Singleton {
     function getThumbnailPath(fileUrl) {
         if (!fileUrl)
             return "";
+        const raw = String(fileUrl);
+        const uri = raw.startsWith("file://") ? raw : "file://" + raw;
         const cacheDir = clean(Paths.standard.cache);
-        return cacheDir + "/media/thumbnails/wallpapers/" + Qt.md5(String(fileUrl)) + ".png";
+        return cacheDir + "/media/thumbnails/wallpapers/" + Qt.md5(uri) + ".png";
     }
 
     function updateScheme(selectedMode) {

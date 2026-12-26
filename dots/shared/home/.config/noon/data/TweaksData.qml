@@ -44,7 +44,7 @@ QtObject {
                     "icon": "rounded_corner",
                     "name": "Screen Corners",
                     "hint": "Dark rounded overlays on screen corners",
-                    "key": "desktop.screenCorners",
+                    "key": "desktop.appearance.screenCorners",
                     "type": "combobox",
                     "values": ["Disabled", "Top", "Overlay"]
                 },
@@ -78,7 +78,7 @@ QtObject {
                     "name": "Shader Wallpaper",
                     "hint": "Render an animated shader instead of the wallpaper",
                     "enableTooltip": false,
-                    "key": "desktop.bg.enableShaderWallpaper"
+                    "key": "desktop.bg.shader.enabled"
                 },
                 {
                     "icon": "palette",
@@ -93,14 +93,6 @@ QtObject {
                     "key": "desktop.branding.logo",
                     "type": "combobox",
                     "values": ["distro", "wm", "symbol", "profile"]
-                },
-                {
-                    "icon": "palette",
-                    "name": "Widgets Bg Mode",
-                    "hint": "Desktop Widgets Bg Style (Non-Shader)",
-                    "key": "desktop.widgets.mode",
-                    "type": "combobox",
-                    "values": ["col", "grad"]
                 }
             ]
         },
@@ -124,7 +116,7 @@ QtObject {
                 {
                     "icon": "notifications",
                     "name": "SoundPack",
-                    "key": "desktop.behavior.sounds.soundPack",
+                    "key": "desktop.sounds.soundPack",
                     "type": "combobox",
                     "values": Mem.store.services.sounds.availableSounds.map(i => i.name) ?? []
                 },
@@ -179,7 +171,7 @@ QtObject {
         {
             "section": "Effects",
             "icon": "palette",
-            "visible": Compositor.isNiri || Mem.options.desktop.bg.enableShaderWallpaper,
+            "visible": Compositor.isNiri || Mem.options.desktop.bg.shader.enabled,
             "items": [
                 {
                     "visible": Compositor.isNiri,
@@ -195,7 +187,7 @@ QtObject {
                     "hint": "Shader file used as wallpaper",
                     "type": "combobox",
                     "values": WallpaperService.availableShaders,
-                    "key": "desktop.bg.shaderName"
+                    "key": "desktop.bg.shader.name"
                 },
                 {
                     "icon": "speed",
@@ -205,7 +197,7 @@ QtObject {
                     "minValue": 0,
                     "maxValue": 3,
                     "stepValue": 0.1,
-                    "key": "desktop.bg.shaderSpeed"
+                    "key": "desktop.bg.shader.speed"
                 },
                 {
                     "icon": "photo_size_select_large",
@@ -215,7 +207,7 @@ QtObject {
                     "minValue": 0.25,
                     "maxValue": 1,
                     "stepValue": 0.05,
-                    "key": "desktop.bg.shaderQuality"
+                    "key": "desktop.bg.shader.quality"
                 },
                 {
                     "icon": "frame_rate",
@@ -225,7 +217,7 @@ QtObject {
                     "minValue": 15,
                     "maxValue": 60,
                     "stepValue": 15,
-                    "key": "desktop.bg.shaderFramerate"
+                    "key": "desktop.bg.shader.framerate"
                 },
                 {
                     "icon": "palette",
@@ -233,7 +225,7 @@ QtObject {
                     "hint": "Palette color used as shader accent",
                     "type": "combobox",
                     "values": Colors.paletteTokenNames,
-                    "key": "desktop.bg.shaderColorA"
+                    "key": "desktop.bg.shader.colorA"
                 },
                 {
                     "icon": "palette",
@@ -241,7 +233,7 @@ QtObject {
                     "hint": "Palette color used as shader secondary",
                     "type": "combobox",
                     "values": Colors.paletteTokenNames,
-                    "key": "desktop.bg.shaderColorB"
+                    "key": "desktop.bg.shader.colorB"
                 },
                 {
                     "icon": "palette",
@@ -249,7 +241,7 @@ QtObject {
                     "hint": "Palette color used as shader base",
                     "type": "combobox",
                     "values": Colors.paletteTokenNames,
-                    "key": "desktop.bg.shaderColorC"
+                    "key": "desktop.bg.shader.colorC"
                 },
             ]
         },
@@ -382,14 +374,6 @@ QtObject {
                     "type": "text",
                     "store": "wm",
                     "key": "animation_scale"
-                },
-                {
-                    "icon": "monitor",
-                    "name": "External Monitor Profile",
-                    "type": "combobox",
-                    "store": "wm",
-                    "key": "external_monitor_mode",
-                    "values": MonitorsInfo?.availableResolutions ?? []
                 }
             ]
         },
@@ -445,7 +429,7 @@ QtObject {
                     "icon": "padding",
                     "name": "Spacing",
                     "type": "spin",
-                    "key": BarData.isVertical ? "bar.vMap.spacing" : "bar.hMap.spacing"
+                    "key": BarData.isVertical ? "bar.layout.vertical.map.spacing" : "bar.layout.horizontal.map.spacing"
                 },
                 {
                     "icon": "font_download",
@@ -570,18 +554,6 @@ QtObject {
                     "key": "sidebar.behavior.rememberPinned"
                 },
                 {
-                    "icon": "123",
-                    "name": "Remember SelectedTab State",
-                    "hint": "Remember SelectedTab State for each category",
-                    "key": "sidebar.behavior.rememberTabIndex"
-                },
-                {
-                    "icon": "width",
-                    "name": "Swap Navigation Side",
-                    "hint": "Sets nav to the outer side of sidebar",
-                    "key": "sidebar.navRail.reverse"
-                },
-                {
                     "icon": "text_fields",
                     "name": "Navigation Rail Indicator Style",
                     "key": "sidebar.navRail.indicatorStyle",
@@ -606,7 +578,7 @@ QtObject {
                     "store": "ai",
                     "key": "backend",
                     "type": "list",
-                    "values": Mem.ai.availableBackends
+                    "values": Harness.availableBackends
                 },
                 {
                     "icon": "format_list_numbered",
@@ -642,21 +614,6 @@ QtObject {
                     "key": "sidebar.content.shelf"
                 },
                 {
-                    "icon": "check_box",
-                    "name": "Tasks",
-                    "key": "sidebar.content.tasks"
-                },
-                {
-                    "icon": "history",
-                    "name": "History",
-                    "key": "sidebar.content.history"
-                },
-                {
-                    "icon": "bookmark",
-                    "name": "Bookmarks",
-                    "key": "sidebar.content.bookmarks"
-                },
-                {
                     "icon": "music_note",
                     "name": "Beats",
                     "key": "sidebar.content.beats"
@@ -680,11 +637,6 @@ QtObject {
                     "icon": "stylus",
                     "name": "Notes",
                     "key": "sidebar.content.notes"
-                },
-                {
-                    "icon": "extension",
-                    "name": "Widgets",
-                    "key": "sidebar.content.widgets"
                 }
             ]
         },
@@ -697,23 +649,20 @@ QtObject {
                     "icon": "home",
                     "name": "Home Page Style",
                     "type": "combobox",
-                    "store": "beats",
                     "values": ["Seamless", "PixelPlayer", "MaterialNoon"],
-                    "key": "options.homePageStyle"
+                    "key": "beats.homePageStyle"
                 },
                 {
                     "icon": "palette",
                     "name": "Adaptive Theme",
-                    "store": "beats",
-                    "key": "options.adaptiveTheme"
+                    "key": "beats.adaptiveTheme"
                 },
                 {
                     "icon": "graphic_eq",
                     "name": "Visualizer Mode",
                     "type": "combobox",
-                    "store": "beats",
                     "values": ["Filled", "Bars", "Waveform", "CapsuleWaves", "LineGlow", "NeuralMist", "BottomGlow", "CloudOrb", "VoicePills", "WarmBars", "AmbientWash"],
-                    "key": "options.visualizerMode"
+                    "key": "beats.visualizerMode"
                 }
             ]
         },
@@ -737,14 +686,12 @@ QtObject {
                 {
                     "icon": "smart_toy",
                     "name": "Buddy",
-                    "store": "buddy",
-                    "key": "options.enabled"
+                    "key": "buddy.enabled"
                 },
                 {
                     "icon": "donut_large",
                     "name": "Pie Menu",
-                    "store": "pie",
-                    "key": "options.enabled"
+                    "key": "pie.enabled"
                 },
                 {
                     "icon": "assistant",
@@ -761,11 +708,6 @@ QtObject {
             "shell": "Global",
             "items": [
                 {
-                    "icon": "timer",
-                    "name": "Watch Changes",
-                    "key": "desktop.behavior.watchChanges"
-                },
-                {
                     "icon": "dashboard",
                     "name": "Compositor",
                     "type": "combobox",
@@ -777,7 +719,7 @@ QtObject {
                     "icon": "hearing",
                     "name": "System Sounds",
                     "hint": "Play audio feedback on actions",
-                    "key": "desktop.behavior.sounds.enabled"
+                    "key": "desktop.sounds.enabled"
                 },
                 {
                     "icon": "mouse",
@@ -786,34 +728,19 @@ QtObject {
                     "key": "interactions.scrolling.fasterTouchpadScroll"
                 },
                 {
-                    "icon": "mouse",
-                    "name": "Mouse Oriented",
-                    "hint": "Optimize UI for mouse usage",
-                    "key": "interactions.mouseOriented"
-                },
-                {
                     "icon": "globe",
                     "name": "Search Engine",
                     "type": "combobox",
                     "values": ["google", "duckduckgo", "yandex", "brave", "startpage"],
                     "key": "networking.searchEngine"
                 },
+                // TODO: USE DBUS GEOLOCATION SERVICE
                 {
                     "icon": "location_on",
                     "name": "Location",
                     "hint": "Default location for weather services",
                     "key": "services.weather.location",
                     "type": "text"
-                },
-                {
-                    "icon": "cloud_download",
-                    "name": "System Dependencies",
-                    "hint": "Manage Required Dependencies",
-                    "type": "action",
-                    "actionIcon": "download",
-                    "releaseAction": () => {
-                        Ipc.call(["sidebar", "reveal", "Packages"]);
-                    }
                 },
                 {
                     "icon": "restart_alt",
@@ -889,25 +816,8 @@ QtObject {
                 }
             ]
         },
-        {
-            "section": "Matugen",
-            "icon": "palette",
-            "items": [
-                {
-                    "icon": "colorize",
-                    "name": "Cherry Pick",
-                    "hint": "Take Control Of Per App Palette",
-                    "key": "services.matugen.cherryPick"
-                },
-                {
-                    "visible": Mem.options.services.matugen.cherryPick,
-                    "type": "widget",
-                    "widget": "MatugenControls"
-                }
-            ]
-        }
     ]
     function expandBarKey(key) {
-        return (BarData.isVertical ? "bar.vertical" : "bar.horizontal") + "." + key;
+        return (BarData.isVertical ? "bar.layout.vertical" : "bar.layout.horizontal") + "." + key;
     }
 }

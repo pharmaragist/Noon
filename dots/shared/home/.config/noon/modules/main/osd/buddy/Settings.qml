@@ -12,9 +12,9 @@ BlobPanel {
     property var anchorBlob: null
     property bool suppressed: false
     property var modes: ["bulge", "float"]
-    readonly property var opts: Mem.buddy.options
+    readonly property var opts: Mem.options.buddy
     readonly property string current: opts.style ?? "capsule"
-    readonly property var personalityKeys: Object.keys(Mem.buddy.personalities ?? {})
+    readonly property var personalityKeys: Object.keys(Mem.store.buddy.personalities ?? {})
     readonly property real panelWidth: 520
     readonly property real panelHeight: contentWrap.implicitHeight + Padding.veryhuge * 2
 

@@ -170,7 +170,7 @@ BarGroup {
 
                 readonly property int windowCount: windows.length
                 readonly property var windowCountFor: cls => cls ? Compositor.windowList.filter(w => w.workspace?.id === workspaceValue && w.class === cls).length : 0
-                readonly property bool showNumber: Mem.options.bar.workspaces.alwaysShowNumbers || Globals.superHeld || windowCount === 0
+                readonly property bool showNumber: Globals.superHeld || windowCount === 0
                 readonly property real iconSize: showNumber ? root.shrinkedIconSize : root.baseIconSize
                 readonly property real buttonWidth: Math.max(root.workspaceButtonWidth, windowCount * iconSize + Math.max(0, windowCount - 1) * (showNumber ? 0 : root.iconSpacing) + root.buttonHPadding) + (windowCount > 1 ? root.bgPadding : 0)
 

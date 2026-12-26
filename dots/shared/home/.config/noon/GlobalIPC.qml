@@ -116,9 +116,9 @@ NpcHandler {
         Ipc.call(["noon", "toggle_noanim_beam"]);
     }
 
-    //* trigger_autostart_apps — run all user autoExecAppsList commands.
+    //* trigger_autostart_apps — run all user services.autoExec.apps commands.
     function trigger_autostart_apps(): void {
-        Mem.options.services.autoExecAppsList.forEach(cmd => {
+        Mem.options.services.autoExec.apps.forEach(cmd => {
             Quickshell.execDetached(["bash", "-c", cmd]);
         });
     }
@@ -264,11 +264,6 @@ NpcHandler {
     //* volume_up — raise sink volume by 10%.
     function volume_up(): void {
         AudioService.sink.audio.volume += 0.1;
-    }
-
-    //* install_pkg <name> — install a system package by name.
-    function install_pkg(name: string) {
-        PackagesService.install(name);
     }
 
     //* gen_opencode_tools — generates agent tools for opencode from ipc .

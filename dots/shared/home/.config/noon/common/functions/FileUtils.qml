@@ -138,16 +138,17 @@ Singleton {
 
     function collapsePath(path) {
         if (!path)
-            return;
-        return path.trim().replace(/^file:\/\/\/home\/[^\/]+/, "~");
+            return "";
+        return String(path).trim().replace(/^(file:\/\/)?\/home\/[^\/]+/, "~");
     }
 
     function expandPath(filePath) {
         if (!filePath)
-            return;
-        if (filePath.startsWith("~")) {
-            return Paths.standard.home + filePath.substring(1);
-        }
+            return "";
+        const s = String(filePath).trim();
+        if (s.startsWith("~"))
+            return Paths.standard.home + s.substring(1);
+        return s;
     }
 
     function mkdir(dirs) {

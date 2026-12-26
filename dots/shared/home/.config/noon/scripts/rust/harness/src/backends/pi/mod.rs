@@ -3,14 +3,29 @@ pub mod history;
 pub mod rpc;
 
 use anyhow::Result;
-use crate::backends::Backend;
-use crate::events::{Message, Session};
+use crate::backends::{Backend, BackendCapabilities};
+use crate::events::{Message, Session, Skill};
 
 pub struct PiBackend;
+
+pub fn capabilities() -> BackendCapabilities {
+    BackendCapabilities {
+        effort: true,
+        mode: false,
+        steer: true,
+        fork: true,
+        image: true,
+        open_in_term: true,
+    }
+}
 
 impl Backend for PiBackend {
     fn name(&self) -> &'static str {
         "pi"
+    }
+
+    fn capabilities(&self) -> BackendCapabilities {
+        capabilities()
     }
 
     fn sessions(&self) -> Result<Vec<Session>> {
@@ -21,12 +36,8 @@ impl Backend for PiBackend {
         history::load_chat(session_id, limit, offset)
     }
 
-    fn skills(&self) -> Result<Vec<String>> {
+    fn skills(&self) -> Result<Vec<Skill>> {
         Ok(config::list_skills())
-    }
-
-    fn sync_config(&self, global_cfg: &str, side_dir: &str) -> Result<()> {
-        config::sync_config(global_cfg, side_dir)
     }
 
     fn run_bridge(&self) -> Result<()> {

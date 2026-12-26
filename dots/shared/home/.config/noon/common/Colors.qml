@@ -59,13 +59,13 @@ Singleton {
     }
 
     function calculateTransparency() {
-        if (!Mem.looks.autoTransparencySelection)
+        if (!Mem.options.looks.autoTransparencySelection)
             return Mem.options.appearance.transparency.scale;
         const min = 0.15;
         const max = 0.9;
         const step = 0.1;
         var current = Mem.options.appearance.transparency.scale;
-        const looks = Mem.looks;
+        const looks = Mem.options.looks;
         const stepCases = [!looks.isBright, looks.mode === "dark"];
         stepCases.forEach(c => {
             if (c)
@@ -105,7 +105,7 @@ Singleton {
     readonly property bool transparent: Mem.options.appearance.transparency.enabled
 
     readonly property color colBackground: t(m3.m3background)
-    readonly property color colOnBackground: Mem.looks.isBright ? colLayer0 : colOnLayer0
+    readonly property color colOnBackground: Mem.options.looks.isBright ? colLayer0 : colOnLayer0
     readonly property color colSubtext: m3.m3outline
 
     readonly property color colLayer0: t(m3.m3background)

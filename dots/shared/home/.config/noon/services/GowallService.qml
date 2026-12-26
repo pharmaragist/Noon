@@ -13,7 +13,7 @@ Singleton {
     property bool isBusy: proc.running || depthProc.running
     property var fgJob: null
     property var fgRunning: null
-    property string inputPath: Paths.methods.trim(Mem.looks.currentBg)
+    property string inputPath: Paths.methods.trim(Mem.options.looks.currentBg)
     property string current_processed_wall: Paths.wallpapers.gowallDir + Qt.md5(inputPath) + ".png"
     property string upscale_output: Paths.methods.trimFileExt(inputPath) + "_upscaled.png"
     property string _pendingOutput: ""

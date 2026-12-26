@@ -8,7 +8,7 @@ Singleton {
     id: root
 
     readonly property var list: store.events
-    readonly property var store: Mem.todo
+    readonly property var store: Mem.states.services.tasks
     // Helpers
     function getTasksOfDate(dateString) {
         const todayEvents = CalendarService.list.filter(e => e.start === dateString);

@@ -50,7 +50,7 @@ layout(std140, binding = 0) uniform buf {
   | `phase`    | palette helper input                          |
   | `point`    | helper input coordinate                       |
 
-- Motion always goes through `animTime`, never raw `ubuf.time`. That keeps `shaderSpeed: 0`
+- Motion always goes through `animTime`, never raw `ubuf.time`. That keeps `desktop.bg.shader.speed: 0`
   frozen and makes the speed option behave consistently.
 
 ## Making a new shader

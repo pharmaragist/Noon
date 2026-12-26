@@ -9,8 +9,8 @@ Singleton {
     id: root
 
     readonly property ListModel timerModel: ListModel {}
-    readonly property var timers: Mem.timers.timers ?? []
-    readonly property list<var> presets: Mem.timers.presets
+    readonly property var timers: Mem.states.services.tasks.timers ?? []
+    readonly property list<var> presets: Mem.states.services.tasks.presets
 
     property int _runningCount: 0
     readonly property bool hasRunningTimers: _runningCount > 0
@@ -41,7 +41,7 @@ Singleton {
 
     function _load() {
         timerModel.clear();
-        for (const t of (Mem.timers.timers ?? [])) {
+        for (const t of (Mem.states.services.tasks.timers ?? [])) {
             if (!t)
                 continue;
             const dur = Math.max(0, Math.floor(Number(t.duration) || 0));
@@ -71,7 +71,7 @@ Singleton {
         }
         _runningCount = running;
         if (persist)
-            Mem.timers.timers = out;
+            Mem.states.services.tasks.timers = out;
     }
 
     function _indexOf(timerId) {
@@ -101,8 +101,8 @@ Singleton {
         if (secs <= 0)
             return -1;
 
-        const id = Mem.timers.nextTimerId;
-        Mem.timers.nextTimerId = id + 1;
+        const id = Mem.states.services.tasks.nextTimerId;
+        Mem.states.services.tasks.nextTimerId = id + 1;
 
         timerModel.append({
             id: id,

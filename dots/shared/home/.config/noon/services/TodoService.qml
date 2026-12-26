@@ -8,7 +8,7 @@ import QtQuick
 Singleton {
     id: root
 
-    readonly property var store: Mem.todo
+    readonly property var store: Mem.states.services.tasks
     readonly property var list: store.tasks
     readonly property var pending: list.filter(task => !isDone(task))
     readonly property var done: list.filter(task => isDone(task))

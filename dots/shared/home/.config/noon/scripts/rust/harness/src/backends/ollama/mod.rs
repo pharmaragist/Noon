@@ -1,31 +1,44 @@
 //! Ollama HTTP API backend translation layer (zero extra dependencies; uses `curl`).
 
 use anyhow::{anyhow, Context, Result};
-use crate::backends::Backend;
+use crate::backends::{Backend, BackendCapabilities};
 use crate::common::{
-    collapse_injected_blocks, ensure_soul_file, scan_skills_dirs, state_home, take_chars,
-    truncate_string,
+    collapse_injected_blocks, paginate, read_jsonl, resolve_skills, scan_skills_dirs,
+    soul_text, spawn_stdin_lines, state_home, take_chars, truncate_string, SessionLocks,
 };
-use crate::events::{HarnessCommand, Message, Session};
-use base64::Engine;
-use futures::channel::mpsc;
+use crate::events::{emit_val as emit, error_event, HarnessCommand, Message, Session, Skill};
 use futures::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use futures::stream::StreamExt;
 use serde_json::{json, Value};
 use smol::process::{Command, Stdio};
 use std::collections::HashMap;
 use std::fs;
-use std::io::{BufRead, Write};
-use std::path::{Path, PathBuf};
+use std::io::Write;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct OllamaBackend;
 
+pub fn capabilities() -> BackendCapabilities {
+    BackendCapabilities {
+        effort: false,
+        mode: false,
+        steer: false,
+        fork: true,
+        image: true,
+        open_in_term: false,
+    }
+}
+
 impl Backend for OllamaBackend {
     fn name(&self) -> &'static str {
         "ollama"
+    }
+
+    fn capabilities(&self) -> BackendCapabilities {
+        capabilities()
     }
 
     fn sessions(&self) -> Result<Vec<Session>> {
@@ -36,16 +49,8 @@ impl Backend for OllamaBackend {
         load_chat(session_id, limit, offset)
     }
 
-    fn skills(&self) -> Result<Vec<String>> {
-        let home = std::env::var("HOME").unwrap_or_default();
-        Ok(scan_skills_dirs(&[Path::new(&home).join(".agents").join("skills")]))
-    }
-
-    fn sync_config(&self, _global_cfg: &str, _side_dir: &str) -> Result<()> {
-        let _ = ensure_soul_file()?;
-        print!("ok");
-        let _ = std::io::stdout().flush();
-        Ok(())
+    fn skills(&self) -> Result<Vec<Skill>> {
+        Ok(scan_skills_dirs(&[]))
     }
 
     fn run_bridge(&self) -> Result<()> {
@@ -83,14 +88,6 @@ fn new_sid() -> String {
     format!("ollama_{}_{}", now_ms(), SEQ.fetch_add(1, Ordering::Relaxed))
 }
 
-fn emit(v: Value) {
-    let _ = crate::events::emit(&v);
-}
-
-fn error_event(message: impl Into<String>) -> Value {
-    json!({"type": "error", "message": message.into()})
-}
-
 fn append_record(sid: &str, rec: &Value) -> Result<()> {
     fs::create_dir_all(sessions_dir())?;
     let mut f = fs::OpenOptions::new()
@@ -102,14 +99,7 @@ fn append_record(sid: &str, rec: &Value) -> Result<()> {
 }
 
 fn read_records(sid: &str) -> Vec<Value> {
-    let Ok(file) = fs::File::open(session_path(sid)) else {
-        return Vec::new();
-    };
-    std::io::BufReader::new(file)
-        .lines()
-        .flatten()
-        .filter_map(|l| serde_json::from_str::<Value>(l.trim()).ok())
-        .collect()
+    read_jsonl(&session_path(sid))
 }
 
 fn list_sessions() -> Result<Vec<Session>> {
@@ -172,8 +162,6 @@ fn list_sessions() -> Result<Vec<Session>> {
 }
 
 fn load_chat(sid: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
-    let limit = limit.clamp(1, 50) as usize;
-    let offset = offset.max(0) as usize;
     let mut msgs = Vec::new();
     for rec in read_records(sid) {
         let Some(role) = rec.get("role").and_then(Value::as_str) else {
@@ -203,10 +191,7 @@ fn load_chat(sid: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
             agent: String::new(),
         });
     }
-    let total = msgs.len();
-    let end = total.saturating_sub(offset);
-    let start = end.saturating_sub(limit);
-    Ok(msgs.into_iter().skip(start).take(end - start).collect())
+    Ok(paginate(msgs, limit, offset))
 }
 
 async fn fetch_models() -> Result<Vec<String>> {
@@ -234,40 +219,10 @@ async fn fetch_models() -> Result<Vec<String>> {
         .unwrap_or_default())
 }
 
-fn image_base64s(paths: &[String], cwd: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for raw in paths {
-        let p = raw.trim().strip_prefix("file://").unwrap_or(raw.trim());
-        let path = if Path::new(p).is_absolute() {
-            PathBuf::from(p)
-        } else {
-            Path::new(cwd).join(p)
-        };
-        let ext = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        if !matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp") {
-            continue;
-        }
-        if let Ok(bytes) = fs::read(&path) {
-            if bytes.len() <= 2 * 1024 * 1024 {
-                out.push(base64::engine::general_purpose::STANDARD.encode(&bytes));
-            }
-        }
-    }
-    out
-}
-
 fn build_messages(sid: &str) -> Vec<Value> {
     let mut msgs = Vec::new();
-    if let Ok(soul_path) = ensure_soul_file() {
-        if let Ok(body) = fs::read_to_string(soul_path) {
-            if !body.trim().is_empty() {
-                msgs.push(json!({"role": "system", "content": body}));
-            }
-        }
+    if let Some(body) = soul_text() {
+        msgs.push(json!({"role": "system", "content": body}));
     }
     for rec in read_records(sid) {
         let Some(role) = rec.get("role").and_then(Value::as_str) else {
@@ -287,11 +242,49 @@ fn build_messages(sid: &str) -> Vec<Value> {
     msgs
 }
 
+async fn fetch_model_ctx(model: &str) -> Option<i64> {
+    if model.is_empty() {
+        return None;
+    }
+    let url = format!("{}/api/show", ollama_host());
+    let body = json!({"name": model}).to_string();
+    let out = Command::new("curl")
+        .args([
+            "-fsS",
+            "--max-time",
+            "5",
+            "-H",
+            "Content-Type: application/json",
+            "-d",
+            &body,
+            &url,
+        ])
+        .output()
+        .await
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let v: Value = serde_json::from_slice(&out.stdout).ok()?;
+    if let Some(n) = v.get("serving_context_length").and_then(Value::as_i64).filter(|&n| n > 0) {
+        return Some(n);
+    }
+    v.get("model_info")
+        .and_then(Value::as_object)
+        .and_then(|obj| {
+            obj.iter()
+                .find(|(k, _)| k.ends_with(".context_length"))
+                .and_then(|(_, val)| val.as_i64())
+                .filter(|&n| n > 0)
+        })
+}
+
 struct OllamaBridge {
     models: Mutex<Vec<String>>,
     session_models: Mutex<HashMap<String, String>>,
+    ctx_sizes: Mutex<HashMap<String, i64>>,
     cancels: Mutex<HashMap<String, Arc<AtomicBool>>>,
-    locks: Mutex<HashMap<String, Arc<futures::lock::Mutex<()>>>>,
+    locks: SessionLocks,
 }
 
 impl OllamaBridge {
@@ -299,8 +292,34 @@ impl OllamaBridge {
         Self {
             models: Mutex::new(Vec::new()),
             session_models: Mutex::new(HashMap::new()),
+            ctx_sizes: Mutex::new(HashMap::new()),
             cancels: Mutex::new(HashMap::new()),
-            locks: Mutex::new(HashMap::new()),
+            locks: SessionLocks::new(),
+        }
+    }
+
+    async fn emit_context(&self, sid: &str, model: &str, used: i64) {
+        if model.is_empty() {
+            return;
+        }
+        let cached = self.ctx_sizes.lock().unwrap().get(model).copied();
+        let size = match cached {
+            Some(n) => n,
+            None => match fetch_model_ctx(model).await {
+                Some(n) => {
+                    self.ctx_sizes.lock().unwrap().insert(model.to_string(), n);
+                    n
+                }
+                None => return,
+            },
+        };
+        if size > 0 {
+            emit(json!({
+                "type": "context",
+                "sessionId": sid,
+                "used": used,
+                "size": size,
+            }));
         }
     }
 
@@ -331,12 +350,7 @@ impl OllamaBridge {
     }
 
     fn lock_for(&self, sid: &str) -> Arc<futures::lock::Mutex<()>> {
-        self.locks
-            .lock()
-            .unwrap()
-            .entry(sid.to_string())
-            .or_insert_with(|| Arc::new(futures::lock::Mutex::new(())))
-            .clone()
+        self.locks.lock_for(sid)
     }
 
     async fn handle_command(&self, cmd: HarnessCommand) {
@@ -379,6 +393,7 @@ impl OllamaBridge {
                     "efforts": [],
                     "effort": "",
                 }));
+                self.emit_context(&sid, &chosen, 0).await;
             }
             HarnessCommand::Send {
                 session_id,
@@ -386,9 +401,11 @@ impl OllamaBridge {
                 text,
                 attachments,
                 model,
+                skill,
                 ..
             } => {
-                self.do_send(&session_id, &cwd, &text, &attachments, &model)
+                let resolved = resolve_skills(&skill, &text);
+                self.do_send(&session_id, &cwd, &resolved, &attachments, &model)
                     .await;
             }
             HarnessCommand::Model {
@@ -400,6 +417,7 @@ impl OllamaBridge {
                         .unwrap()
                         .insert(session_id.clone(), model.clone());
                     emit(json!({"type": "model", "sessionId": session_id, "model": model}));
+                    self.emit_context(&session_id, &model, 0).await;
                 }
             }
             HarnessCommand::Mode {
@@ -440,8 +458,42 @@ impl OllamaBridge {
                 }
                 emit(json!({"type": "efforts", "sessionId": session_id, "efforts": [], "effort": ""}));
                 emit(json!({"type": "mode", "sessionId": session_id, "mode": "chat", "modes": ["chat"]}));
+                if !cur.is_empty() {
+                    self.emit_context(&session_id, &cur, 0).await;
+                }
             }
-            HarnessCommand::Steer { .. }
+            HarnessCommand::Skills => {
+                let list = smol::unblock(|| scan_skills_dirs(&[])).await;
+                emit(json!({"type": "skills", "skills": list}));
+            }
+            HarnessCommand::Chat {
+                session_id,
+                limit,
+                offset,
+                tag,
+            } => {
+                let sid = session_id.clone();
+                let lim = limit.unwrap_or(10);
+                let off = offset.unwrap_or(0);
+                match smol::unblock(move || load_chat(&sid, lim, off)).await {
+                    Ok(messages) => emit(json!({
+                        "type": "chat",
+                        "sessionId": session_id,
+                        "tag": tag,
+                        "messages": messages,
+                    })),
+                    Err(e) => emit(json!({
+                        "type": "chat",
+                        "sessionId": session_id,
+                        "tag": tag,
+                        "messages": [],
+                        "error": e.to_string(),
+                    })),
+                }
+            }
+            HarnessCommand::Effort { .. }
+            | HarnessCommand::Backend { .. }
+            | HarnessCommand::Steer { .. }
             | HarnessCommand::Reply { .. }
             | HarnessCommand::Elicit { .. } => {}
         }
@@ -468,7 +520,14 @@ impl OllamaBridge {
             return;
         }
 
-        let imgs = image_base64s(attachments, &crate::common::cwd_of(cwd));
+        let imgs: Vec<String> = crate::attachments::pi_attachments(attachments, &crate::common::cwd_of(cwd))
+            .map(|(blocks, _)| {
+                blocks
+                    .into_iter()
+                    .filter_map(|b| b.get("data").and_then(Value::as_str).map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut user_rec = json!({"role": "user", "content": text, "ts": now_ms()});
         if !imgs.is_empty() {
             user_rec["images"] = json!(imgs);
@@ -593,13 +652,15 @@ impl OllamaBridge {
 
         emit(json!({"type": "session.status", "properties": {"status": {"type": "idle"}}}));
         if input_tokens > 0 || output_tokens > 0 {
+            let total = input_tokens + output_tokens;
             emit(json!({
                 "type": "usage",
                 "sessionId": sid,
                 "input": input_tokens,
                 "output": output_tokens,
-                "total": input_tokens + output_tokens,
+                "total": total,
             }));
+            self.emit_context(sid, &model, total).await;
         }
         emit(json!({
             "type": "prompt-done",
@@ -611,16 +672,9 @@ impl OllamaBridge {
 async fn cmd_bridge() -> Result<()> {
     let bridge = Arc::new(OllamaBridge::new());
     let _ = bridge.refresh_models().await;
-    emit(json!({"type": "ready"}));
+    emit(json!({"type": "ready", "capabilities": capabilities()}));
 
-    let (cmd_tx, mut cmd_rx) = mpsc::unbounded::<String>();
-    std::thread::spawn(move || {
-        for line in std::io::stdin().lock().lines().flatten() {
-            if cmd_tx.unbounded_send(line).is_err() {
-                break;
-            }
-        }
-    });
+    let mut cmd_rx = spawn_stdin_lines();
 
     while let Some(line) = cmd_rx.next().await {
         let line = line.trim();

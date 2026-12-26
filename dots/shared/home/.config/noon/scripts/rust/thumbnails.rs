@@ -69,7 +69,7 @@ fn hash(uri: &str) -> String {
 
 fn file_uri(path: &Path) -> Result<String> {
     let absolute =
-        fs::canonicalize(path).with_context(|| format!("resolving {}", path.display()))?;
+        std::path::absolute(path).with_context(|| format!("resolving {}", path.display()))?;
     Ok(Url::from_file_path(&absolute)
         .map_err(|_| anyhow::anyhow!("not a file URL: {}", absolute.display()))?
         .to_string())
@@ -176,7 +176,7 @@ fn refresh(dir: &Path) -> Result<()> {
         .max_depth(1)
         .into_iter()
         .filter_map(|entry| entry.ok())
-        .filter(|entry| entry.file_type().is_file())
+        .filter(|entry| entry.path().is_file())
         .map(|entry| entry.into_path())
         .filter(|path| path.file_name().and_then(|name| name.to_str()) != Some(SIDECAR))
         .filter_map(|path| {

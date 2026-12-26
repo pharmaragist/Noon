@@ -51,10 +51,6 @@ name = "xdg_apps"
 path = "xdg_apps.rs"
 
 [[bin]]
-name = "packages"
-path = "packages.rs"
-
-[[bin]]
 name = "store"
 path = "store.rs"
 

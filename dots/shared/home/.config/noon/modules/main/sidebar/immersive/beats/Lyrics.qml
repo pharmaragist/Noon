@@ -16,7 +16,7 @@ Item {
     property bool alwaysShow: false
     readonly property bool isSynced: lines.some(l => l.t > 0)
     readonly property var displayLines: lines
-    readonly property bool showContent: displayLines.length > 0 && (alwaysShow || Mem.beats.options.showLyrics)
+    readonly property bool showContent: displayLines.length > 0 && (alwaysShow || Mem.options.beats.showLyrics)
     readonly property bool showPlaceholder: alwaysShow && displayLines.length === 0
     property int currentLine: -1
     property real lineProgress: 0

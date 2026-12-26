@@ -1,12 +1,20 @@
 //! Codex (`codex-acp`) backend translation layer.
 
 use anyhow::Result;
-use crate::backends::opencode::acp;
-use crate::backends::Backend;
-use crate::common::{ensure_soul_file, scan_skills_dirs};
-use crate::events::{Message, Session};
-use std::io::Write;
+use crate::acp::{self, AcpSpec};
+use crate::backends::{Backend, BackendCapabilities};
+use crate::common::scan_skills_dirs;
+use crate::events::{Message, Session, Skill};
 use std::path::Path;
+
+fn list_skills() -> Vec<Skill> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    scan_skills_dirs(&[Path::new(&home).join(".codex").join("skills")])
+}
+
+fn load_chat(session_id: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
+    smol::block_on(acp::fetch_chat_for("codex-acp", &[], &[], session_id, limit, offset))
+}
 
 pub struct CodexBackend;
 
@@ -15,31 +23,40 @@ impl Backend for CodexBackend {
         "codex"
     }
 
+    fn capabilities(&self) -> BackendCapabilities {
+        BackendCapabilities {
+            effort: true,
+            mode: true,
+            steer: false,
+            fork: true,
+            image: false,
+            open_in_term: false,
+        }
+    }
+
     fn sessions(&self) -> Result<Vec<Session>> {
         smol::block_on(acp::fetch_sessions_for("codex-acp", &[], &[]))
     }
 
     fn chat(&self, session_id: &str, limit: i64, offset: i64) -> Result<Vec<Message>> {
-        smol::block_on(acp::fetch_chat_for("codex-acp", &[], &[], session_id, limit, offset))
+        load_chat(session_id, limit, offset)
     }
 
-    fn skills(&self) -> Result<Vec<String>> {
-        let home = std::env::var("HOME").unwrap_or_default();
-        let roots = [
-            Path::new(&home).join(".codex").join("skills"),
-            Path::new(&home).join(".agents").join("skills"),
-        ];
-        Ok(scan_skills_dirs(&roots))
-    }
-
-    fn sync_config(&self, _global_cfg: &str, _side_dir: &str) -> Result<()> {
-        let _ = ensure_soul_file()?;
-        print!("ok");
-        let _ = std::io::stdout().flush();
-        Ok(())
+    fn skills(&self) -> Result<Vec<Skill>> {
+        Ok(list_skills())
     }
 
     fn run_bridge(&self) -> Result<()> {
-        smol::block_on(acp::cmd_acp_for("codex-acp", &[], &[]))
+        smol::block_on(acp::cmd_acp_for(AcpSpec {
+            bin: "codex-acp",
+            args: &[],
+            envs: Vec::new(),
+            mcp_servers: || Vec::new(),
+            skills: list_skills,
+            chat: load_chat,
+            quota: None,
+            caps: self.capabilities(),
+            opencode_meta: false,
+        }))
     }
 }

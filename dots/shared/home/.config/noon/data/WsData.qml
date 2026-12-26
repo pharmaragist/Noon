@@ -9,13 +9,13 @@ import qs.services
 Singleton {
     id: root
 
-    readonly property var availableModes: Mem.options.bar.workspaces.availableModes ?? ["normal", "japanese", "latin", "custom", "words"]
+    readonly property var availableModes: ["normal", "japanese", "latin", "custom", "words"]
     readonly property string currentMode: availableModes.indexOf(Mem.options.bar.workspaces.displayMode) !== -1 ? Mem.options.bar.workspaces.displayMode : "normal"
     readonly property var customMapping: Mem.options.bar.workspaces.customMapping ?? ["○", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩"]
     readonly property string customFallback: Mem.options.bar.workspaces.customFallback ?? "●"
 
     readonly property var japaneseDigits: ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
-    readonly property var wordMapping: Mem.options.bar.workspaces.wordMapping ?? ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+    readonly property var wordMapping: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 
     function getFontFamily(mode) {
         const map = {

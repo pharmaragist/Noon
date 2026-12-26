@@ -13,7 +13,8 @@ Singleton {
     readonly property var states: Mem.states.bar
     readonly property bool isVertical: states.currentLayout === "vertical"
     readonly property var bars: barsModel.getArray("fileBaseName")
-    readonly property var currentInfo: settings[states.currentLayout]
+    readonly property var layouts: settings.layout
+    readonly property var currentInfo: layouts[states.currentLayout]
     readonly property var currentState: states[states.currentLayout]
 
     readonly property var verticalBarModes: bars.filter(i => i.toLowerCase().startsWith('v'))
@@ -37,7 +38,6 @@ Singleton {
         "systemStatusIcons": "SystemStatusIcons",
         "materialStatusIcons": "StatusIcons",
         "inlineTray": "SysTray",
-        "utilButtons": "UtilButtons",
         "taskbar": "TaskBar",
         "menu": "GlobalMenu",
         "inlineTitle": "VTitle",
@@ -70,7 +70,7 @@ Singleton {
     }
 
     function loadPreset(id, orientation = states.currentLayout) {
-        const info = settings[orientation];
+        const info = layouts[orientation];
         const preset = info?.presets?.find(p => p.name === id);
         if (!preset)
             return;

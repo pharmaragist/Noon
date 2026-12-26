@@ -41,7 +41,7 @@ Singleton {
     }
 
     function resolveTimeout(notification) {
-        const base = Mem.options.osd.timout ?? 5000;
+        const base = Mem.options.osd.timeout ?? 5000;
         const explicit = notification.expireTimeout;
         if (explicit > 0)
             return Math.max(1500, explicit);

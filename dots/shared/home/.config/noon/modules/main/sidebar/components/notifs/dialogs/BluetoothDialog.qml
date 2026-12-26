@@ -121,7 +121,7 @@ BottomDialog {
                 buttonText: qsTr("Details")
                 onClicked: {
                     root.show = false;
-                    NoonUtils.execDetached(Mem.options.apps.bluetooth);
+                    NoonUtils.execDetached(Mem.options.apps.defaults.bluetooth);
                     Ipc.call(["sidebar", "hide"]);
                 }
             }

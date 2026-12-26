@@ -10,7 +10,7 @@ SidebarItemContainer {
     id: root
 
     readonly property bool playing: MediaPlayerService.player?.playbackState === MprisPlaybackState.Playing
-    readonly property bool displayingLyrics: activeLyrics.showContent && Mem.beats.options.showLyrics
+    readonly property bool displayingLyrics: activeLyrics.showContent && Mem.options.beats.showLyrics
     readonly property var colors: MediaPlayerService?.colors ?? Colors
 
     Keys.onPressed: event => {

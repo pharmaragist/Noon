@@ -1,14 +1,16 @@
 use clap::{Parser, Subcommand};
 
+mod acp;
 mod attachments;
 mod backends;
 mod common;
+mod daemon;
 mod events;
 
 #[derive(Debug, Parser)]
 #[command(name = "harness")]
 struct Cli {
-    /// Agent backend to use (opencode, pi). Defaults to NOON_HARNESS_BACKEND or "opencode".
+    /// Agent backend to use. Defaults to NOON_HARNESS_BACKEND or "opencode".
     #[arg(long, global = true)]
     backend: Option<String>,
 
@@ -18,6 +20,7 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    Backends,
     Sessions,
     Chat {
         session_id: String,
@@ -28,10 +31,14 @@ enum Command {
     },
     Skills,
     SyncConfig {
-        global_cfg: String,
-        side_dir: String,
+        global_cfg: Option<String>,
+        side_dir: Option<String>,
     },
     Acp,
+    Daemon {
+        #[arg(long)]
+        socket: Option<std::path::PathBuf>,
+    },
 }
 
 fn init_tracing() {
@@ -55,12 +62,16 @@ fn main() {
 }
 
 fn run(cli: Cli) -> anyhow::Result<()> {
+    if matches!(cli.command, Command::Backends) {
+        return events::emit(&backends::ALL);
+    }
     let backend_name = cli
         .backend
         .or_else(|| std::env::var("NOON_HARNESS_BACKEND").ok())
         .unwrap_or_else(|| "opencode".into());
     let backend = backends::resolve(&backend_name)?;
     match cli.command {
+        Command::Backends => unreachable!(),
         Command::Sessions => events::emit(&backend.sessions()?),
         Command::Chat {
             session_id,
@@ -71,7 +82,8 @@ fn run(cli: Cli) -> anyhow::Result<()> {
         Command::SyncConfig {
             global_cfg,
             side_dir,
-        } => backend.sync_config(&global_cfg, &side_dir),
+        } => backend.sync_config(global_cfg.as_deref(), side_dir.as_deref()),
         Command::Acp => backend.run_bridge(),
+        Command::Daemon { socket } => daemon::run_daemon(backend_name, socket),
     }
 }

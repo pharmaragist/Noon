@@ -7,7 +7,7 @@ import qs.common
 Singleton {
     id: root
 
-    property real scale: Mem.options.appearance.paddingScale ?? 1
+    property real scale: Mem.options.appearance.scale.padding ?? 1
     property int tiny: 2 * scale
     property int verysmall: 4 * scale
     property int small: 6 * scale

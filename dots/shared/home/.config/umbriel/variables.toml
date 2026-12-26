@@ -2,7 +2,7 @@
 
 [layout]
 mode = 'dwindle'
-gap = 12
+gap = 2
 
 [input.cursor]
 theme = 'MacOS-Tahoe-Cursor'
@@ -21,7 +21,7 @@ corner_radius = 22
 enabled = false
 passes = 3
 radius = 2
-noise = 0.02
+noise = 0.05
 optimized = true
 
 [appearance.shadow]
@@ -36,7 +36,7 @@ scale = 1
 
 [keybinds]
 "Super+T" = "spawn kitty"
-"Super+Return" = "spawn kitty"
+"Super+Return" = "spawn foot"
 "Super+C" = "spawn zed /home/pharmaracist/.config/noon"
 "Super+E" = "spawn stoa"
 "Super+B" = "spawn firefox"
@@ -44,9 +44,9 @@ scale = 1
 
 [[window_rule]]
 match = { app_id = ".*" }
-opacity = 1
+opacity = 0.97
 blur = false
 tearing = false
 
 [include.optional]
-files = ["core/animations/standard.toml"]
+files = ["core/animations/snappy.toml"]

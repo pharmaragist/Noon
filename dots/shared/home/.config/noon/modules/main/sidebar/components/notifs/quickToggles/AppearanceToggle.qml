@@ -3,8 +3,8 @@ import qs.services
 import qs.common.widgets
 
 QuickToggleButton {
-    toggled: Mem.looks.mode === "dark"
-    buttonSubtext: Mem.looks.autoShellMode ? "Dynamic" : "Static"
+    toggled: Mem.options.looks.mode === "dark"
+    buttonSubtext: Mem.options.looks.autoShellMode ? "Dynamic" : "Static"
     buttonIcon: toggled ? "dark_mode" : "routine"
     buttonName: toggled ? "Dark" : "Light"
     onClicked: WallpaperService.toggleShellMode()

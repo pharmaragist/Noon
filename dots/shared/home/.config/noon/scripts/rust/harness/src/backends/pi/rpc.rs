@@ -2,8 +2,8 @@
 //! protocol into the normalized NDJSON event stream consumed by Noon.
 
 use anyhow::{anyhow, Context, Result};
-use crate::common::{ensure_soul_file, truncate_string};
-use crate::events::{HarnessCommand, ReqId};
+use crate::common::{resolve_skills, soul_preamble, spawn_stdin_lines, truncate_string};
+use crate::events::{emit_val as emit, error_event, HarnessCommand, ReqId};
 use futures::channel::{mpsc, oneshot};
 use futures::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use futures::stream::StreamExt;
@@ -16,14 +16,6 @@ use std::time::Duration;
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 const PROMPT_TIMEOUT: Duration = Duration::from_secs(600);
-
-fn emit(v: Value) {
-    let _ = crate::events::emit(&v);
-}
-
-fn error_event(message: impl Into<String>) -> Value {
-    json!({"type": "error", "message": message.into()})
-}
 
 fn model_label(m: &Value) -> String {
     let id = m.get("id").and_then(Value::as_str).unwrap_or("");
@@ -57,6 +49,7 @@ struct PiBridge {
     models: Mutex<Vec<Value>>,
     last_usage: Mutex<Option<Value>>,
     pending_ui: Mutex<HashMap<String, String>>,
+    soul_pending: Mutex<std::collections::HashSet<String>>,
     prompt_lock: Arc<futures::lock::Mutex<()>>,
 }
 
@@ -72,6 +65,7 @@ impl PiBridge {
             models: Mutex::new(Vec::new()),
             last_usage: Mutex::new(None),
             pending_ui: Mutex::new(HashMap::new()),
+            soul_pending: Mutex::new(std::collections::HashSet::new()),
             prompt_lock: Arc::new(futures::lock::Mutex::new(())),
         }
     }
@@ -311,7 +305,7 @@ impl PiBridge {
         }
     }
 
-    async fn refresh_meta(&self) -> (Vec<String>, String, Vec<String>, String) {
+    async fn refresh_meta(&self) -> (Vec<String>, HashMap<String, String>, String, Vec<String>, String) {
         let state = self.call(json!({"type": "get_state"}), DEFAULT_TIMEOUT).await.ok();
         let avail_models = self
             .call(json!({"type": "get_available_models"}), DEFAULT_TIMEOUT)
@@ -323,13 +317,23 @@ impl PiBridge {
             .ok();
 
         let mut model_names = Vec::new();
+        let mut display_names = HashMap::new();
         if let Some(arr) = avail_models
             .as_ref()
             .and_then(|d| d.get("models"))
             .and_then(Value::as_array)
         {
             *self.models.lock().unwrap() = arr.clone();
-            model_names = arr.iter().map(model_label).filter(|s| !s.is_empty()).collect();
+            for m in arr {
+                let label = model_label(m);
+                if label.is_empty() {
+                    continue;
+                }
+                model_names.push(label.clone());
+                if let Some(name) = m.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                    display_names.insert(label, name.to_string());
+                }
+            }
         }
         let mut cur_model = String::new();
         let mut cur_effort = String::new();
@@ -339,6 +343,11 @@ impl PiBridge {
             }
             if let Some(m) = st.get("model") {
                 cur_model = model_label(m);
+                if !cur_model.is_empty() {
+                    if let Some(name) = m.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+                        display_names.entry(cur_model.clone()).or_insert_with(|| name.to_string());
+                    }
+                }
             }
             cur_effort = st.get("thinkingLevel").and_then(Value::as_str).unwrap_or("").to_string();
         }
@@ -346,7 +355,46 @@ impl PiBridge {
             .and_then(|d| d.get("levels").and_then(Value::as_array).cloned())
             .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
             .unwrap_or_default();
-        (model_names, cur_model, efforts, cur_effort)
+        (model_names, display_names, cur_model, efforts, cur_effort)
+    }
+
+    async fn emit_session_stats(&self, sid: &str, emit_usage_if_absent: bool) {
+        let Ok(stats) = self
+            .call(json!({"type": "get_session_stats"}), DEFAULT_TIMEOUT)
+            .await
+        else {
+            return;
+        };
+        if let Some(cu) = stats.get("contextUsage").filter(|v| v.is_object()) {
+            let size = cu.get("contextWindow").and_then(Value::as_i64).unwrap_or(0);
+            let used = cu.get("tokens").and_then(Value::as_i64).unwrap_or(0);
+            if size > 0 {
+                let mut ev = json!({
+                    "type": "context",
+                    "sessionId": sid,
+                    "used": used,
+                    "size": size,
+                });
+                if let Some(cost) = stats.get("cost").and_then(Value::as_f64) {
+                    ev["cost"] = json!({"amount": cost, "currency": "USD"});
+                }
+                emit(ev);
+            }
+        }
+        if emit_usage_if_absent {
+            if let Some(t) = stats.get("tokens").filter(|v| v.is_object()) {
+                let total = t.get("total").and_then(Value::as_i64).unwrap_or(0);
+                if total > 0 {
+                    emit(json!({
+                        "type": "usage",
+                        "sessionId": sid,
+                        "input": t.get("input").and_then(Value::as_i64).unwrap_or(0),
+                        "output": t.get("output").and_then(Value::as_i64).unwrap_or(0),
+                        "total": total,
+                    }));
+                }
+            }
+        }
     }
 
     async fn ensure_session(&self, sid: &str) -> Result<()> {
@@ -449,9 +497,10 @@ impl PiBridge {
                         .call(json!({"type": "set_thinking_level", "level": effort}), DEFAULT_TIMEOUT)
                         .await;
                 }
-                let (models, cur_model, efforts, cur_effort) = self.refresh_meta().await;
+                let (models, model_names, cur_model, efforts, cur_effort) = self.refresh_meta().await;
                 let final_sid = self.current_sid.lock().unwrap().clone();
-                emit(json!({
+                self.soul_pending.lock().unwrap().insert(final_sid.clone());
+                let mut ev = json!({
                     "type": "session",
                     "sessionId": final_sid,
                     "models": models,
@@ -460,7 +509,12 @@ impl PiBridge {
                     "mode": "build",
                     "efforts": efforts,
                     "effort": cur_effort,
-                }));
+                });
+                if !model_names.is_empty() {
+                    ev["modelNames"] = json!(model_names);
+                }
+                emit(ev);
+                self.emit_session_stats(&final_sid, false).await;
             }
             HarnessCommand::Send {
                 session_id,
@@ -469,8 +523,10 @@ impl PiBridge {
                 attachments,
                 model,
                 effort,
+                skill,
                 ..
             } => {
+                let text = resolve_skills(&skill, &text);
                 if session_id.is_empty() || (text.is_empty() && attachments.is_empty()) {
                     emit(error_event("send needs sessionId, text, or attachments"));
                     return;
@@ -491,7 +547,11 @@ impl PiBridge {
                         .await;
                 }
 
-                let message = text;
+                let message = if self.soul_pending.lock().unwrap().remove(&session_id) {
+                    soul_preamble(&text)
+                } else {
+                    text
+                };
                 let (images, _others) = match crate::attachments::pi_attachments(
                     &attachments,
                     &crate::common::cwd_of(&cwd),
@@ -534,7 +594,7 @@ impl PiBridge {
                     }
                 }
                 emit(json!({"type": "session.status", "properties": {"status": {"type": "idle"}}}));
-                if let Some(u) = self.last_usage.lock().unwrap().take() {
+                let had_usage = if let Some(u) = self.last_usage.lock().unwrap().take() {
                     emit(json!({
                         "type": "usage",
                         "sessionId": session_id,
@@ -542,7 +602,11 @@ impl PiBridge {
                         "output": u.get("output").and_then(Value::as_i64).unwrap_or(0),
                         "total": u.get("totalTokens").and_then(Value::as_i64).unwrap_or(0),
                     }));
-                }
+                    true
+                } else {
+                    false
+                };
+                self.emit_session_stats(&session_id, !had_usage).await;
                 emit(json!({"type": "prompt-done", "stopReason": "end_turn"}));
             }
             HarnessCommand::Steer { text, session_id, .. } => {
@@ -573,7 +637,29 @@ impl PiBridge {
                 }
                 if let Err(e) = self.apply_model(&session_id, &model).await {
                     emit(error_event(e.to_string()));
+                } else {
+                    self.emit_session_stats(&session_id, false).await;
                 }
+            }
+            HarnessCommand::Effort { session_id, effort, .. } => {
+                if effort.is_empty() {
+                    return;
+                }
+                if !session_id.is_empty() {
+                    if let Err(e) = self.ensure_session(&session_id).await {
+                        emit(error_event(e.to_string()));
+                        return;
+                    }
+                }
+                if let Err(e) = self
+                    .call(json!({"type": "set_thinking_level", "level": effort}), DEFAULT_TIMEOUT)
+                    .await
+                {
+                    emit(error_event(e.to_string()));
+                    return;
+                }
+                let (_, _, _, efforts, cur_effort) = self.refresh_meta().await;
+                emit(json!({"type": "efforts", "sessionId": session_id, "efforts": efforts, "effort": cur_effort}));
             }
             HarnessCommand::Mode { session_id, mode, .. } => {
                 emit(json!({"type": "mode", "sessionId": session_id, "mode": mode}));
@@ -612,14 +698,19 @@ impl PiBridge {
                         return;
                     }
                 }
-                let (models, cur_model, efforts, cur_effort) = self.refresh_meta().await;
+                let (models, model_names, cur_model, efforts, cur_effort) = self.refresh_meta().await;
                 let sid = self.current_sid.lock().unwrap().clone();
-                emit(json!({"type": "models", "sessionId": sid, "models": models}));
+                let mut ev = json!({"type": "models", "sessionId": sid, "models": models});
+                if !model_names.is_empty() {
+                    ev["modelNames"] = json!(model_names);
+                }
+                emit(ev);
                 if !cur_model.is_empty() {
                     emit(json!({"type": "model", "sessionId": sid, "model": cur_model}));
                 }
                 emit(json!({"type": "efforts", "sessionId": sid, "efforts": efforts, "effort": cur_effort}));
                 emit(json!({"type": "mode", "sessionId": sid, "mode": "build", "modes": ["build"]}));
+                self.emit_session_stats(&sid, true).await;
             }
             HarnessCommand::Reply { req_id, approved, .. } => {
                 let key = req_id.key();
@@ -633,6 +724,36 @@ impl PiBridge {
             }
             HarnessCommand::Elicit { req_id, accepted, content } => {
                 self.reply_elicit(&req_id, accepted, &content);
+            }
+            HarnessCommand::Skills => {
+                let list = smol::unblock(super::config::list_skills).await;
+                emit(json!({"type": "skills", "skills": list}));
+            }
+            HarnessCommand::Backend { .. } => {}
+            HarnessCommand::Chat {
+                session_id,
+                limit,
+                offset,
+                tag,
+            } => {
+                let sid = session_id.clone();
+                let lim = limit.unwrap_or(10);
+                let off = offset.unwrap_or(0);
+                match smol::unblock(move || super::history::load_chat(&sid, lim, off)).await {
+                    Ok(messages) => emit(json!({
+                        "type": "chat",
+                        "sessionId": session_id,
+                        "tag": tag,
+                        "messages": messages,
+                    })),
+                    Err(e) => emit(json!({
+                        "type": "chat",
+                        "sessionId": session_id,
+                        "tag": tag,
+                        "messages": [],
+                        "error": e.to_string(),
+                    })),
+                }
             }
         }
     }
@@ -655,14 +776,10 @@ impl PiBridge {
 pub async fn cmd_rpc() -> Result<()> {
     let mut cmd = Command::new("pi");
     cmd.args(["--mode", "rpc"]);
-    if let Ok(soul) = ensure_soul_file() {
-        cmd.arg("--append-system-prompt").arg(soul);
-    }
-    if let Ok(dir) = std::env::var("PI_CODING_AGENT_SESSION_DIR") {
-        if !dir.trim().is_empty() {
-            cmd.env("PI_CODING_AGENT_SESSION_DIR", dir);
-        }
-    }
+    let sess_dir = super::history::sessions_dir();
+    let _ = std::fs::create_dir_all(&sess_dir);
+    cmd.arg("--session-dir").arg(&sess_dir);
+    cmd.env("PI_CODING_AGENT_SESSION_DIR", &sess_dir);
     let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -721,17 +838,9 @@ pub async fn cmd_rpc() -> Result<()> {
     }
 
     let _ = bridge.refresh_meta().await;
-    emit(json!({"type": "ready"}));
+    emit(json!({"type": "ready", "capabilities": super::capabilities()}));
 
-    let (cmd_tx, mut cmd_rx) = mpsc::unbounded::<String>();
-    std::thread::spawn(move || {
-        use std::io::BufRead;
-        for line in std::io::stdin().lock().lines().flatten() {
-            if cmd_tx.unbounded_send(line).is_err() {
-                break;
-            }
-        }
-    });
+    let mut cmd_rx = spawn_stdin_lines();
 
     while let Some(line) = cmd_rx.next().await {
         let line = line.trim();

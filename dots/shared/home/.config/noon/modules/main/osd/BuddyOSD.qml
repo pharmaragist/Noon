@@ -12,14 +12,14 @@ Variants {
         id: root
         required property var modelData
         persistKey: "buddy"
-        active: Mem.buddy.options.enabled
-        length: Mem.buddy.options?.size ?? 55
-        depth: Mem.buddy.options?.size ?? 55
+        active: Mem.options.buddy.enabled
+        length: Mem.options.buddy?.size ?? 55
+        depth: Mem.options.buddy?.size ?? 55
         targetScreen: modelData
         hoverCursorShape: motion.petting ? Qt.PointingHandCursor : Qt.OpenHandCursor
         movable: true
         dimAround: VoiceService.recording && !VoiceService.liveActive ? 0.6 : 0
-        style: Mem.buddy.options?.mode ?? "bulge"
+        style: Mem.options.buddy?.mode ?? "bulge"
         Item {
             visible: root.active
             anchors.fill: parent

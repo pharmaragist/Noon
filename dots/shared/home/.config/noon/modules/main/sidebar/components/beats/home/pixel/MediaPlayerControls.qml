@@ -82,7 +82,7 @@ Item {
                 buttonRadius: implicitSize / 2
                 toggled: root.hasLyrics
                 materialIcon: "lyrics"
-                onClicked: Mem.beats.options.showLyrics = !Mem.beats.options.showLyrics
+                onClicked: Mem.options.beats.showLyrics = !Mem.options.beats.showLyrics
             }
         }
         Item {
@@ -211,7 +211,7 @@ Item {
             }
 
             ControlButton {
-                readonly property string currentTrackPath: Mem.beats.directory + "/" + (BeatsService.currentTrackIndexedInfo?.file ?? "")
+                readonly property string currentTrackPath: Mem.options.beats.directory + "/" + (BeatsService.currentTrackIndexedInfo?.file ?? "")
                 leftRadius: this.down ? this.buttonRadiusPressed : Rounding.verysmall
                 symbol.anchors.horizontalCenterOffset: -2
                 materialIcon: "delete"

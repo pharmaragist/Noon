@@ -69,7 +69,7 @@ BottomDialog {
                 buttonText: qsTr("Details")
                 onClicked: {
                     root.show = false;
-                    const app = NetworkService.manager.ethernet ? Mem.options.apps.networkEthernet : Mem.options.apps.network;
+                    const app = NetworkService.manager.ethernet ? Mem.options.apps.defaults.networkEthernet : Mem.options.apps.defaults.network;
                     NoonUtils.execDetached(app);
                     Ipc.call(["sidebar", "hide"]);
                 }

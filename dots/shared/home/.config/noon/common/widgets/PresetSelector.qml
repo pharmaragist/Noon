@@ -206,7 +206,7 @@ Item {
         }
     }
 
-    readonly property var appearancePresets: Mem.options.desktop.presets
+    readonly property var appearancePresets: Mem.options.appearance.presets
 
     ColumnLayout {
         id: mainLayout
@@ -442,10 +442,8 @@ Item {
         property bool isCurrent: false
 
         readonly property var values: root.resolvePresetValues(modelData)
-        readonly property bool overlayCorners: values["Mem.options.desktop.screenCorners"] === "Overlay"
+        readonly property bool overlayCorners: values["Mem.options.desktop.appearance.screenCorners"] === "Overlay"
         readonly property string roundingPreset: values["Mem.options.appearance.rounding.preset"] ?? "normal"
-        readonly property string barStyle: values["BarData.currentInfo.appearance.style"] ?? "float"
-        readonly property bool barOutline: values["BarData.currentInfo.appearance.outline"] ?? false
         readonly property bool transparent: values["Mem.options.appearance.transparency.enabled"] ?? true
         readonly property int wmBorders: values["Mem.wm.borders"] ?? 1
         readonly property real gapsOut: Math.min(8, (values["Mem.wm.gaps_out"] ?? 6) * 0.55)
@@ -473,13 +471,11 @@ Item {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
-                anchors.margins: previewRoot.barStyle === "float" ? 4 : 0
+                anchors.margins: 4
                 anchors.rightMargin: 0
-                radius: previewRoot.barStyle === "float" ? 4 : (previewRoot.barStyle === "concave" ? 4 : 0)
+                radius: 4
                 color: Colors.colLayer2
                 opacity: previewRoot.transparent ? 0.72 : 1.0
-                border.width: previewRoot.barOutline ? 1 : 0
-                border.color: Colors.colOutlineVariant
 
                 Column {
                     anchors.centerIn: parent

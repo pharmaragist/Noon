@@ -140,10 +140,10 @@ ContentViewItem {
                 enabled: Mem.options.appearance.colors.palettePath === "auto"
                 ToolbarTabBar {
                     tabButtonList: ThemeService?.modes ?? []
-                    currentIndex: tabButtonList.findIndex(m => m.value.toLowerCase() === Mem.looks.scheme)
+                    currentIndex: tabButtonList.findIndex(m => m.value.toLowerCase() === Mem.options.looks.scheme)
                     onCurrentIndexChanged: {
                         const mode = tabButtonList[currentIndex];
-                        if (mode && mode.value.toLowerCase() !== Mem.looks.scheme)
+                        if (mode && mode.value.toLowerCase() !== Mem.options.looks.scheme)
                             WallpaperService.updateScheme(mode.value);
                     }
                 }

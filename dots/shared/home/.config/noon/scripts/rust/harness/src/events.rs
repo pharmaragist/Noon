@@ -1,17 +1,30 @@
 use std::io::Write;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
+use futures::channel::mpsc::UnboundedSender;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::Value;
 
-/// Serializes `value` as one JSON line on stdout and flushes it.
-///
-/// Writes are serialized under a global lock so concurrent smol tasks can
-/// never interleave partial lines. `serde_json::to_string` leaves HTML
-/// escaping off, matching the Go harness (`SetEscapeHTML(false)`).
+static EVENT_SINK: OnceLock<Mutex<Option<UnboundedSender<String>>>> = OnceLock::new();
+
+fn sink_cell() -> &'static Mutex<Option<UnboundedSender<String>>> {
+    EVENT_SINK.get_or_init(|| Mutex::new(None))
+}
+
+/// Redirect `emit()` to a channel (used by `harness daemon`). Pass `None` to restore stdout.
+pub fn set_event_sink(tx: Option<UnboundedSender<String>>) {
+    *sink_cell().lock().unwrap_or_else(|e| e.into_inner()) = tx;
+}
+
+/// Serializes `value` as one JSON line and delivers it to the active event sink
+/// (daemon broadcast channel when running as a socket daemon, or stdout otherwise).
 pub fn emit<T: Serialize>(value: &T) -> anyhow::Result<()> {
     let line = serde_json::to_string(value)?;
+    if let Some(tx) = sink_cell().lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        let _ = tx.unbounded_send(line);
+        return Ok(());
+    }
     static EMIT_LOCK: Mutex<()> = Mutex::new(());
     let _guard = EMIT_LOCK.lock().unwrap_or_else(|err| err.into_inner());
     let stdout = std::io::stdout();
@@ -19,6 +32,21 @@ pub fn emit<T: Serialize>(value: &T) -> anyhow::Result<()> {
     writeln!(out, "{line}")?;
     out.flush()?;
     Ok(())
+}
+
+pub fn error_event(message: impl Into<String>) -> Value {
+    serde_json::json!({"type": "error", "message": message.into()})
+}
+
+pub fn emit_val(value: Value) {
+    let _ = emit(&value);
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Skill {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -96,6 +124,8 @@ pub enum HarnessCommand {
         effort: String,
         #[serde(default)]
         mode: String,
+        #[serde(default)]
+        skill: String,
     },
     Elicit {
         #[serde(rename = "reqId")]
@@ -133,6 +163,13 @@ pub enum HarnessCommand {
         cwd: String,
         model: String,
     },
+    Effort {
+        #[serde(rename = "sessionId")]
+        session_id: String,
+        #[serde(default)]
+        cwd: String,
+        effort: String,
+    },
     Mode {
         #[serde(rename = "sessionId")]
         session_id: String,
@@ -157,6 +194,20 @@ pub enum HarnessCommand {
         session_id: String,
         #[serde(default)]
         cwd: String,
+    },
+    Chat {
+        #[serde(rename = "sessionId")]
+        session_id: String,
+        #[serde(default)]
+        limit: Option<i64>,
+        #[serde(default)]
+        offset: Option<i64>,
+        #[serde(default)]
+        tag: String,
+    },
+    Skills,
+    Backend {
+        backend: String,
     },
 }
 

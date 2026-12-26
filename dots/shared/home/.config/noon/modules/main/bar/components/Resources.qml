@@ -44,7 +44,7 @@ BarGroup {
     }
     function metricVisible(i) {
         var opts = Mem.options.bar.resources;
-        return opts.enabledMetrics.indexOf(metrics[i].id) !== -1 && (opts.showAlways || metricPercentage(i) > 0);
+        return opts.enabledMetrics.indexOf(metrics[i].id) !== -1 && (opts.alwaysShow || metricPercentage(i) > 0);
     }
     Layout.preferredHeight: content.implicitHeight + Padding.massive + (revealAll ? 20 : 0)
     Layout.preferredWidth: content.implicitWidth + Padding.massive + (revealAll ? 20 : 0)
